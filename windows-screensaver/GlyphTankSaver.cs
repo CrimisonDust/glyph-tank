@@ -63,6 +63,16 @@ static class Program
         catch { return false; }
     }
 
+    public static int Number(string name)
+    {
+        try
+        {
+            using (var k = Registry.CurrentUser.OpenSubKey(RegKey))
+                return k == null ? 0 : Convert.ToInt32(k.GetValue(name, 0));
+        }
+        catch { return 0; }
+    }
+
     public static void SetSetting(string name, bool on)
     {
         using (var k = Registry.CurrentUser.CreateSubKey(RegKey)) k.SetValue(name, on ? 1 : 0, RegistryValueKind.DWord);
@@ -119,6 +129,22 @@ static class Saver
             var poll = new System.Windows.Forms.Timer { Interval = 200 };
             poll.Tick += (o, e) => Poll();
             poll.Start();
+            // Testing aid: when Windows starts it, the screensaver runs on a desktop of its own that other programs can't
+            // see or send input to. With DebugSeconds set (in the settings key), it takes its own screenshots at
+            // 8 and 30 seconds (%TEMP%\GlyphTankSaver-8.png, -30.png) and closes itself after that many seconds.
+            int debug = Program.Number("DebugSeconds");
+            if (debug > 0)
+            {
+                if (testSeconds <= 0) testSeconds = debug;
+                foreach (int at in new[] { 8, 30 })
+                {
+                    if (at >= testSeconds) continue;
+                    int when = at;
+                    var shot = new System.Windows.Forms.Timer { Interval = when * 1000 };
+                    shot.Tick += (o, e) => { shot.Stop(); Screenshot(Path.Combine(Path.GetTempPath(), "GlyphTankSaver-" + when + ".png")); };
+                    shot.Start();
+                }
+            }
             if (testSeconds > 0)
             {
                 var t = new System.Windows.Forms.Timer { Interval = testSeconds * 1000 };
@@ -161,7 +187,9 @@ static class Saver
                 "--user-data-dir=\"" + profile + "\"",
                 "--no-first-run", "--no-default-browser-check", "--disable-sync", "--mute-audio",
                 "--allow-file-access-from-files", "--disable-session-crashed-bubble", "--hide-crash-restore-bubble",
-                "--disable-features=Translate,msEdgeTranslate,msImplicitSignin,msEdgeSidebar",
+                // keep drawing every window: on the screensaver desktop Edge thinks the ones without focus are covered up
+                "--disable-features=Translate,msEdgeTranslate,msImplicitSignin,msEdgeSidebar,CalculateNativeWinOcclusion",
+                "--disable-backgrounding-occluded-windows", "--disable-renderer-backgrounding", "--disable-background-timer-throttling",
                 "--disable-background-networking",
                 "--window-position=" + b.X + "," + b.Y, "--window-size=" + b.Width + "," + b.Height,
                 "--kiosk", "--edge-kiosk-type=fullscreen",
@@ -198,7 +226,7 @@ static class Saver
             }, IntPtr.Zero);
             if (found == IntPtr.Zero) continue;
             placed[i] = true;
-            Log("window up on monitor " + i);
+            { Native.RECT fr; Native.GetWindowRect(found, out fr); Log("window up on monitor " + i + " at " + fr.Left + "," + fr.Top + " " + (fr.Right - fr.Left) + "x" + (fr.Bottom - fr.Top)); }
             Native.SetWindowPos(found, Native.HWND_TOPMOST, want.X, want.Y, want.Width, want.Height, Native.SWP_SHOWWINDOW);
             if (i == 0) Native.SetForegroundWindow(found);
             Form cover = covers[i];
@@ -279,6 +307,21 @@ static class Saver
             try { if (Directory.Exists(dir)) Directory.Delete(dir, true); return; }
             catch { Thread.Sleep(300); }
         }
+    }
+
+    static void Screenshot(string file)
+    {
+        try
+        {
+            Rectangle v = SystemInformation.VirtualScreen;
+            using (var bmp = new Bitmap(v.Width, v.Height))
+            {
+                using (var g = Graphics.FromImage(bmp)) g.CopyFromScreen(v.X, v.Y, 0, 0, v.Size);
+                using (var small = new Bitmap(bmp, v.Width / 2, v.Height / 2)) small.Save(file, System.Drawing.Imaging.ImageFormat.Png);
+            }
+            Log("screenshot " + file);
+        }
+        catch (Exception ex) { Log("screenshot failed: " + ex.Message); }
     }
 
     static void ShowNote(string text)
