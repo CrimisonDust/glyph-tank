@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Glyph Tank screensaver</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #04090d; cursor: none; overflow: hidden; }
+  #ssMsg { position: fixed; inset: 0; display: grid; place-items: center; color: #3c6b6b;
+    font: 15px/1.6 ui-monospace, Consolas, monospace; text-align: center; white-space: pre; }
+</style>
+</head>
+<body>
+<div id="ssMsg">°  o  .  O  °
+
+&gt;&lt;(((°&gt;</div>
+<script>
+/* Glyph Tank screensaver.
+
+   This page has no copy of the game in it. It loads the game's own index.html, swaps the game's boot
+   code for a screensaver boot, and starts it, so it always shows the newest version of the game.
+
+   The screensaver boot:
+   - starts a fresh tank of 6 to 8 grown fish of different species (it never reads or changes your save)
+   - opens the close-up camera on one of them and turns on its ambient mode, so the camera drifts
+     from fish to fish on its own
+   - keeps the lights on, keeps the fish fed, and hides every button, caption and the pointer
+
+   Where the game comes from:
+   - on the web (https://crimisondust.github.io/glyph-tank/screensaver.html) it's the index.html next to it
+   - opened from a file (the Windows screensaver does this) it tries the GitHub copy first, then the
+     index.html in the same folder, so it still works offline
+
+   Options (add to the address):  ?names=1  show each fish's name when the camera moves to it
+                                  ?night=1  follow the real clock, so the tank goes dark at night
+                                  ?size=1.7 how much bigger than in the game the fish on camera is (1 = same)
+                                  ?src=URL  load the game from somewhere else */
+(function () {
+  const REMOTE = 'https://crimisondust.github.io/glyph-tank/index.html';
+  const MARK = '/* ---------------- boot ---------------- */';
+  const q = new URLSearchParams(location.search);
+  const msg = document.getElementById('ssMsg');
+  const SIZE = Math.min(3, Math.max(0.5, +q.get('size') || 1.7));
+
+  // The screensaver never reads or writes saved data, so it can't touch a real tank that lives on the same site.
+  try {
+    Storage.prototype.getItem = function () { return null; };
+    Storage.prototype.setItem = function () { };
+    Storage.prototype.removeItem = function () { };
+  } catch (e) { }
+
+  const local = location.protocol === 'file:';
+  const sources = q.get('src') ? [q.get('src')] : local ? [REMOTE, 'index.html'] : ['index.html'];
+
+  // XHR rather than fetch: it can also read a file next to this one when the browser allows it
+  function get(url, ms) {
+    return new Promise((ok, fail) => {
+      const x = new XMLHttpRequest();
+      x.open('GET', url + (/^https?:/.test(url) ? (url.includes('?') ? '&' : '?') + 't=' + Date.now() : ''));
+      x.timeout = ms;
+      x.onload = () => (x.status === 200 || (x.status === 0 && x.responseText)) ? ok(x.responseText) : fail(new Error('HTTP ' + x.status));
+      x.onerror = x.ontimeout = () => fail(new Error('could not load ' + url));
+      x.send();
+    });
+  }
+
+  const STYLE = `<style id="ssStyle">
+#hud,#banner,#toast,#feedPop,#bar,#arrangeBar,#fishCard,#sheet,#ambExit,#calmBtn,#photoBar,#capPrev,#modal,
+#fwPrev,#fwNext,#fwBar,#fwAmb,#fwStayBtn,#fwShot,#fwList,#fwLure${q.get('names') === '1' ? '' : ',#fwTop'}{display:none!important}
+html,body,*{cursor:none!important}
+</style>`;
+
+  // replaces everything from the game's boot marker to the end of its script
+  const BOOT = `
+/* ---------------- screensaver boot ---------------- */
+function ssSeed() {
+  const kinds = Object.keys(SPECIES).filter(k => PF_SPECIES[k]);
+  for (let i = kinds.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [kinds[i], kinds[j]] = [kinds[j], kinds[i]]; }
+  const n = Math.min(kinds.length, 6 + ((Math.random() * 3) | 0));
+  for (const k of kinds.slice(0, n)) state.fish.push(makeFish(k, { xp: 36, hunger: 0.05, var: Math.random() < 0.35 ? null : pick(VAR_KEYS) }));
+  addPlant('kelp', 0.18); addPlant('grass', 0.42); addPlant('fern', 0.82); addPlant('kelp', 0.64);
+  addDecor('bubbler', 0.3);
+  state.plants.forEach(p => p.born -= PLANT_GROW);
+}
+layout();
+state = newState();
+Object.assign(state.settings, { lights: ${q.get('night') === '1' ? "'auto'" : "'day'"}, ambDim: 0.14, calm: true, haptics: false, tap3: false, sound: false });
+ssSeed();
+applyScene();
+updateHUD();
+for (const f of state.fish) { f.x = clamp(f.x, 40, W - 40); f.y = clamp(f.y, surfY + 40, sandY - 40); }
+openFollow(pick(state.fish).id);
+fwAmbOn();
+setInterval(() => { for (const f of state.fish) f.hunger = Math.min(f.hunger, 0.05); }, 60000);   // nobody feeds a screensaver
+requestAnimationFrame(t => { last = t; frame(t); });
+`;
+
+  function build(html) {
+    const i = html.indexOf(MARK), j = i < 0 ? -1 : html.indexOf('<\/script>', i);
+    if (j < 0 || html.indexOf('function openFollow') < 0 || html.indexOf('function fwAmbOn') < 0) throw new Error('this version of the game has no screensaver hooks');
+    html = html.slice(0, i) + BOOT + html.slice(j);
+    // Bigger fish. The close-up holds a fish to about a fifth of the screen's height, which looks small on a
+    // wide monitor. The screensaver lets it grow SIZE times larger, up to about a third of the screen's width.
+    // (If a later version words this line differently, the fish just keep the game's own size.)
+    const ZC = 'const zc = clamp(Math.min(W * (W < 600 ? 0.62 : 0.46) / fw, H * 0.34 / fh) * pairK * 0.86, 1.6, 9.5);';
+    if (SIZE !== 1 && html.includes(ZC)) html = html.replace(ZC,
+      `const zc = clamp(Math.min(W * (W < 600 ? 0.62 : 0.46) / fw * ${SIZE}, H * 0.34 / fh * ${SIZE}, W * 0.42 / fw) * pairK * 0.86, 1.6, 16);`);
+    const h = html.indexOf('</head>');
+    return h < 0 ? STYLE + html : html.slice(0, h) + STYLE + html.slice(h);
+  }
+
+  (async () => {
+    let lastErr = null;
+    for (const src of sources) {
+      try {
+        const html = build(await get(src, /^https?:/.test(src) && local ? 6000 : 15000));
+        document.open(); document.write(html); document.close();
+        return;
+      } catch (e) { lastErr = e; }
+    }
+    msg.textContent = '°  o  .  O  °\n\nGlyph Tank could not load.\n' + (lastErr ? lastErr.message : '');
+  })();
+})();
+</script>
+</body>
+</html>
