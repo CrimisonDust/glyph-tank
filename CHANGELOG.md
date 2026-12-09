@@ -2,6 +2,20 @@
 
 Newest first. Small tweaks bump the second number (22.1, 22.2…); bigger feature passes bump the first.
 
+## v28.3 (2026-12-09)
+A first balance pass: shells were piling up with too little to spend them on.
+- **The total bonus stops at ×2.** Plants, the castle, Fishdex colors, visitors, companions and hitchhikers still add up as before, but the total never goes past ×2. The income sheet shows "(max ×2)".
+- **Away time earns at half rate.** Fish still earn for up to 12 hours while you're away, but half as much as when you're watching. The income sheet, the help and the welcome-back note say so.
+- **The top items cost about twice as much:**
+  - the four projects (every stage)
+  - the traveling merchant's wares, and the Conch Call (6,000🐚)
+  - the styled dyes: Sunrise Ombré, Tiger Stripe, Koi Patch, Pearl Sheen, Ink Wash, Ember, Frost, Camouflage, Stardust and Opal
+  - the breeding treats: Twin (6,000🐚), Pedigree (24,000🐚) and Charm (40,000🐚)
+  - the Sunken Ruins and Deep Sea backgrounds, and the Blacklight lamp
+  - extra tanks: 1,000🐚, then 2,000🐚, 3,000🐚… (was 500 a step)
+- Fish, plants, ordinary decorations, the basic dyes and the early upgrades cost the same as before. Everything you already own stays yours.
+- Selling back a merchant curio or a Firefly Squid or Mimic Octopus gives the same shells as before, not double.
+
 ## v28.2 (2026-12-09)
 - The note that comes up as you enter tank ambient now mentions the food bar: "Screen stays on · feed from the food bar, or tap the water 3 times". It stays up a second longer, so there's time to read it.
 

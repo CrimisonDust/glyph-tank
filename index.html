@@ -487,7 +487,7 @@ body.following #modal{z-index:40}
 
 <script>
 'use strict';
-const VERSION = '28.2';
+const VERSION = '28.3';
 const SAVE_V = 13;                    // save format version (saves with no v are v5)
 /* ============================================================
    Glyph Tank — an idle ASCII aquarium
@@ -515,7 +515,7 @@ let FISH_K = 1;                       // v20: extra fish scale (0.9 in landscape
 let WS = 1, UK = 1, W = 0, H = 0, DPR = 1,   // UK = 1/WS: living things, the sky and text keep their portrait size
     safeTop = 0, safeBot = 0, surfY = 80, sandY = 600, barTop = 700, T = 0;
 const HUNGER_RATE = 1 / (6 * 3600);   // empty -> starving in ~6 hours
-const OFFLINE_CAP = 12 * 3600;
+const OFFLINE_CAP = 12 * 3600, OFFLINE_RATE = 0.5;   // v28.3: fish earn half as much while you're away
 const KEY = 'glyphTank.v1';
 
 /* ---------------- ASCII art ---------------- */
@@ -824,30 +824,30 @@ const DYES = {
   pink: { name: 'Pink', price: 600, col: '#ff6fb5', kind: 'mixed' },
   black: { name: 'Black', price: 600, col: '#23252e', kind: 'mixed', L: 0.8 },
   white: { name: 'White', price: 600, col: '#f4f6ff', kind: 'mixed', L: 0.8 },
-  ombre: { name: 'Sunrise Ombré', price: 4000, col: '#ff8a5a', kind: 'styled', desc: 'Pink at the tail, melting into gold at the head.',
+  ombre: { name: 'Sunrise Ombré', price: 8000, col: '#ff8a5a', kind: 'styled', desc: 'Pink at the tail, melting into gold at the head.',
     f: t => ({ c: mixHex('#ff4d8d', '#ffcf5a', t), a: 1 }) },
-  tiger: { name: 'Tiger Stripe', price: 5000, col: '#ff8a1f', kind: 'styled', desc: 'Bold orange and dark bands.',
+  tiger: { name: 'Tiger Stripe', price: 10000, col: '#ff8a1f', kind: 'styled', desc: 'Bold orange and dark bands.',
     f: (t, r, c) => ({ c: c % 2 ? '#ff8a1f' : '#3a1c0c', a: 1 }) },
-  koi: { name: 'Koi Patch', price: 5000, col: '#e8452c', kind: 'styled', desc: 'Red patches on cream, like a show koi.',
+  koi: { name: 'Koi Patch', price: 10000, col: '#e8452c', kind: 'styled', desc: 'Red patches on cream, like a show koi.',
     f: (t, r, c) => ({ c: ((Math.floor(c / 2) * 7 + r * 3) % 5) < 2 ? '#e8452c' : '#fff4ec', a: 1.15 }) },
-  pearl: { name: 'Pearl Sheen', price: 4000, col: '#ffe6f2', kind: 'styled', L: 0.5, desc: 'A soft, milky pink-white luster.',
+  pearl: { name: 'Pearl Sheen', price: 8000, col: '#ffe6f2', kind: 'styled', L: 0.5, desc: 'A soft, milky pink-white luster.',
     f: () => ({ c: '#fff0f6', a: 1.2 }) },
-  ink: { name: 'Ink Wash', price: 4500, col: '#1b2340', kind: 'styled', L: 0.8, desc: 'Deep ink that darkens toward the tail.',
+  ink: { name: 'Ink Wash', price: 9000, col: '#1b2340', kind: 'styled', L: 0.8, desc: 'Deep ink that darkens toward the tail.',
     f: t => ({ c: '#1b2340', a: Math.min(1.3, 1.5 * (1 - t)) }) },
-  ember: { name: 'Ember', price: 6000, col: '#ff6a1f', kind: 'styled', anim: 4, desc: 'Red and orange that flicker slowly, like coals.',
+  ember: { name: 'Ember', price: 12000, col: '#ff6a1f', kind: 'styled', anim: 4, desc: 'Red and orange that flicker slowly, like coals.',
     f: (t, r, c, ph) => ({ c: mixHex('#ff3b1f', '#ffb02e', 0.5 + 0.5 * Math.sin(ph / 12 * 6.283 + c * 1.7)), a: 1 }) },
-  frost: { name: 'Frost', price: 6000, col: '#bfe9ff', kind: 'styled', L: 0.5, desc: 'Icy pale-blue fins and tail.',
+  frost: { name: 'Frost', price: 12000, col: '#bfe9ff', kind: 'styled', L: 0.5, desc: 'Icy pale-blue fins and tail.',
     f: t => ({ c: '#cfefff', a: t < 0.45 ? 1.6 * (1 - t / 0.45) + 0.15 : 0.15 }) },
   // the two merchant dyes sparkle: a soft glow of their own (even on fish that don't glow) and little ✦ shed in the water
-  stardust: { name: 'Stardust', price: 12000, col: '#5a46d6', kind: 'styled', merchant: true, anim: 1.5, desc: 'Deep violet with twinkling specks of starlight, and a trail of tiny stars.',
+  stardust: { name: 'Stardust', price: 24000, col: '#5a46d6', kind: 'styled', merchant: true, anim: 1.5, desc: 'Deep violet with twinkling specks of starlight, and a trail of tiny stars.',
     glow: '#b9a8ff', sparkle: ['#ffd166', '#7ee8fa', '#ff8fd8', '#c3a6ff', '#9dffcf'],   // colored starlight: gold, cyan, pink, violet, mint
     f: (t, r, c, ph) => ({ c: '#4a38c9', a: 1, spark: ((c * 3 + r * 5 + ph * 2) % 7) === 0, sc: ['#ffd166', '#7ee8fa', '#ff8fd8', '#c3a6ff', '#9dffcf'][(c + r + ph) % 5] }) },
-  opal: { name: 'Opal', price: 15000, col: '#bfa8ff', kind: 'styled', merchant: true, anim: 1, desc: 'Pastel rainbow colors that drift slowly along the body, with a shimmer of sparkles.',
+  opal: { name: 'Opal', price: 30000, col: '#bfa8ff', kind: 'styled', merchant: true, anim: 1, desc: 'Pastel rainbow colors that drift slowly along the body, with a shimmer of sparkles.',
     glow: '#ffe3f6', sparkle: ['#ff9ed8', '#7fe3ff', '#ffe17a', '#b8a2ff', '#8ff0c0'],   // opal fire: pink, aqua, gold, lilac, mint
     f: (t, r, c, ph) => ({ c: `hsl(${Math.round(t * 140 + ph * 30) % 360},75%,78%)`, a: 1 }) },
   // v28: mottled stone colors, and the octopus's trick: the fish settles onto rocks, decorations and projects and takes
   // on their colors (see "camouflage"). A dye, so it washes out like any other.
-  camo: { name: 'Camouflage', price: 7500, col: '#86846e', kind: 'styled', camo: true, L: 0.6,
+  camo: { name: 'Camouflage', price: 15000, col: '#86846e', kind: 'styled', camo: true, L: 0.6,
     desc: 'Mottled stone and sand. It also learns the octopus’s trick: it settles onto rocks, decorations and the project, and takes on their colors.',
     f: (t, r, c) => ({ c: ['#87806a', '#6d7470', '#a39a84', '#7c8668'][(c * 5 + r * 3 + (c >> 1)) % 4], a: 1.1 }) },
 };
@@ -1465,9 +1465,9 @@ const UPGRADES = {
 };
 /* v28: breeding treats. Bought one at a time and kept until you use one, on top of a Heart Treat, when a pair lays eggs. */
 const TREATS = {
-  twin: { name: '👯 Twin Treat', price: 3000, desc: 'One more egg in the clutch, guaranteed.', ok: () => lensOn(), lock: 'Needs the Gene Lens.' },
-  pedigree: { name: '🧬 Pedigree Treat', price: 12000, desc: 'For one clutch, no better-is-more gene can go down, and Size and Fin speed hold steady. Lucky jumps can still happen.', ok: () => lensOn() && (state.births || 0) >= 10, lock: () => lensOn() ? `Unlocks after 10 births (${state.births || 0} so far).` : 'Needs the Gene Lens.' },
-  charm: { name: '🎀 Charm Treat', price: 20000, desc: 'Pick the personality of every baby in the clutch.', ok: () => lensOn() && (state.births || 0) >= 25, lock: () => lensOn() ? `Unlocks after 25 births (${state.births || 0} so far).` : 'Needs the Gene Lens.' },
+  twin: { name: '👯 Twin Treat', price: 6000, desc: 'One more egg in the clutch, guaranteed.', ok: () => lensOn(), lock: 'Needs the Gene Lens.' },
+  pedigree: { name: '🧬 Pedigree Treat', price: 24000, desc: 'For one clutch, no better-is-more gene can go down, and Size and Fin speed hold steady. Lucky jumps can still happen.', ok: () => lensOn() && (state.births || 0) >= 10, lock: () => lensOn() ? `Unlocks after 10 births (${state.births || 0} so far).` : 'Needs the Gene Lens.' },
+  charm: { name: '🎀 Charm Treat', price: 40000, desc: 'Pick the personality of every baby in the clutch.', ok: () => lensOn() && (state.births || 0) >= 25, lock: () => lensOn() ? `Unlocks after 25 births (${state.births || 0} so far).` : 'Needs the Gene Lens.' },
 };
 const NAMES = ['Bubbles', 'Pip', 'Mochi', 'Sushi', 'Kiwi', 'Pebble', 'Biscuit', 'Noodle', 'Splash', 'Marble', 'Taco', 'Gus', 'Olive', 'Ziggy', 'Dot',
   'Captain', 'Waffles', 'Pickle', 'Juniper', 'Sprout', 'Mango', 'Echo', 'Luna', 'Basil', 'Tofu', 'Dash', 'Ripple', 'Nori', 'Clementine', 'Pancake',
@@ -1879,7 +1879,7 @@ function importSave(file) {
     const away = (Date.now() - s.lastSave) / 1000;
     showModal(`<pre>[ save file ]</pre><h2>Load this tank?</h2>
       <p><b>${s.fish.length}</b> fish · <b>${s.plants.length}</b> plants · <b>${fmt(s.shells)} 🐚</b><br>Saved ${when}</p>
-      <p style="opacity:.7;font-size:13px">This replaces the tank you have now.${away > 120 ? ' Your fish will catch up on the time since it was saved (up to 12h).' : ''}</p>
+      <p style="opacity:.7;font-size:13px">This replaces the tank you have now.${away > 120 ? ' Your fish will catch up on the time since it was saved (at half rate, up to 12h).' : ''}</p>
       <div class="btns"><button data-ok>Cancel</button><button class="pri" id="bDoLoad">Load tank</button></div>`);
     $('#bDoLoad').onclick = () => {
       buzz(); $('#modal').classList.add('hidden');
@@ -1915,12 +1915,12 @@ const roomFront = () => fishCap() - state.fish.length, roomBack = () => backCap(
 const PLANT_CAP = 32;                // v21: doubled (was 16)
 const PLANT_GROW = 48 * 3600e3;      // plants reach full size in two days
 function moodMult(h) { return h < 0.5 ? 1 : h < 0.8 ? 0.6 : 0.25; }
-const DEX_EACH = 0.0025, DEX_CAP = 0.55;   // v8: the cap is reached by the very last color (220 x 0.25%)
+const DEX_EACH = 0.0025, DEX_CAP = 0.55, BONUS_CAP = 2;   // v28.3: the total bonus stops at x2   // v8: the cap is reached by the very last color (220 x 0.25%)
 const dexBonus = () => Math.min(DEX_CAP, dexCount() * DEX_EACH);
 // plants, castle and Fishdex bonus only change on purchase / discovery / load, so cache it
 let bonusDirty = true, bonusCache = 1;
 function bonusMult() {
-  if (bonusDirty) { bonusDirty = false; bonusCache = 1 + Math.min(0.3, state.plants.length * 0.02) + (state.decor.some(d => d.type === 'castle') ? 0.1 : 0) + dexBonus() + visitorsMet() * VISITOR_BONUS + miniBonus(); }
+  if (bonusDirty) { bonusDirty = false; bonusCache = Math.min(BONUS_CAP, 1 + Math.min(0.3, state.plants.length * 0.02) + (state.decor.some(d => d.type === 'castle') ? 0.1 : 0) + dexBonus() + visitorsMet() * VISITOR_BONUS + miniBonus()); }
   return bonusCache;
 }
 function fishRate(f, night) { return SPECIES[f.sp].rate / 60 * STAGES[stageOf(f.xp)].earn * moodMult(f.hunger) * (night ? 0.6 : 1) * (1 + 0.1 * (f.bond || 0) / 100) * geneVal(f, 'fortune'); }   // v28: the Fortune gene
@@ -1955,9 +1955,9 @@ function showIncome() {
   h += `<tr><td colspan="2" style="padding-top:8px;text-align:left;opacity:.7;font-size:12px">Bonuses on top of all fish income</td></tr>`;
   for (const [a, b, v] of rows) h += tr(a, b, pct(v), !v);
   const mult = bonusMult();
-  h += `<tr style="border-top:1px solid rgba(255,255,255,.15)"><td style="text-align:left;padding-top:6px">Total bonus</td><td style="text-align:right;font-weight:700;padding-top:6px">×${mult.toFixed(2)}</td></tr>`;
+  h += `<tr style="border-top:1px solid rgba(255,255,255,.15)"><td style="text-align:left;padding-top:6px">Total bonus <small style="opacity:.65">(max ×${BONUS_CAP})</small></td><td style="text-align:right;font-weight:700;padding-top:6px">×${mult.toFixed(2)}</td></tr>`;
   h += `<tr><td style="text-align:left"><b>Income now</b></td><td style="text-align:right;font-weight:700;color:#ffd166">${pm(incomePerSec(NIGHT))}/min</td></tr></table>
-    <p style="opacity:.7;font-size:12px">Fish keep earning while you’re away (up to 12h).</p><button class="wide pri" data-ok>Got it</button>`;
+    <p style="opacity:.7;font-size:12px">Fish keep earning while you’re away, at half rate (up to 12h).</p><button class="wide pri" data-ok>Got it</button>`;
   showModal(h);
 }
 
@@ -2118,7 +2118,7 @@ function simulateOffline(sec) {
     if (feederDue(ts)) { feeds++; state.lastFeederFeed = ts; for (const f of state.fish) f.hunger = Math.max(0.08, f.hunger - 0.45); }
     backStep(dt, night); if (backFeederDue(ts)) { feeds++; feedBack(ts); }
     algaeStep(dt, night);
-    earned += incomePerSec(night) * dt;
+    earned += incomePerSec(night) * dt * OFFLINE_RATE;
   }
   babies.push(...hatchEggs(Date.now(), false));
   earn(earned);
@@ -2253,10 +2253,10 @@ const BGS = {
   reef: { name: 'Coral Reef', price: 1200, desc: 'Bright turquoise water over a colorful reef wall. Manta rays visit more often.',
     top: [[14, 80, 110], [56, 180, 194]], mid: [[8, 46, 72], [22, 110, 140]], bot: [[4, 18, 32], [10, 52, 70]],
     sand: { grad: ['#8a7a5a', '#5e5240', '#2a241b'], hue: 42, sat: 40, light: 72 }, far: 0, rays: 1.25, caustic: 1.3 },
-  ruins: { name: 'Sunken Ruins', price: 2000, desc: 'Tall broken columns and a forgotten archway in blue haze. Divers come to explore.',
+  ruins: { name: 'Sunken Ruins', price: 4000, desc: 'Tall broken columns and a forgotten archway in blue haze. Divers come to explore.',
     top: [[16, 56, 80], [40, 112, 130]], mid: [[8, 32, 52], [22, 64, 84]], bot: [[4, 12, 22], [8, 24, 36]],
     sand: { grad: ['#5a5044', '#3c352c', '#1a1612'], hue: 32, sat: 18, light: 58, rubble: true }, far: 0, rays: 1, caustic: 0.9 },
-  deep: { name: 'Deep Sea', price: 3000, desc: 'A dark canyon with falling marine snow and faint glowing life. Anglerfish and comb jellies appear even by day.',
+  deep: { name: 'Deep Sea', price: 6000, desc: 'A dark canyon with falling marine snow and faint glowing life. Anglerfish and comb jellies appear even by day.',
     top: [[4, 18, 40], [12, 44, 78]], mid: [[2, 8, 22], [4, 18, 40]], bot: [[1, 3, 10], [2, 6, 16]],
     sand: { grad: ['#1e2228', '#14171b', '#08090b'], hue: 210, sat: 10, light: 40 }, far: 0, rays: 0.2, caustic: 0.15, snow: 70, specks: 16, shade: 1.3 },
 };
@@ -2274,7 +2274,7 @@ const LAMPS = {
     pool: [255, 170, 130, 0.30], grade: [[255, 150, 115, 0.65], [210, 95, 165, 0.5], [45, 20, 90, 0.65]], shade: [26, 8, 44], shadeA: 0.6, rays: '255,190,150' },
   moon: { name: 'Moonlight', price: 600, desc: 'A silver-blue pool of light over a deep navy tank.', col: '#a5b4fc',
     pool: [200, 212, 255, 0.24], grade: [[180, 198, 255, 0.55], [70, 95, 195, 0.5], [6, 10, 45, 0.65]], shade: [4, 6, 28], shadeA: 0.65, rays: '190,205,255' },
-  uv: { name: 'Blacklight', price: 1500, desc: 'Violet fading to black. Glowing things pop: Midnight and Prism fish, plankton, jellies and lures. Jellies visit more often.', col: '#b388ff',
+  uv: { name: 'Blacklight', price: 3000, desc: 'Violet fading to black. Glowing things pop: Midnight and Prism fish, plankton, jellies and lures. Jellies visit more often.', col: '#b388ff',
     pool: [170, 110, 255, 0.22], grade: [[150, 80, 255, 0.75], [90, 35, 190, 0.7], [12, 0, 32, 0.8]], shade: [6, 0, 18], shadeA: 0.75, rays: '170,120,255', uv: true },
 };
 const sceneBg = () => BGS[(state && state.bg) || 'classic'] || BGS.classic;
@@ -2288,8 +2288,8 @@ const SANDS = {
   volcanic: { name: 'Volcanic Black', price: 1000, desc: 'Jet-black sand from cooled lava, glinting with flecks of obsidian.', grad: ['#2c2d33', '#1b1c21', '#09090b'], hue: 228, sat: 8, light: 34, glint: '#dfe7ff' },
   olivine: { name: 'Olivine Green', price: 1200, desc: 'Rare green sand made of tiny olivine crystals that catch the light.', grad: ['#5e6b3a', '#404a27', '#1a1f0f'], hue: 78, sat: 34, light: 52, glint: '#e6ffb0' },
   // v21.3: sold only by the traveling merchant (they show in the shop once you own them)
-  moonstone: { name: 'Moonstone Sand', price: 8000, merchant: true, desc: 'Pale blue-white sand with a soft milky shimmer, like moonlight on the floor.', grad: ['#c9d3e0', '#8f9aae', '#3c4352'], hue: 220, sat: 14, light: 80, glint: '#e8f4ff' },
-  starfall: { name: 'Starfall Sand', price: 10000, merchant: true, desc: 'Deep night-blue sand scattered with flecks of gold, like a fallen sky.', grad: ['#2a2f4a', '#1a1e33', '#090a14'], hue: 232, sat: 25, light: 40, glint: '#ffe9a8' },
+  moonstone: { name: 'Moonstone Sand', price: 16000, merchant: true, desc: 'Pale blue-white sand with a soft milky shimmer, like moonlight on the floor.', grad: ['#c9d3e0', '#8f9aae', '#3c4352'], hue: 220, sat: 14, light: 80, glint: '#e8f4ff' },
+  starfall: { name: 'Starfall Sand', price: 20000, merchant: true, desc: 'Deep night-blue sand scattered with flecks of gold, like a fallen sky.', grad: ['#2a2f4a', '#1a1e33', '#090a14'], hue: 232, sat: 25, light: 40, glint: '#ffe9a8' },
 };
 const sceneSand = () => { const k = state && state.sand; return k && k !== 'scene' && SANDS[k] ? Object.assign({ rubble: false, pebbles: 0 }, SANDS[k]) : sceneBg().sand; };
 const sceneLamp = () => LAMPS[(state && state.light) || 'standard'] || LAMPS.standard;
@@ -4435,23 +4435,23 @@ function updateFinds(dt) {
    dye, sand, curio or companion, going round a fixed loop so anything you miss comes back.
    Dyes: up to 3 per visit (they go in your dye stash); everything else: one. Sold out → it walks off. */
 const MERCH_ITEMS = [
-  { type: 'dye', k: 'stardust', price: 12000, max: 3 },
-  { type: 'curio', k: 'compass', price: 6000 },
-  { type: 'sand', k: 'moonstone', price: 8000 },
-  { type: 'comp', k: 'squid', price: 12000 },
-  { type: 'curio', k: 'msgbottle', price: 5000 },
-  { type: 'dye', k: 'opal', price: 15000, max: 3 },
-  { type: 'curio', k: 'bell', price: 7000 },
-  { type: 'sand', k: 'starfall', price: 10000 },
-  { type: 'curio', k: 'float', price: 5000 },
-  { type: 'comp', k: 'octopus', price: 20000 },
+  { type: 'dye', k: 'stardust', price: 24000, max: 3 },
+  { type: 'curio', k: 'compass', price: 12000, sellAt: 6000 },
+  { type: 'sand', k: 'moonstone', price: 16000 },
+  { type: 'comp', k: 'squid', price: 24000 },
+  { type: 'curio', k: 'msgbottle', price: 10000, sellAt: 5000 },
+  { type: 'dye', k: 'opal', price: 30000, max: 3 },
+  { type: 'curio', k: 'bell', price: 14000, sellAt: 7000 },
+  { type: 'sand', k: 'starfall', price: 20000 },
+  { type: 'curio', k: 'float', price: 10000, sellAt: 5000 },
+  { type: 'comp', k: 'octopus', price: 40000 },
 ];
 /* Visits: up to MERCH_DAILY a day, each 10–30 minutes of live play, spaced by 20–50 minutes of live play (the
    first one of a new day comes within a few minutes of opening the game). Each visit moves one step along the
    rotation, skipping anything you can't buy. A 🐚 Conch Call brings it in any time, on top of the daily visits.
    state.merch = { day, visits: natural visits today, next: live secs to the next one, stay: live secs left of
    the current visit (0 = away), idx: rotation step, n: bought this visit }; state.conch = conch calls owned. */
-const MERCH_DAILY = 4, CONCH_PRICE = 3000, CONCH_FIND = 0.08;
+const MERCH_DAILY = 4, CONCH_PRICE = 6000, CONCH_FIND = 0.08;
 const MERCH0 = () => ({ day: '', visits: 0, next: rand(60, 240), stay: 0, idx: Math.floor(Math.random() * MERCH_ITEMS.length), n: 0 });
 const merchItem = (off = 0) => { const n = MERCH_ITEMS.length, i = (state.merch ? state.merch.idx : 0) + off; return MERCH_ITEMS[(i % n + n) % n]; };
 const merchBought = () => state.merch ? state.merch.n : 0;
@@ -4635,7 +4635,7 @@ const whaleSpine = x => 10.8 + (x < 29 ? 0.006 : 0.0045) * (x - 29) ** 2;   // a
 const PROJECTS = {
   ship: { name: 'Sunken Ship', icon: '⚓', w: 56, h: 26, ox: 0, sink: 2, vis: 'ghostcrab', seed: 11,
     desc: 'An old wreck settled into the sand. When it’s finished its lantern swings, its flag waves and bubbles slip out of the hull.',
-    stages: [{ name: 'Keel', cost: 4000 }, { name: 'Hull', cost: 6000 }, { name: 'Deck & cabin', cost: 9000 }, { name: 'Mast', cost: 12000 }, { name: 'Sails & lantern', cost: 15000 }],
+    stages: [{ name: 'Keel', cost: 8000 }, { name: 'Hull', cost: 12000 }, { name: 'Deck & cabin', cost: 18000 }, { name: 'Mast', cost: 24000 }, { name: 'Sails & lantern', cost: 30000 }],
     box: [[10, 21, 48, 26], [5, 14, 52, 23], [3, 8, 54, 15], [14, 0, 53, 14], [14, 0, 32, 11]],
     paint(a, st) {
       a.ell(28, 26.5, 20, 3.4, 'u', true);                                 // sand heaped against it
@@ -4664,7 +4664,7 @@ const PROJECTS = {
     } },
   lighthouse: { name: 'Lighthouse', icon: '🗼', w: 24, h: 34, ox: 0.18, sink: 1, hmax: 0.8, vis: 'gannet', seed: 23,
     desc: 'A drowned lighthouse that still remembers its job. When it’s finished its beam sweeps across the tank at night.',
-    stages: [{ name: 'Rock base', cost: 5000 }, { name: 'Lower tower', cost: 7000 }, { name: 'Upper tower', cost: 10000 }, { name: 'Lamp room', cost: 14000 }, { name: 'Roof & light', cost: 17000 }],
+    stages: [{ name: 'Rock base', cost: 10000 }, { name: 'Lower tower', cost: 14000 }, { name: 'Upper tower', cost: 20000 }, { name: 'Lamp room', cost: 28000 }, { name: 'Roof & light', cost: 34000 }],
     box: [[0, 29, 24, 34], [6, 19, 18, 31], [7, 10, 17, 20], [5, 5, 19, 11], [7, 0, 17, 6]],
     paint(a, st) {
       a.ell(12, 34.2, 6.2, 3.8, 's', true); a.ell(4.5, 32.8, 1.6, 1.5, 's'); a.ell(19.6, 33, 1.8, 1.4, 's');
@@ -4686,7 +4686,7 @@ const PROJECTS = {
     } },
   whale: { name: 'Whale Skeleton', icon: '🦴', w: 60, ox: 0, sink: 1, hmax: 0.66, vis: 'boneworm', seed: 37,
     desc: 'The bones of an ancient whale resting on a rocky ridge. When it’s finished the bones glow softly and a spirit whale drifts past now and then.',
-    stages: [{ name: 'Ridge & skull', cost: 4000 }, { name: 'Spine', cost: 6000 }, { name: 'Ribs', cost: 8000 }, { name: 'Flippers', cost: 11000 }, { name: 'Tail', cost: 15000 }],
+    stages: [{ name: 'Ridge & skull', cost: 8000 }, { name: 'Spine', cost: 12000 }, { name: 'Ribs', cost: 16000 }, { name: 'Flippers', cost: 22000 }, { name: 'Tail', cost: 30000 }],
     box: [[0, 9, 60, 28], [15, 8, 48, 14], [17, 11, 40, 18], [10, 12, 21, 17], [46, 10, 60, 17]],
     h: 28, hotspot: [0, 8, 60, 18],
     paint(a, st) {
@@ -4730,7 +4730,7 @@ const PROJECTS = {
     } },
   squid: { name: 'Giant Squid', icon: '🦑', w: 58, h: 26, ox: 0, sink: 2, vis: 'vampsquid', seed: 53,
     desc: 'A giant squid perched on a rock spire above its den, its long arms curling out into the water. When it’s finished its arms sway and reach, its eye blinks and glowing spots pulse along its body.',
-    stages: [{ name: 'Rock ledge', cost: 5000 }, { name: 'Rock spire', cost: 7000 }, { name: 'Mantle', cost: 11000 }, { name: 'Arms', cost: 14000 }, { name: 'Eye & glow', cost: 18000 }],
+    stages: [{ name: 'Rock ledge', cost: 10000 }, { name: 'Rock spire', cost: 14000 }, { name: 'Mantle', cost: 22000 }, { name: 'Arms', cost: 28000 }, { name: 'Eye & glow', cost: 36000 }],
     box: [[0, 25, 58, 30], [28, 10, 52, 30], [33, 0, 47, 16], [6, 3, 54, 26], [38, 11, 46, 16]],
     h: 30, hmax: 0.72, hotspot: [33, 0, 47, 17],
     paint(a, st) {
@@ -5191,7 +5191,7 @@ function curioCard(k) {
    merchant's curios sell for 30% of what it charged. */
 function curioValue(k) {
   const C = CURIOS[k], m = typeof MERCH_ITEMS !== 'undefined' && MERCH_ITEMS.find(it => it.type === 'curio' && it.k === k);
-  return m ? Math.round(m.price * 0.3) : Math.round(200 / ((C.w || 1) + 0.5));
+  return m ? Math.round((m.sellAt || m.price) * 0.3) : Math.round(200 / ((C.w || 1) + 0.5));
 }
 const curioSellable = k => Math.max(0, curioN(k) - Math.max(1, Math.ceil(decorOwned('c_' + k) / CURIO_PLACE)));
 function sellCurio(k, n) {
@@ -5464,10 +5464,10 @@ const COMPANIONS = {
     desc: 'Trails above and behind its fish like a balloon on a string that keeps getting longer and shorter. Now and then floats up to the surface.',
     lore: 'A tiny jelly that decided its fish was the perfect anchor, and nobody has the heart to argue.' },
   // v21.3: sold only by the traveling merchant
-  squid: { name: 'Firefly Squid', frames: [['=<(°'], ['~<(°']], col: '#8fd8ff', glow: '#4fc3ff', dayGlow: true, blink: true, style: 'orbit', price: 12000, rare: true, merchant: true, move: 'eight', ebb: 11,
+  squid: { name: 'Firefly Squid', frames: [['=<(°'], ['~<(°']], col: '#8fd8ff', glow: '#4fc3ff', dayGlow: true, blink: true, style: 'orbit', price: 24000, sellAt: 12000, rare: true, merchant: true, move: 'eight', ebb: 11,
     desc: 'Circles its fish in tight loops and wide ones, blinking blue in little patterns, brightest at night.',
     lore: 'It talks in flashes of light. Mostly it says “this fish is mine.”' },
-  octopus: { name: 'Mimic Octopus', frames: [['(°°)', '/)(\\'], ['(°°)', '\\)(/']], col: '#c9a0ff', style: 'trail', price: 20000, rare: true, merchant: true, mimic: true, ink: true, move: 'bob', ebb: 10,
+  octopus: { name: 'Mimic Octopus', frames: [['(°°)', '/)(\\'], ['(°°)', '\\)(/']], col: '#c9a0ff', style: 'trail', price: 40000, sellAt: 20000, rare: true, merchant: true, mimic: true, ink: true, move: 'bob', ebb: 10,
     desc: 'Jets along behind its fish in little pulses and changes color to match it, dye and all. Settles on the sand beside it when it rests down low. Puffs a tiny ink cloud when startled.',
     lore: 'A master of disguise who has decided, after careful thought, to be your fish.' },
   jockey: { name: 'Copepod Jockey', frames: [['°']], col: '#e9ff70', glow: '#e9ff70', style: 'ride', egg: true, move: 'bob',
@@ -5578,7 +5578,7 @@ function sanitizeV17(s, out, num, now) {
 /* ---- companions: owning, assigning, moving ---- */
 const compName = c => `${c.name} the ${COMPANIONS[c.key].name}`;
 const COMP_MAX = 60, COMP_SELL = 0.5;   // v18: stop selling at 60 owned; selling one back gives half its shop price
-const compSellValue = c => Math.floor((COMPANIONS[c.key].price || 0) * COMP_SELL);
+const compSellValue = c => Math.floor((COMPANIONS[c.key].sellAt || COMPANIONS[c.key].price || 0) * COMP_SELL);   // v28.3: sellAt keeps the old sell-back
 function sellComp(c) {
   if (!c || c.key === 'jockey') return;
   const v = compSellValue(c), j = jockeyOf(c);
@@ -6455,7 +6455,7 @@ function hikerCard(k) {
    You start with one set and can unlock up to five. Storage is shared between sets. */
 const TANK_EXTRA_MAX = 22, TANK_LVL_CAP = [10, 15, 20, 25], TANK_LVL_PRICE = [300, 900, 2500];
 const extraTanks = () => state.tanks.filter(t => !t.main);
-const tankPrice = () => 500 * (1 + extraTanks().length);   // 500 like the Back Tank, then 1,000, 1,500 ...
+const tankPrice = () => 1000 * (1 + extraTanks().length);   // v28.3: 1,000, then 2,000, 3,000 ... (was 500 a step)
 const tankById = id => state.tanks.find(t => t.id === id) || null;
 const dispTank = () => tankById(state.disp) || state.tanks[0];
 const mainCap = () => state.up.tank3 ? 25 : state.up.tank2 ? 20 : state.up.tank1 ? 15 : 10;
@@ -12732,7 +12732,7 @@ function showHelp() {
       <li><b>Tap</b> the water for ripples, <b>drag</b> to stir.</li>
       <li><b>Feed</b>: pick a food from the dim bar on the left (beside your shells when sideways), then <b>tap the water 3 times</b> quickly to drop it.</li>
       <li><b>Hold</b> the water to pet: fish come nibble your finger. <b>Tap a fish</b> for a quick pet, <b>hold a fish</b> to see its card.</li>
-      <li>Fish earn <b>🐚 shells</b>, even while you're away (up to 12h). Spend them in the <b>🛒 Shop</b>.</li>
+      <li>Fish earn <b>🐚 shells</b>, even while you're away (at half rate, up to 12h). Spend them in the <b>🛒 Shop</b>.</li>
       <li>Tap anything that sparkles: pearls, visitors, bottles and glints ✦ in the sand.</li>
       <li><b>🦪 Follow</b> on the bar opens a close-up camera on one fish.</li></ul>
     <p class="hlead">More about…</p>
@@ -12833,7 +12833,7 @@ function showHelp() {
 }
 function welcomeBack(r) {
   if (!r || (r.earned < 1 && !(r.babies && r.babies.length))) return;
-  const lines = [`Your fish earned <b>${fmt(r.earned)} 🐚</b> while you were away (${ageStr(r.sec * 1000)}${r.sec >= OFFLINE_CAP ? ', max' : ''}).`];
+  const lines = [`Your fish earned <b>${fmt(r.earned)} 🐚</b> while you were away (${ageStr(r.sec * 1000)}${r.sec >= OFFLINE_CAP ? ', max' : ''}, at half rate).`];
   if (r.feeds) lines.push(`The auto-feeder fed them ${r.feeds} time${r.feeds > 1 ? 's' : ''}.`);
   if (r.babies && r.babies.length) {
     lines.push(`🐣 <b>${r.babies.length} egg${r.babies.length > 1 ? 's' : ''} hatched:</b> ` + r.babies.map(b => `${esc(b.name)} the ${fullName(b)}${b.tierUp ? ' ⬆️' : ''}${b.toBack ? ' (back tank)' : ''}`).join(', ') + '.');
