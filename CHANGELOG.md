@@ -2,6 +2,9 @@
 
 Newest first. Small tweaks bump the second number (22.1, 22.2…); bigger feature passes bump the first.
 
+## v28.2 (2026-12-09)
+- The note that comes up as you enter tank ambient now mentions the food bar: "Screen stays on · feed from the food bar, or tap the water 3 times". It stays up a second longer, so there's time to read it.
+
 ## v28.1 (2026-12-09)
 Feeding in ambient.
 - **The food bar stays in tank ambient.** Ambient still hides the shells, the clock and the menus, but the food bar stays on the left, faded as it is in the tank, and lights up when you touch it. Pick a food, or switch on **Feed** and every tap drops it. Touching the bar also restarts the sound timer.

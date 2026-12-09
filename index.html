@@ -487,7 +487,7 @@ body.following #modal{z-index:40}
 
 <script>
 'use strict';
-const VERSION = '28.1';
+const VERSION = '28.2';
 const SAVE_V = 13;                    // save format version (saves with no v are v5)
 /* ============================================================
    Glyph Tank — an idle ASCII aquarium
@@ -7609,7 +7609,7 @@ async function requestWake() {
 function enterAmbient() {
   closePanels(); disarm(); selectedId = null;
   ambient = true; document.body.classList.add('ambient'); updateHUD(); armSleepTimer(); lastTap = null;
-  requestWake().then(ok => showAmbExit(ok ? (state.settings.tap3 ? 'Screen stays on · tap the water 3 times to feed' : 'Screen stays on') : 'Couldn’t keep the screen awake. Set Auto-Lock to Never to keep it on.', ok ? 3000 : 5200));
+  requestWake().then(ok => showAmbExit(ok ? (state.settings.tap3 ? 'Screen stays on · feed from the food bar, or tap the water 3 times' : 'Screen stays on · feed from the food bar') : 'Couldn’t keep the screen awake. Set Auto-Lock to Never to keep it on.', ok ? 4000 : 5200));   // v28.2: mentions the food bar
 }
 function exitAmbient() {
   ambient = false; document.body.classList.remove('ambient'); $('#ambExit').classList.remove('show'); $('#calmBtn').classList.remove('show'); armSleepTimer();
