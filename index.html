@@ -1456,8 +1456,10 @@ const PLANTS = {
 const PLANT_PREV_COL = { grass: '#74c69d', carpet: '#95d5b2', moss: '#52b788', eelgrass: '#80b918', kelp: '#40916c', rotala: '#ff6b81', cabomba: '#70e000', fern: '#74c69d', coral: '#ff8fab' };
 /* v29: Reef Fund awards, drawn small enough for a busy tank on a phone held upright.
    The plaque: a slate tablet with a branching pink coral sprig on a stone foot; at 500,000 given it turns gold.
-   The Coral Nursery: a cluster of coral grown in the Reef Fund nursery, on a rock: a branching staghorn, a purple
-   sea fan with ribs, a round brain coral and a few teal sprigs. */
+   Coral samples (one with each milestone up to 500,000): a coral from the Reef Fund nursery on a white pipe pot with a
+   dark band, the way real coral nurseries grow them. The Coral Nursery Stand (1,000,000): a tree of pedestals at
+   different heights, one for every sample, each holding its pot. Widths are in cells (a cell is about half as wide as
+   it is tall), so round shapes are about twice as wide in x as in y. */
 const segD = (x, y, x0, y0, x1, y1) => { const dx = x1 - x0, dy = y1 - y0, t = clamp(((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy || 1), 0, 1); return Math.hypot(x - x0 - t * dx, y - y0 - t * dy); };
 const branches = (a, segs, w, k) => a.fn((x, y) => segs.some(([x0, y0, x1, y1]) => segD(x, y, x0, y0, x1, y1) < w), k);
 const PLAQUE_P = gold => a => {
@@ -1468,18 +1470,76 @@ const PLAQUE_P = gold => a => {
 };
 const PLAQUE = blockArt(10, 8, PLAQUE_P(false), DPAL, { seed: 29, rough: 0.12, glow: 'qrf' });
 const PLAQUE_GOLD = blockArt(10, 8, PLAQUE_P(true), DPAL, { seed: 29, rough: 0.1, glow: 'gbrf' });
-const NURSERY_P = a => {
-  a.ell(7, 10.4, 6.6, 1.5, 's'); a.ell(4.5, 9.6, 2.6, 1.1, 's');                                  // the rock
-  a.rect(10.3, 6.2, 10.8, 9.4, 'u');                                                                // the sea fan's stalk
-  a.fn((x, y) => y < 6.6 && ((x - 10.5) / 3.1) ** 2 + ((y - 6.6) / 4.2) ** 2 < 1, 'u');             // the fan
-  a.fn((x, y) => y < 6.2 && ((x - 10.5) / 3.1) ** 2 + ((y - 6.6) / 4.2) ** 2 < 0.85 && Math.abs(Math.sin(Math.atan2(x - 10.5, 6.6 - y) * 9)) < 0.28, '');   // gaps between its ribs
-  a.ell(3.3, 8.6, 2.4, 1.6, 'o', true); a.ell(3.3, 8.6, 2.4, 0.9, 'o');                               // a round brain coral
-  a.fn((x, y) => ((x - 3.3) / 2) ** 2 + ((y - 8.2) / 1.1) ** 2 < 1 && Math.abs(Math.sin((x - 3.3) * 5 + Math.sin(y * 3) * 1.5)) < 0.3, 'f');   // its grooves
-  branches(a, [[6.6, 9.4, 6.6, 6.4], [6.6, 7.8, 4.9, 5.6], [4.9, 5.6, 4.3, 3.4], [4.9, 5.6, 5.8, 3.7], [6.6, 6.4, 7.8, 4.0], [7.8, 4.0, 7.3, 2.0], [7.8, 4.0, 8.7, 2.6], [6.6, 6.4, 6.2, 2.8], [6.2, 2.8, 6.6, 1.3]], 0.42, 'r');   // the staghorn
-  for (const [x, y] of [[4.3, 3.4], [5.8, 3.7], [7.3, 2.0], [8.7, 2.6], [6.6, 1.3]]) a.ell(x, y, 0.45, 0.45, 'f');   // its deeper red tips
-  branches(a, [[1.2, 9.6, 0.9, 7.6], [1.6, 9.6, 2.1, 7.9], [12.8, 9.8, 13.1, 8.1], [12.4, 9.9, 12.0, 8.6]], 0.3, 'j');   // teal sprigs
+// a white pipe pot whose top is at y = by
+const coralPot = (a, cx, by, s) => {
+  a.rect(cx - 1.6 * s, by, cx + 1.6 * s, by + 0.55 * s, 'm');
+  a.rect(cx - 1.25 * s, by + 0.55 * s, cx + 1.25 * s, by + 2.6 * s, 'm');
+  a.rect(cx - 1.3 * s, by + 1.15 * s, cx + 1.3 * s, by + 1.6 * s, 'd');
 };
-const NURSERY = blockArt(14, 11, NURSERY_P, NPAL, { seed: 31, rough: 0.12, glow: 'rofuj' });
+// each coral grows up from the pot's top (cx, by); s scales it
+const SAMPLE_CORALS = {
+  pink(a, cx, by, s) {        // a pink bush: a dome of short upright stubs
+    const W = 3.4 * s, H = 3.2 * s;
+    a.fn((x, y) => y < by && ((x - cx) / W) ** 2 + ((y - by) / H) ** 2 < 1 && !(y < by - H * 0.55 && Math.cos((x - cx) * 2.6 / s) < -0.35), 'r');
+  },
+  stag(a, cx, by, s) {        // a golden-tan staghorn: antler branches with pale tips
+    const P = (dx, dy) => [cx + dx * s, by - dy * s];
+    const seg = [[0, 0, 0, 1.5], [0, 1, -2.2, 2.4], [-2.2, 2.4, -2.9, 3.4], [-2.2, 2.4, -1.4, 3.5], [0, 1.5, 0.3, 3.6], [0, 0.8, 2.3, 2.2], [2.3, 2.2, 3.1, 3.3], [2.3, 2.2, 1.7, 3.4]];
+    branches(a, seg.map(([x0, y0, x1, y1]) => [...P(x0, y0), ...P(x1, y1)]), 0.42 * s, 'l');
+    for (const [dx, dy] of [[-2.9, 3.4], [-1.4, 3.5], [0.3, 3.6], [3.1, 3.3], [1.7, 3.4]]) a.ell(...P(dx, dy), 0.42 * s, 0.32 * s, 'x');
+  },
+  brain(a, cx, by, s) {       // a green brain coral: a low dome with winding grooves
+    const W = 3.3 * s, H = 2.4 * s;
+    a.fn((x, y) => y < by && ((x - cx) / W) ** 2 + ((y - by) / H) ** 2 < 1, 'v');
+    a.fn((x, y) => y < by - 0.2 * s && ((x - cx) / (W * 0.86)) ** 2 + ((y - by) / (H * 0.86)) ** 2 < 1 && Math.abs(Math.sin((x - cx) * 2.2 / s + Math.sin((y - by) * 2.4 / s) * 1.6)) < 0.26, 'i');
+  },
+  finger(a, cx, by, s) {      // yellow finger coral: thick upright fingers with round tips
+    [[-2.5, 2.3], [-1.25, 3.2], [0, 3.6], [1.25, 3.0], [2.5, 2.1]].forEach(([dx, h]) => {
+      a.rect(cx + (dx - 0.45) * s, by - (h - 0.3) * s, cx + (dx + 0.45) * s, by, 'g'); a.ell(cx + dx * s, by - (h - 0.3) * s, 0.45 * s, 0.32 * s, 'g');
+    });
+  },
+  table(a, cx, by, s) {       // an orange table coral: a wide flat plate on a short stem
+    a.rect(cx - 0.55 * s, by - 1.8 * s, cx + 0.55 * s, by, 'o');
+    a.fn((x, y) => Math.abs(x - cx) < 3.6 * s && y > by - 2.9 * s && y < by - 1.7 * s - Math.abs(x - cx) * 0.12, 'o');
+    a.fn((x, y) => Math.abs(x - cx) < 3.4 * s && y > by - 3.25 * s && y <= by - 2.9 * s && Math.cos((x - cx) * 3.2 / s) > 0, 'l');   // little upright tips along the top
+  },
+  purple(a, cx, by, s) {      // a purple branching coral: a bushy fan of thin branches with pink tips
+    const P = (dx, dy) => [cx + dx * s, by - dy * s];
+    const seg = [[0, 0, 0, 1.2], [0, 1.2, -1.6, 2.3], [-1.6, 2.3, -3.0, 2.9], [-1.6, 2.3, -1.9, 3.6], [0, 1.2, -0.5, 3.5], [0, 1.2, 1.0, 2.6], [1.0, 2.6, 0.8, 3.7], [1.0, 2.6, 2.2, 3.4], [0, 0.6, 2.4, 1.6], [2.4, 1.6, 3.2, 2.5]];
+    branches(a, seg.map(([x0, y0, x1, y1]) => [...P(x0, y0), ...P(x1, y1)]), 0.38 * s, 'u');
+    for (const [dx, dy] of [[-3.0, 2.9], [-1.9, 3.6], [-0.5, 3.5], [0.8, 3.7], [2.2, 3.4], [3.2, 2.5]]) a.ell(...P(dx, dy), 0.4 * s, 0.3 * s, 'r');
+  },
+  cauli(a, cx, by, s) {       // a cream cauliflower coral: a big lumpy dome of rounded lobes
+    for (const [dx, dy, rx, ry] of [[-1.7, 1.2, 1.9, 1.3], [1.7, 1.3, 1.9, 1.4], [0, 2.3, 2.3, 1.3], [-0.9, 2.9, 1.3, 0.8], [1.1, 3.0, 1.2, 0.7]])
+      a.ell(cx + dx * s, by - dy * s, rx * s, ry * s, 'x');
+    a.fn((x, y) => y < by && ((Math.sin(Math.floor(x * 2 / s + 40) * 127.1 + Math.floor(y * 2 / s + 40) * 311.7) * 43758.5453) % 1 + 1) % 1 > 0.82 && Math.abs(x - cx) < 3.4 * s && y > by - 3.6 * s, 'Q');
+    a.rect(cx - 3.8 * s, by - 0.15 * s, cx + 3.8 * s, by + 0.05 * s, '');   // a clean line where it sits on the pot
+  },
+};
+const CORAL_SAMPLES = [   // in the order the milestones give them
+  { k: 'cs_pink', c: 'pink', name: 'Pink Bush Coral' }, { k: 'cs_stag', c: 'stag', name: 'Staghorn Coral' }, { k: 'cs_brain', c: 'brain', name: 'Brain Coral' },
+  { k: 'cs_finger', c: 'finger', name: 'Finger Coral' }, { k: 'cs_table', c: 'table', name: 'Table Coral' }, { k: 'cs_purple', c: 'purple', name: 'Purple Branch Coral' },
+  { k: 'cs_cauli', c: 'cauli', name: 'Cauliflower Coral' },
+];
+const CORAL_GLOW = 'rtxvigolupxQm';   // the pots stay bright white, like real nursery pipe
+for (const C of CORAL_SAMPLES) C.art = blockArt(8, 7, a => { SAMPLE_CORALS[C.c](a, 4, 3.9, 1); coralPot(a, 4, 3.9, 1); }, NPAL, { seed: 40 + C.c.length, rough: 0.1, glow: CORAL_GLOW });
+// the stand: seven pedestals on a stone slab in two staggered rows, three tall ones behind and four short ones in
+// front, set half a step apart so every coral has a space of its own. Each disc holds one pot. The back row is drawn first.
+const NURSERY_SLOTS = [   // [x, the top of its disc, coral]
+  [5.8, 6.0, 'stag'], [11.5, 6.0, 'cauli'], [17.2, 6.0, 'table'],
+  [3.0, 10.6, 'pink'], [8.65, 10.6, 'brain'], [14.35, 10.6, 'finger'], [20.0, 10.6, 'purple'],
+];
+const NURSERY_P = a => {
+  const s = 0.75;
+  for (const [cx, dy, c] of NURSERY_SLOTS) {
+    const by = dy - 2.6 * s;
+    a.rect(cx - 0.25, dy + 0.3, cx + 0.25, 12.1, 'n');                  // the stem
+    a.ell(cx, dy + 0.25, 1.75, 0.4, 'y');                               // the disc
+    SAMPLE_CORALS[c](a, cx, by, s); coralPot(a, cx, by, s);
+  }
+  a.rect(0.4, 12.1, 22.6, 13, 's');                                     // the slab
+};
+const NURSERY = blockArt(23, 13, NURSERY_P, NPAL, { seed: 31, rough: 0.1, glow: CORAL_GLOW });
 const DECOR = {
   log: { name: 'Hollow Log', price: 150, max: 4, desc: 'A hiding spot. Loaches, plecos, corys, shrimp, axolotls and shy fish slip inside and peek out. Tap near it to coax them out.', art: LOG, fs: 11, block: true, hide: true },
   bubbler: { name: 'Air Stone', price: 60, max: 6, desc: 'A porous stone with a steady stream of bubbles.', art: BUBBLER, fs: 9, block: true },
@@ -1499,8 +1559,11 @@ const DECOR = {
   trophy: { name: "Collector's Trophy", price: 0, max: 1, hidden: true, art: TROPHY, fs: 10, block: true },
   rosette: { name: 'Pedigree Rosette', price: 0, max: 1, hidden: true, art: ROSETTE, fs: 10, block: true },   // v28: for your first Pedigree ★ fish
   fundplaque: { name: 'Reef Fund Plaque', price: 0, max: 1, hidden: true, art: PLAQUE, fs: 8, block: true, desc: 'From the Reef Fund, for your first gift: a little stone plaque with a coral sprig. It turns gold when you become a Reef Patron.' },   // v29
-  nursery: { name: 'Coral Nursery', price: 0, max: 1, hidden: true, art: NURSERY, fs: 8, block: true, desc: 'From the Reef Fund at 1,000,000 given: a cluster of coral grown in the nursery (staghorn, a sea fan and a brain coral) on a rock of its own.' },   // v29
+  nursery: { name: 'Coral Nursery Stand', price: 0, max: 1, hidden: true, art: NURSERY, fs: 7, block: true, desc: 'From the Reef Fund at 1,000,000 given: a tree of pedestals like the ones in a real coral nursery, with a pot of every coral sample the Fund sent you.' },
 };
+// v29: one coral sample for each Reef Fund milestone up to 500,000
+CORAL_SAMPLES.forEach((C, i) => { DECOR[C.k] = { name: C.name, price: 0, max: 1, hidden: true, art: C.art, fs: 6, block: true,
+  desc: `A coral sample from the Reef Fund nursery, growing on its pot. From the Reef Fund at ${[10000, 25000, 50000, 100000, 175000, 250000, 500000][i].toLocaleString('en-US')} given.` }; });
 // v29: the plaque turns gold for a Reef Patron (every view reads DECOR[...].art, so this one getter covers them all)
 Object.defineProperty(DECOR.fundplaque, 'art', { get: () => reefGold() ? PLAQUE_GOLD : PLAQUE, enumerable: true });
 const UPGRADES = {
@@ -5271,14 +5334,14 @@ document.addEventListener('toggle', e => { const d = e.target; if (!d || !d.data
    milestone every REEF_GROW more grows one more piece of coral on the Restored Reef background, with a line in the
    reef log. state.reef = { given, got: milestones already given out, grow: pieces grown, logT: when each one grew }. */
 const REEF_STEPS = [
-  { k: 'plaque', at: 10000, gives: 'A thank-you note and the Reef Fund plaque' },
-  { k: 'dawn', at: 25000, gives: 'The Reef Dawn lamp' },
-  { k: 'rubble', at: 50000, gives: 'Coral Rubble sand, and a Dugong starts visiting' },
-  { k: 'restored', at: 100000, gives: 'The Restored Reef background' },
-  { k: 'seadragon', at: 175000, gives: 'The Leafy Sea Dragon in the Shop' },
-  { k: 'titles', at: 250000, gives: 'The Banggai Cardinalfish in the Shop, and fish titles' },
-  { k: 'patron', at: 500000, gives: 'Reef Patron on your cards, and a golden plaque' },
-  { k: 'nursery', at: 1000000, gives: 'The Coral Nursery, a centerpiece of your own' },
+  { k: 'plaque', at: 10000, gives: 'A thank-you note, the Reef Fund plaque and a coral sample' },
+  { k: 'dawn', at: 25000, gives: 'The Reef Dawn lamp and a coral sample' },
+  { k: 'rubble', at: 50000, gives: 'Coral Rubble sand and a coral sample, and a Dugong starts visiting' },
+  { k: 'restored', at: 100000, gives: 'The Restored Reef background and a coral sample' },
+  { k: 'seadragon', at: 175000, gives: 'The Leafy Sea Dragon in the Shop, and a coral sample' },
+  { k: 'titles', at: 250000, gives: 'The Banggai Cardinalfish in the Shop, fish titles and a coral sample' },
+  { k: 'patron', at: 500000, gives: 'Reef Patron on your cards, a golden plaque and a coral sample' },
+  { k: 'nursery', at: 1000000, gives: 'The Coral Nursery Stand, with a pot of every coral sample' },
 ];
 const reefAt = k => REEF_STEPS.find(s => s.k === k).at;
 const REEF_GROW = 150000, REEF_GROW_MAX = 40;
@@ -5291,7 +5354,7 @@ const REEF_PAGES = [
   'Down at the reef’s edge, one of the divers spent an hour watching a clump of seaweed before it swam away. The leafy sea dragons are back! The nursery raised a few to share, and one is waiting for you in the Shop. Look closely: they’re easy to lose among your plants.',
   'The fish here have started putting on airs. A cardinalfish by the nursery refuses to answer to anything but “Sir”. We decided it was only fair that yours could have titles too.',
   'The council of the Reef Fund met (three divers and a very old turtle) and voted you a Reef Patron. Your plaque has been gilded. The turtle abstained, but it abstains from everything.',
-  'The nursery is full. Every frame hangs heavy with coral, and we’ve started planting it out on the reef by hand. We saved you a cluster from the nursery, so you can watch it grow too. From here on the reef will keep growing, a little at a time, for every gift.',
+  'The nursery is full. Every frame hangs heavy with coral, and we’ve started planting it out on the reef by hand. We built you a stand like the ones in the nursery, with a pot of every sample we sent you, so you can watch them all grow together. From here on the reef will keep growing, a little at a time, for every gift.',
 ];
 const REEF_PIECES = ['A brain coral', 'A purple sea fan', 'A cluster of anemones', 'A staghorn coral', 'A table coral'];   // the same order the background draws them in
 const REEF_PLACES = ['near the old anchor', 'on the north ledge', 'at the edge of the seagrass', 'in the shade of the nursery frames', 'on a patch of bare rubble',
@@ -5346,6 +5409,7 @@ function giveAward(k) {                // an award decoration goes in the tank, 
 }
 function reefReward(i) {                // the Dugong, both fish and the titles need nothing given out: they check what's been given
   const k = REEF_STEPS[i].k;
+  if (CORAL_SAMPLES[i] && k !== 'nursery') giveAward(CORAL_SAMPLES[i].k);   // a coral sample with each milestone up to 500,000
   if (k === 'plaque') giveAward('fundplaque');
   else if (k === 'dawn') { if (!state.lightOwned.includes('dawn')) state.lightOwned.push('dawn'); }
   else if (k === 'rubble') { if (!state.sandOwned.includes('rubble')) state.sandOwned.push('rubble'); }
@@ -13176,7 +13240,7 @@ function showHelp() {
       'Ambient from the <b>follow cam</b> dims the screen too, and can <b>📍 stay on the fish</b> you\'re following or <b>🔀 wander</b> to others: tap the screen to switch.'])}
     ${sec('🪸', 'The Reef Fund', [
       'Give shells to restore the reef outside your tank, in <b>⋯ More → 🌊 Reef</b>. Shells you give are gone for good.',
-      'Milestones at 10,000, 25,000, 50,000, 100,000, 175,000, 250,000, 500,000 and 1,000,000 given bring a plaque, a lamp, a sand and a Dugong visitor, a background, the Leafy Sea Dragon, the Banggai Cardinalfish and fish titles, the Reef Patron title and the Coral Nursery, each with a page of the Reef’s story.',
+      'Milestones at 10,000, 25,000, 50,000, 100,000, 175,000, 250,000, 500,000 and 1,000,000 given bring a plaque, a lamp, a sand and a Dugong visitor, a background, the Leafy Sea Dragon, the Banggai Cardinalfish and fish titles, the Reef Patron title and the Coral Nursery Stand, each with a page of the Reef’s story. Every milestone up to 500,000 also sends a coral sample on its own pot; put any of them away in Storage if your tank gets crowded.',
       'After that, every 150,000 more grows a piece of coral on the <b>Restored Reef</b> background, and the reef log notes where it took root.',
       'From 250,000 given, any fish can wear a title: open its Details and tap <b>🎩 Title</b>. A title costs 2,500 (Lord, Lady, Duke and Duchess 10,000) the first time that fish gets it; after that it can switch back to it free, and taking a title off is free.',
       'Nothing from the Fund raises your income.'])}

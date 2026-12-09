@@ -5,7 +5,7 @@ Newest first. Small tweaks bump the second number (22.1, 22.2…); bigger featur
 ## v29.0 (2026-12-09)
 The Reef Fund, two new animals and fish titles: somewhere to put all those shells.
 - **🌊 Reef**, a new tab in ⋯ More. Give shells to restore the reef outside your tank: +1,000, +10,000, half your shells (tap twice), or any amount you type. Shells you give are gone for good, and nothing from the Fund raises your income.
-- **Milestones**, each with a page of the Reef's story:
+- **Milestones**, each with a page of the Reef's story. Every milestone up to 500,000 also sends a **coral sample** on its own white nursery pot, in this order: Pink Bush, Staghorn, Brain, Finger, Table, Purple Branch and Cauliflower coral. Each goes in your tank (or Storage if it's full), and you can put any of them away.
   - **10,000:** a thank-you note and the **Reef Fund Plaque**, a small stone tablet with a branching coral sprig
   - **25,000:** the **Reef Dawn** lamp, soft coral-pink light over clear turquoise
   - **50,000:** **Coral Rubble** sand, pale broken coral and bits of shell, and the Dugong starts visiting
@@ -13,7 +13,7 @@ The Reef Fund, two new animals and fish titles: somewhere to put all those shell
   - **175,000:** the Leafy Sea Dragon in the Shop
   - **250,000:** the Banggai Cardinalfish in the Shop, and fish titles
   - **500,000:** **Reef Patron** on your portrait cards, and the plaque turns gold
-  - **1,000,000:** the **Coral Nursery**, a cluster of nursery-grown coral on a rock: staghorn, a sea fan and a brain coral
+  - **1,000,000:** the **Coral Nursery Stand**, a tree of pedestals in two staggered rows, like a real coral nursery, with a pot of every coral sample on it
 - **The reef keeps growing.** After the last milestone, every 150,000 more grows a brain coral, sea fan, anemones, staghorn or table coral on the Restored Reef background (up to 40). The **🪸 Reef log** notes where each one took root.
 - **📖 Reef story:** every page you've unlocked stays in the Reef tab; the ones still to come show when they unlock.
 - The Fund's lamp, sand and background show in Shop → Scenes once you have them.
