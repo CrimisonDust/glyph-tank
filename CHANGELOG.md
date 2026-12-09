@@ -10,6 +10,7 @@ The Reef Fund, two new animals and fish titles: somewhere to put all those shell
   - **25,000:** the **Reef Dawn** lamp, soft coral-pink light over clear turquoise
   - **50,000:** **Coral Rubble** sand, pale broken coral and bits of shell, and the Dugong starts visiting
   - **100,000:** the **Restored Reef** background, a living reef wall with the nursery frames far behind
+  - **175,000:** the Leafy Sea Dragon in the Shop
   - **250,000:** the Banggai Cardinalfish in the Shop, and fish titles
   - **500,000:** **Reef Patron** on your portrait cards, and the plaque turns gold
   - **1,000,000:** the **Coral Nursery**, a frame tree hung with coral fragments
@@ -17,6 +18,7 @@ The Reef Fund, two new animals and fish titles: somewhere to put all those shell
 - **📖 Reef story:** every page you've unlocked stays in the Reef tab; the ones still to come show when they unlock.
 - The Fund's lamp, sand and background show in Shop → Scenes once you have them.
 - **Dugong**, a new visitor, starts coming at 50,000 given. A plump grey-brown grazer that drifts low, mostly by day, and more often with the Restored Reef background. Like every visitor, meeting it adds +2% income. It has its own close-up.
+- **Leafy Sea Dragon**, a new fish, shows in the Shop at 175,000 given. A slim golden body with a long snout and leafy green flaps that sway. It drifts slowly and tucks itself in among your plants like a seahorse. Small enough not to crowd a busy tank on a phone. It costs 1,300 and earns about 6.4/min, the same as the Cardinalfish. It has its own baby look, close-up, Fishdex page and colors.
 - **Banggai Cardinalfish**, a new fish, shows in the Shop at 250,000 given. It's silver with bold black bars, long trailing fins and white pearl spots, and hangs almost still near cover. It costs 1,300 and earns about 6.4/min, a little more than the Ocean Sunfish. It has its own baby look, close-up, Fishdex page and colors.
 - **🎩 Fish titles**, from 250,000 given. In a fish's Details, tap 🎩 Title to make it Sir, Madam, Captain, Professor, Doctor, Little Prince, Little Princess, Baron or Baroness (2,500 each), or Lord, Lady, Duke or Duchess (10,000 each). Any fish can wear any title. Each title is paid for once per fish; after that the fish can switch back to it free, and taking a title off is free. The title shows on the fish card, Details, the tank list, the follow cam and portrait cards: "Sir Zigzag".
 - Save format 14 (was 13). Older tanks start with nothing given and no titles.

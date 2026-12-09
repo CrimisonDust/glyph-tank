@@ -688,6 +688,12 @@ const SPECIES = {
     frames: [['   /|  /|  ', '<=|:.|.:|°>', '   \\|  \\|  '], ['   /|  /|  ', '{=|:.|.:|°>', '   \\|  \\|  ']],
     mask: ['   kk  kk  ', 'kskwwkwwkEs', '   kk  kw  '], pal: { s: '#e3e7ec', k: '#24272e', w: '#ffffff' },
     desc: 'A Reef Fund rescue: silver with bold black bars, long trailing fins and white pearl spots. Hangs almost still near cover.' },
+  // v29: from the Reef Fund at 175,000 given. A slim golden body, a long tube snout and leafy green flaps; small, so it
+  // fits a busy tank on a phone held upright. Tucks itself in among plants like a seahorse and sways like seaweed.
+  seadragon: { name: 'Leafy Sea Dragon', price: 1300, rate: 6.4, speed: 0.24, fs: 15, cm: 35, hover: true, fund: 175000,
+    frames: [[' ,~  ,~ ,  ', '~=<:=:=:°==', " '~  '~ '  "], ['  ~,  ~, , ', '-=<:=:=:°==', "  ~'  ~' ' "]],
+    mask: ['glglglglglg', 'gyylylylEyy', 'glglglglglg'], pal: { y: '#d7a44a', g: '#8fbf4a', l: '#d2e07a' },
+    desc: 'A Reef Fund rescue: a little golden dragon dressed in leafy flaps. Drifts slowly and hides among your plants.' },
 };
 /* baby (fry) art: tiny body, big eye */
 const FRY_ART = {
@@ -716,6 +722,7 @@ const FRY_ART = {
   mola: [[' \\ ', '{(°)', ' / '], [' f ', 'fbEb', ' f ']],
   octo: [['(:°)', '/)\\)'], ['msEm', 'aaaa']],
   banggai: [[' /| ', '<|°>'], [' kk ', 'skEs']],
+  seadragon: [[',~,~', '=:°='], ['glgl', 'ylEy']],
 };
 SPECIES.octo.head = SPECIES.octo.frames.map(fr => fr.slice(0, 2));   // v28: the tank draws its arms live, under this
 for (const k in SPECIES) { const S = SPECIES[k]; S.glowCol = Object.values(S.pal)[0]; S.pal.E = '#ffffff'; S.fry = [FRY_ART[k][0]]; S.fryMask = FRY_ART[k][1]; }
@@ -746,6 +753,7 @@ const LORE = {
   mola: 'The biggest fish you can keep. Drifts about slowly, and on bright days it rises to the surface and lies on its side to sunbathe. Cleaner shrimp adore it.',
   octo: 'Not a fish either, and it knows it. Walks along the sand on its arms, then drapes itself over a rock, a decoration or a project and slowly turns the same color, until it looks like just another lumpy stone. Tap it and it flinches; poke it a third time and it gets up, stretches and wanders off somewhere else.',
   banggai: 'Found wild in just one small corner of the ocean, and bred in the Reef Fund nursery. It hangs almost perfectly still near cover, and the fathers carry the eggs in their mouths until they hatch.',
+  seadragon: 'A cousin of the seahorse that looks like a floating piece of seaweed. It barely moves its fins, drifts with the water, and hides among plants so well you can look straight at one and miss it. The fathers carry the eggs.',
 };
 const COLOR_LORE = {
   classic: 'The look it has in the wild.',
@@ -1156,10 +1164,10 @@ const VIS = {
     { speed: 0.16, fs: 22, zone: 'far', far: 0.16, name: 'Whale', w: [0.4, 0.4], hint: 'Extremely rare. Watch the far water.' }),
   // v29: from the Reef Fund at 50,000 given. A plump grey-brown grazer with a whale-like tail and a broad snout turned down
   dugong: mkVis([
-    ["         _.-~~~~~~~~-._        ", "\\__.-~'::::::::::::::::`~-._   ", " >=::::::::::::::::::::::°:`.  ", "/  `~-.___\\\\_.-~~~~~~~-._.,,)  "],
-    ["         _.-~~~~~~~~-._        ", "/__.-~'::::::::::::::::`~-._   ", " >=::::::::::::::::::::::°:`.  ", "\\  `~-.___\\\\_.-~~~~~~~-._.,,)  "]],
+    ["      _.-~~~~~-._     ", "\\_.-~'::::::::::`-._  ", " >=::::::::::::::°:`. ", "/  `~-._\\\\_.-~~~-._.,)"],
+    ["      _.-~~~~~-._     ", "/_.-~'::::::::::`-._  ", " >=::::::::::::::°:`. ", "\\  `~-._\\\\_.-~~~-._.,)"]],
     { '°': '#ffffff', ':': '#877b72', ',': '#e3d5c0', ')': '#c9b9a4' }, null, '#a39686',
-    { speed: 0.26, fs: 16, zone: 'low', bob: 4, bg: 'restored', fund: 50000, name: 'Dugong', w: [3, 1],
+    { speed: 0.26, fs: 13, zone: 'low', bob: 4, bg: 'restored', fund: 50000, name: 'Dugong', w: [3, 1],
       hint: 'Starts visiting once the Reef Fund reaches 50,000. Grazes low, mostly by day.' }),
   // v21.3: project visitors, only while that finished project is on display
   ghostcrab: mkVis([
@@ -2906,7 +2914,7 @@ const PET_BOND = 2, PET_AWAY = 5;
 /* v23: how each fish feels about being touched, from -2 (dislikes) to +2 (loves). Its species sets the baseline,
    its trait nudges it (Shy minds more; Curious and Social mind less), and it minds less as your bond grows. */
 const TOUCH_BASE = { tetra: -1, danio: -1, shrimp: -1, guppy: 1, snail: -1, hatchet: -1, loach: -1, goldfish: 2, cory: 0, clownfish: 0,
-  pleco: 0, angelfish: 0, seahorse: 1, axolotl: 2, betta: 1, discus: -1, archer: 0, puffer: 1, koi: 2, lionfish: -1, shark: 0, eel: -1, mola: 1, octo: 1, banggai: -1 };
+  pleco: 0, angelfish: 0, seahorse: 1, axolotl: 2, betta: 1, discus: -1, archer: 0, puffer: 1, koi: 2, lionfish: -1, shark: 0, eel: -1, mola: 1, octo: 1, banggai: -1, seadragon: -1 };
 const TOUCH_TRAIT = { shy: -1, curious: 1, social: 1 };
 const TOUCH_NAMES = { 2: '💗 Loves pets', 1: '♥ Likes pets', 0: '· Doesn’t mind pets', '-1': '… Shy about pets', '-2': '✋ Dislikes pets' };
 const touchBase = f => clamp((TOUCH_BASE[f.sp] ?? 0) + (TOUCH_TRAIT[f.trait] || 0), -2, 2);
@@ -5261,14 +5269,16 @@ document.addEventListener('toggle', e => { const d = e.target; if (!d || !d.data
    milestone every REEF_GROW more grows one more piece of coral on the Restored Reef background, with a line in the
    reef log. state.reef = { given, got: milestones already given out, grow: pieces grown, logT: when each one grew }. */
 const REEF_STEPS = [
-  { at: 10000, gives: 'A thank-you note and the Reef Fund plaque' },
-  { at: 25000, gives: 'The Reef Dawn lamp' },
-  { at: 50000, gives: 'Coral Rubble sand, and a Dugong starts visiting' },
-  { at: 100000, gives: 'The Restored Reef background' },
-  { at: 250000, gives: 'The Banggai Cardinalfish in the Shop, and fish titles' },
-  { at: 500000, gives: 'Reef Patron on your cards, and a golden plaque' },
-  { at: 1000000, gives: 'The Coral Nursery, a centerpiece of your own' },
+  { k: 'plaque', at: 10000, gives: 'A thank-you note and the Reef Fund plaque' },
+  { k: 'dawn', at: 25000, gives: 'The Reef Dawn lamp' },
+  { k: 'rubble', at: 50000, gives: 'Coral Rubble sand, and a Dugong starts visiting' },
+  { k: 'restored', at: 100000, gives: 'The Restored Reef background' },
+  { k: 'seadragon', at: 175000, gives: 'The Leafy Sea Dragon in the Shop' },
+  { k: 'titles', at: 250000, gives: 'The Banggai Cardinalfish in the Shop, and fish titles' },
+  { k: 'patron', at: 500000, gives: 'Reef Patron on your cards, and a golden plaque' },
+  { k: 'nursery', at: 1000000, gives: 'The Coral Nursery, a centerpiece of your own' },
 ];
+const reefAt = k => REEF_STEPS.find(s => s.k === k).at;
 const REEF_GROW = 150000, REEF_GROW_MAX = 40;
 const fullN = n => Math.round(n).toLocaleString('en-US');   // milestone amounts in full: 10,000 rather than 10.0k
 const REEF_PAGES = [
@@ -5276,6 +5286,7 @@ const REEF_PAGES = [
   'The divers tied the first coral fragments onto the frame this morning, each one with a loop of soft string. At dawn the light comes down pink through the water and the little pieces almost glow. We named the light after them.',
   'Something big came grazing along the seagrass at the reef’s edge today. It took its time, and nobody wanted to scare it off, so we just watched. We swept the bare patches clear of broken coral and kept the prettiest pieces for you.',
   'The first fragments have grown into heads the size of a fist, and fish are moving in between them. From a distance it looks like a reef again. We drew you a picture of it, to hang behind your tank.',
+  'Down at the reef’s edge, one of the divers spent an hour watching a clump of seaweed before it swam away. The leafy sea dragons are back! The nursery raised a few to share, and one is waiting for you in the Shop. Look closely: they’re easy to lose among your plants.',
   'The fish here have started putting on airs. A cardinalfish by the nursery refuses to answer to anything but “Sir”. We decided it was only fair that yours could have titles too.',
   'The council of the Reef Fund met (three divers and a very old turtle) and voted you a Reef Patron. Your plaque has been gilded. The turtle abstained, but it abstains from everything.',
   'The nursery is full. Every frame hangs heavy with coral, and we’ve started planting it out on the reef by hand. We built you a small nursery of your own, so you can watch it grow too. From here on the reef will keep growing, a little at a time, for every gift.',
@@ -5286,8 +5297,8 @@ const REEF_PLACES = ['near the old anchor', 'on the north ledge', 'at the edge o
 const reefLogLine = i => `${REEF_PIECES[i % REEF_PIECES.length]} took root ${REEF_PLACES[(i * 4 + 1) % REEF_PLACES.length]}.`;
 const reefGiven = () => (typeof state !== 'undefined' && state && state.reef && state.reef.given) || 0;
 const reefReached = () => REEF_STEPS.filter(s => reefGiven() >= s.at).length;
-const reefTitles = () => reefGiven() >= REEF_STEPS[4].at;   // Stage 4: fish titles
-const reefGold = () => reefGiven() >= REEF_STEPS[5].at;
+const reefTitles = () => reefGiven() >= reefAt('titles');
+const reefGold = () => reefGiven() >= reefAt('patron');
 const patronTag = () => reefGold() ? ' · Reef Patron' : '';
 /* v29: fish titles, unlocked by the Reef Fund at 250,000 given. Any fish can wear any title. A title costs its price
    the first time a fish gets it; that fish keeps it (f.titles) and can swap back to it free, and taking it off is free.
@@ -5331,13 +5342,14 @@ function giveAward(k) {                // an award decoration goes in the tank, 
   if (decorOwned(k) >= 1) return;
   if (state.decor.length < 40) addDecor(k); else state.stored.push({ kind: 'decor', type: k, z: 0, uid: newUid(), hikers: [] });
 }
-function reefReward(i) {
-  if (i === 0) giveAward('fundplaque');
-  else if (i === 1) { if (!state.lightOwned.includes('dawn')) state.lightOwned.push('dawn'); }
-  else if (i === 2) { if (!state.sandOwned.includes('rubble')) state.sandOwned.push('rubble'); }
-  else if (i === 3) { if (!state.bgOwned.includes('restored')) state.bgOwned.push('restored'); }
-  else if (i === 5) { sprites.clear(); glyphs.clear(); }   // the plaque turns gold
-  else if (i === 6) giveAward('nursery');
+function reefReward(i) {                // the Dugong, both fish and the titles need nothing given out: they check what's been given
+  const k = REEF_STEPS[i].k;
+  if (k === 'plaque') giveAward('fundplaque');
+  else if (k === 'dawn') { if (!state.lightOwned.includes('dawn')) state.lightOwned.push('dawn'); }
+  else if (k === 'rubble') { if (!state.sandOwned.includes('rubble')) state.sandOwned.push('rubble'); }
+  else if (k === 'restored') { if (!state.bgOwned.includes('restored')) state.bgOwned.push('restored'); }
+  else if (k === 'patron') { sprites.clear(); glyphs.clear(); }   // the plaque turns gold
+  else if (k === 'nursery') giveAward('nursery');
 }
 function reefGive(n) {
   n = Math.floor(Math.min(n, state.shells));
@@ -8224,6 +8236,7 @@ const PF_SPECIES = {
       const g = .11, gx = Math.floor(x / g + 40), gy = Math.floor(y / g + 40);
       return Math.hypot(x / g + 40 - gx - .5, y / g + 40 - gy - .5) < .26 && pfHash(gx, gy) > .35 ? 'w' : 'k';
     } }),
+  seadragon: () => pfSeaDragon(),
   // v27: redrawn from a photo. Deep and silvery white: a long straight back from a pointed snout, a deep round belly,
   // black wedge bars down from the back, a big eye high on its head, a wide mouth, and its fins set far back
   archer: () => pfFish({ body: { H: .5, peak: .5, b: .7, ped: .14, kt: 1, kb: 1 }, wave: .03, gill: .4,
@@ -9389,6 +9402,32 @@ function pfCombJelly() {                // a comb jelly: a clear oval with rows 
       if (Math.abs(nx - cx) < .07 + .04 * nz) { const h = ((y * 300 + o.t * 260 + i * 90) % 360 + 360) % 360; return { k: pfHsl(h, .9, .7), raw: true, L: 1, em: .9, glow: true, gc: pfHsl(h, .9, .6), ch: ((y * 40 + 80) | 0) % 2 ? '=' : '-' }; }
     }
     return { k: '#bde0fe', L: .15 + .35 * (1 - nz) + .2 * nz * nz, em: .25, ch: nz > .8 && Math.abs(ny) < .3 ? '.' : null };
+  };
+  return M;
+}
+function pfSeaDragon() {                // v29: a leafy sea dragon: a slim golden body in a gentle S, a long tube snout, and leafy flaps that sway like seaweed
+  const BODY = '#d7a44a', LEAF = '#8fbf4a', LEAF2 = '#d2e07a', M = { x0: -1.6, x1: 1.45, y0: -1.0, y1: 1.0, ax: 0, ay: 0 };
+  // the spine, tail tip to snout tip, with its thickness at each point: a thin curled tail, a deep chest, a bent neck, the head and the snout
+  const R = [.02, .035, .08, .12, .11, .07, .085, .03];
+  const spine = t => [[-1.5, .3 + .06 * Math.sin(t * .8)], [-1.15, .1], [-.65, .0], [-.1, .02], [.3, -.04], [.55, -.2], [.76, -.26], [1.38, -.22]].map(([x, y], i) => [x, y, R[i]]);
+  // leaf flaps: where each grows from, which way it points and how long it is (top ones up and back, bottom ones down and back)
+  const LEAVES = [[-1.2, .03, -2.1, .3], [-.68, -.08, -1.95, .46], [-.12, -.1, -1.85, .42], [.42, -.14, -1.7, .32], [.74, -.32, -1.45, .2],
+    [-.95, .12, 2.15, .34], [-.4, .1, 2.0, .5], [.12, .12, 1.9, .42], [.5, -.12, 1.75, .26]];
+  M.sample = (x, y, o) => {
+    const t = o.t;
+    { const e = pfEye(x, y, .73, -.28, .05, o, '#e8c060'); if (e) return e; }
+    { const T = pfTube(spine(t), x, y, o.px * .5);
+      if (T) { const nz = Math.sqrt(Math.max(0, 1 - T.n * T.n)), band = Math.sin(T.u * 46) > .75;
+        return { k: band ? [BODY, .55, '#f6e3a8'] : T.ny > .4 ? [BODY, .3, '#f0d08a'] : BODY, L: pfLit(T.nx, T.ny, nz), ch: T.u > .88 && T.n > .5 ? '-' : null }; } }
+    for (let i = 0; i < LEAVES.length; i++) {
+      const [px, py, a, len] = LEAVES[i], sw = .16 * Math.sin(t * 1.1 + i * 1.7), f = pfLeaf(x, y, px, py, a + sw, len, len * .32, .7);
+      if (f) { const edge = Math.abs(f.v) > .62, vein = Math.abs(f.v) < .14;
+        return { k: edge ? [LEAF, .5, LEAF2] : LEAF, L: .45 + .35 * (1 - Math.abs(f.v)) - .15 * f.u, fin: true, ch: vein ? pfStroke(Math.cos(a + sw), Math.sin(a + sw)) : edge && pfGrain(x, y, 24) > .5 ? '~' : null }; }
+      // a smaller leaf branching off near the tip of each big one
+      const bx = px + Math.cos(a + sw) * len * .7, by = py + Math.sin(a + sw) * len * .7, g = pfLeaf(x, y, bx, by, a + sw + (i % 2 ? .7 : -.7), len * .4, len * .14, .7);
+      if (g) return { k: [LEAF, .4, LEAF2], L: .5 + .3 * (1 - Math.abs(g.v)), fin: true };
+    }
+    return null;
   };
   return M;
 }
@@ -13135,7 +13174,7 @@ function showHelp() {
       'Ambient from the <b>follow cam</b> dims the screen too, and can <b>📍 stay on the fish</b> you\'re following or <b>🔀 wander</b> to others: tap the screen to switch.'])}
     ${sec('🪸', 'The Reef Fund', [
       'Give shells to restore the reef outside your tank, in <b>⋯ More → 🌊 Reef</b>. Shells you give are gone for good.',
-      'Milestones at 10,000, 25,000, 50,000, 100,000, 250,000, 500,000 and 1,000,000 given bring a plaque, a lamp, a sand and a Dugong visitor, a background, the Banggai Cardinalfish and fish titles, the Reef Patron title and the Coral Nursery, each with a page of the Reef’s story.',
+      'Milestones at 10,000, 25,000, 50,000, 100,000, 175,000, 250,000, 500,000 and 1,000,000 given bring a plaque, a lamp, a sand and a Dugong visitor, a background, the Leafy Sea Dragon, the Banggai Cardinalfish and fish titles, the Reef Patron title and the Coral Nursery, each with a page of the Reef’s story.',
       'After that, every 150,000 more grows a piece of coral on the <b>Restored Reef</b> background, and the reef log notes where it took root.',
       'From 250,000 given, any fish can wear a title: open its Details and tap <b>🎩 Title</b>. A title costs 2,500 (Lord, Lady, Duke and Duchess 10,000) the first time that fish gets it; after that it can switch back to it free, and taking a title off is free.',
       'Nothing from the Fund raises your income.'])}
