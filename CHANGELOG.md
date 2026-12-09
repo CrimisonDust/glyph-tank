@@ -2,15 +2,15 @@
 
 Newest first. Small tweaks bump the second number (22.1, 22.2…); bigger feature passes bump the first.
 
-## v29.0 (unreleased)
-The Reef Fund: somewhere to put all those shells.
+## v29.0 (2026-12-09)
+The Reef Fund, two new animals and fish titles: somewhere to put all those shells.
 - **🌊 Reef**, a new tab in ⋯ More. Give shells to restore the reef outside your tank: +1,000, +10,000, half your shells (tap twice), or any amount you type. Shells you give are gone for good, and nothing from the Fund raises your income.
 - **Milestones**, each with a page of the Reef's story:
   - **10,000:** a thank-you note and the **Reef Fund Plaque**, a slate tablet with a coral sprig
   - **25,000:** the **Reef Dawn** lamp, soft coral-pink light over clear turquoise
-  - **50,000:** **Coral Rubble** sand, pale broken coral and bits of shell
+  - **50,000:** **Coral Rubble** sand, pale broken coral and bits of shell, and the Dugong starts visiting
   - **100,000:** the **Restored Reef** background, a living reef wall with the nursery frames far behind
-  - **250,000:** fish titles
+  - **250,000:** the Banggai Cardinalfish in the Shop, and fish titles
   - **500,000:** **Reef Patron** on your portrait cards, and the plaque turns gold
   - **1,000,000:** the **Coral Nursery**, a frame tree hung with coral fragments
 - **The reef keeps growing.** After the last milestone, every 150,000 more grows a brain coral, sea fan, anemones, staghorn or table coral on the Restored Reef background (up to 40). The **🪸 Reef log** notes where each one took root.
@@ -18,7 +18,8 @@ The Reef Fund: somewhere to put all those shells.
 - The Fund's lamp, sand and background show in Shop → Scenes once you have them.
 - **Dugong**, a new visitor, starts coming at 50,000 given. A plump grey-brown grazer that drifts low, mostly by day, and more often with the Restored Reef background. Like every visitor, meeting it adds +2% income. It has its own close-up.
 - **Banggai Cardinalfish**, a new fish, shows in the Shop at 250,000 given. It's silver with bold black bars, long trailing fins and white pearl spots, and hangs almost still near cover. It costs 1,300 and earns about 6.4/min, a little more than the Ocean Sunfish. It has its own baby look, close-up, Fishdex page and colors.
-- Save format 14 (was 13). Older tanks start with nothing given.
+- **🎩 Fish titles**, from 250,000 given. In a fish's Details, tap 🎩 Title to make it Sir, Madam, Captain, Professor, Doctor, Little Prince, Little Princess, Baron or Baroness (2,500 each), or Lord, Lady, Duke or Duchess (10,000 each). Any fish can wear any title. Each title is paid for once per fish; after that the fish can switch back to it free, and taking a title off is free. The title shows on the fish card, Details, the tank list, the follow cam and portrait cards: "Sir Zigzag".
+- Save format 14 (was 13). Older tanks start with nothing given and no titles.
 
 ## v28.3 (2026-12-09)
 A first balance pass: shells were piling up with too little to spend them on.

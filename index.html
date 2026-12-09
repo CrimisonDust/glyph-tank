@@ -490,7 +490,7 @@ body.following #modal{z-index:40}
 
 <script>
 'use strict';
-const VERSION = '28.3';
+const VERSION = '29.0';
 const SAVE_V = 14;                    // save format version (saves with no v are v5)
 /* ============================================================
    Glyph Tank — an idle ASCII aquarium
@@ -1614,6 +1614,7 @@ function makeFish(sp, o = {}) {
     bond: clamp(+o.bond || 0, 0, 100), bondDay: o.bondDay || '', bondToday: +o.bondToday || 0, mate: o.mate || null, dye: o.dye || null,
     parents: Array.isArray(o.parents) ? o.parents : null, wish: o.wish || null, giftAt: +o.giftAt || 0, gift: null,
     genes: cleanGenes(o.genes) || randomGenes(), gen: o.gen || 1, lin: o.lin || null, luck: o.luck || {},   // v28
+    title: o.title || null, titles: Array.isArray(o.titles) && o.titles.length ? o.titles.slice() : null,   // v29: fish titles
   };
 }
 function newState() {
@@ -1675,7 +1676,8 @@ function findSpot(wide) {
 }
 const fishOut = f => ({ id: f.id, sp: f.sp, name: f.name, xp: f.xp, hunger: f.hunger, born: f.born, var: f.var, trait: f.trait, bredAt: f.bredAt, bond: Math.round(f.bond * 10) / 10, bondDay: f.bondDay, bondToday: Math.round(f.bondToday * 10) / 10, mate: f.mate || null, dye: dyeOf(f) ? { k: f.dye.k, s: f.dye.s } : null,
   parents: f.parents || null, wish: f.wish || null, giftAt: f.giftAt || 0,
-  genes: f.genes || null, gen: f.gen || 1, lin: f.lin || null, luck: f.luck && Object.keys(f.luck).length ? f.luck : undefined });   // v28
+  genes: f.genes || null, gen: f.gen || 1, lin: f.lin || null, luck: f.luck && Object.keys(f.luck).length ? f.luck : undefined,
+  title: f.title || undefined, titles: f.titles && f.titles.length ? f.titles.slice() : undefined });   // v28; v29: titles
 function serialize() {
   state.lastSave = Date.now(); state.nextId = nextId;
   return Object.assign({ app: 'glyph-tank', format: 1 }, state, { v: SAVE_V,
@@ -1790,9 +1792,11 @@ function sanitize(s) {
   out.bottleSeen = (Array.isArray(s.bottleSeen) ? s.bottleSeen : []).map(Number).filter(i => Number.isInteger(i) && i >= 0 && i < BOTTLE_MSGS.length).slice(-40);
   out.up = {}; for (const k in UPGRADES) if (s.up && s.up[k]) out.up[k] = true;
   // v15: parents (names), an open wish and when the fish last brought a gift
+  // v29: titles it has bought (known ones, once each); the one it wears must be one of them
+  const cleanTitles = f => { const t = (Array.isArray(f.titles) ? f.titles : []).filter((k, i, a) => TITLES[k] && a.indexOf(k) === i); return t.length ? { titles: t, title: t.includes(f.title) ? f.title : null } : {}; };
   const extras = f => ({ parents: Array.isArray(f.parents) ? f.parents.slice(0, 2).map(x => String(x).slice(0, 18)) : null,
     wish: cleanWish(f.wish, now), giftAt: num(f.giftAt, 0, 0, now),
-    genes: cleanGenes(f.genes) || randomGenes(), gen: Math.round(num(f.gen, 1, 1, 999)), lin: cleanLin(f.lin, true), luck: cleanLuck(f.luck) });   // v28: genes and family tree
+    genes: cleanGenes(f.genes) || randomGenes(), gen: Math.round(num(f.gen, 1, 1, 999)), lin: cleanLin(f.lin, true), luck: cleanLuck(f.luck), ...cleanTitles(f) });   // v28: genes and family tree; v29: titles
   const cleanFish = (list, max, base) => (Array.isArray(list) ? list : []).filter(f => f && SPECIES[f.sp]).slice(0, max).map((f, i) => Object.assign({
     id: num(f.id, base + i, 1, 1e9), sp: f.sp, name: String(f.name || pick(NAMES)).slice(0, 18),
     xp: num(f.xp, 12, 0, 1e6), hunger: num(f.hunger, 0.3, 0, 1), born: num(f.born, now, 0, now),
@@ -5285,6 +5289,44 @@ const reefReached = () => REEF_STEPS.filter(s => reefGiven() >= s.at).length;
 const reefTitles = () => reefGiven() >= REEF_STEPS[4].at;   // Stage 4: fish titles
 const reefGold = () => reefGiven() >= REEF_STEPS[5].at;
 const patronTag = () => reefGold() ? ' · Reef Patron' : '';
+/* v29: fish titles, unlocked by the Reef Fund at 250,000 given. Any fish can wear any title. A title costs its price
+   the first time a fish gets it; that fish keeps it (f.titles) and can swap back to it free, and taking it off is free.
+   f.title is the one it wears. */
+const TITLES = {
+  sir: { name: 'Sir', price: 2500 }, madam: { name: 'Madam', price: 2500 },
+  captain: { name: 'Captain', price: 2500 }, professor: { name: 'Professor', price: 2500 }, doctor: { name: 'Doctor', price: 2500 },
+  prince: { name: 'Little Prince', price: 2500 }, princess: { name: 'Little Princess', price: 2500 },
+  baron: { name: 'Baron', price: 2500 }, baroness: { name: 'Baroness', price: 2500 },
+  lord: { name: 'Lord', price: 10000 }, lady: { name: 'Lady', price: 10000 }, duke: { name: 'Duke', price: 10000 }, duchess: { name: 'Duchess', price: 10000 },
+};
+const tName = f => f && f.title && TITLES[f.title] ? `${TITLES[f.title].name} ${f.name}` : (f ? f.name : '');
+function renderTitlePicker(f) {
+  const own = f.titles || [], cur = f.title || null;
+  $('#sheetTitle').textContent = `Title for ${f.name}`;
+  let h = `<p class="sub" style="margin-top:0">Now: <b>${esc(tName(f))}</b>. A new title costs its price once; after that ${esc(f.name)} keeps it and can switch back to it free. Taking a title off is free.</p>`;
+  h += `<button class="wide${cur ? '' : ' pri'}" data-title="" ${cur ? '' : 'disabled'}>${cur ? 'No title' : '✓ No title'}</button>`;
+  const row = (k, T) => {
+    const has = own.includes(k), on = cur === k;
+    const lbl = on ? '✓ Wearing' : has ? 'Wear · free' : `🐚${fmt(T.price)}`;
+    return `<div class="item" style="grid-template-columns:1fr auto;padding:9px 12px"><div><h3 style="margin:0">${T.name} ${esc(f.name)}</h3>${has && !on ? '<p style="margin:0;opacity:.7">Already bought</p>' : ''}</div>
+      <button class="buy" data-title="${k}" ${on || (!has && state.shells < T.price) ? 'disabled' : ''}>${lbl}</button></div>`;
+  };
+  h += `<h3 class="ch">Titles · 🐚2,500</h3>` + Object.keys(TITLES).filter(k => TITLES[k].price < 10000).map(k => row(k, TITLES[k])).join('');
+  h += `<h3 class="ch">Grand titles · 🐚10,000</h3>` + Object.keys(TITLES).filter(k => TITLES[k].price >= 10000).map(k => row(k, TITLES[k])).join('');
+  h += `<button class="wide" id="bTitleBack" style="margin-top:10px">‹ Back</button>`;
+  const b = $('#sheetBody'); b.innerHTML = h; b.scrollTop = 0;
+  b.querySelectorAll('[data-title]').forEach(t => t.onclick = () => {
+    const k = t.dataset.title || null;
+    if (k && !(f.titles || []).includes(k)) {
+      const T = TITLES[k]; if (state.shells < T.price) { toast(`A title costs ${fmt(T.price)} 🐚`, 1600); return; }
+      state.shells -= T.price; f.titles = [...(f.titles || []), k]; Snd.buy(); updateHUD();
+    }
+    buzz(); f.title = k; save();
+    toast(k ? `🎩 Meet ${tName(f)}!` : `${f.name} took off the title`, 2000);
+    renderTitlePicker(f);
+  });
+  $('#bTitleBack').onclick = () => { buzz(); if (state.fish.includes(f)) { selectedId = f.id; sheetMode = 'inspect'; openSheet(tName(f), 'inspect'); renderInspect(); } else closeSheet(); };
+}
 function giveAward(k) {                // an award decoration goes in the tank, or into Storage if the tank is full
   if (decorOwned(k) >= 1) return;
   if (state.decor.length < 40) addDecor(k); else state.stored.push({ kind: 'decor', type: k, z: 0, uid: newUid(), hikers: [] });
@@ -6528,7 +6570,7 @@ function renderCompPicker(f, back) {
   if (others.length) h += `<h3 class="ch">On other fish</h3>` + others.map(c => compRow(c, `data-pickc="${c.id}"`, `<small>Tap to move it to ${esc(f.name)}</small>`)).join('');
   h += `<div class="btns"><button id="bCompBack">‹ Back</button><button class="pri" id="bCompShop">🛒 Companion shop</button></div>`;
   $('#sheetBody').innerHTML = h; $('#sheetBody').scrollTop = 0;
-  const done = () => { if (back === 'inspect') { sheetMode = 'inspect'; selectedId = f.id; openSheet(f.name, 'inspect'); renderInspect(); } else { closeSheet(); if (state.fish.includes(f)) openFishCard(f); } };
+  const done = () => { if (back === 'inspect') { sheetMode = 'inspect'; selectedId = f.id; openSheet(tName(f), 'inspect'); renderInspect(); } else { closeSheet(); if (state.fish.includes(f)) openFishCard(f); } };
   $('#sheetBody').querySelectorAll('[data-pickc]').forEach(b => b.onclick = () => { assignComp(compById(+b.dataset.pickc), f); done(); });
   if ($('#bCompOff')) $('#bCompOff').onclick = () => { unassignComp(cur); renderCompPicker(f, back); };
   if ($('#bCompDye2')) $('#bCompDye2').onclick = () => { buzz(); $('#sheetTitle').textContent = `Dye ${cur.name}`; renderDyePicker(f, null, null, cur); };
@@ -8868,7 +8910,7 @@ function fwSet(kind, it, jump) {
   if (jump) { follow.cx = it.x; follow.cy = it.y; follow.sx = follow.dcx = follow.dcy = follow.spd = follow.zk = null; follow.Z = 0; follow.anim = {}; }
 }
 function fwNameOf(k, it) {
-  if (k === 'fish') return it.name;
+  if (k === 'fish') return tName(it);
   if (k === 'comp') return compName(it);
   if (k === 'hiker') return `${hikerName(it)} the ${HIKERS[it.key].name}`;   // v26.5: a real name instead of "Snail 2"
   return it === merch ? 'Traveling Merchant' : VIS[it.type].name;
@@ -11020,7 +11062,7 @@ function cardData(f) {
   const lm = (LORE[f.sp] || '').match(/^.*?[.!?](\s|$)/);
   let art = null; try { art = artFor(SPECIES[f.sp], f.var, 'frames', 2, dyeOf(f)).R[0]; } catch (e) { }
   return {
-    name: f.name, kind: `${colorIcon(f.var) ? colorIcon(f.var) + ' ' : ''}${fullName(f)}`, tier, tierName: TIER_NAMES[tier] || 'Base',
+    name: tName(f), kind: `${colorIcon(f.var) ? colorIcon(f.var) + ' ' : ''}${fullName(f)}`, tier, tierName: TIER_NAMES[tier] || 'Base',
     dye: f.dye && DYES[f.dye.k] ? `🎨 Dyed ${dyeLabel(f.dye)}` : '', age: ageStr(Date.now() - (f.born || Date.now())), stage: STAGES[st].name,
     bond: bondLabel(f.bond || 0), bondN: Math.floor(f.bond || 0), trait: T0 ? `${T0.icon} ${T0.name}` : '—', traitName: T0 ? T0.name : '—',
     touch: touchLabel(touchLike(f)), lore: lm ? lm[0].trim() : (LORE[f.sp] || ''), earn: (fishRate(f, false) * bonusMult() * 60).toFixed(2),
@@ -11840,7 +11882,7 @@ function refreshFishCard() {
   if (f.y > H * 0.58 && !el.classList.contains('top')) el.classList.add('top');          // keep the fish in view
   else if (f.y < H * 0.42 && el.classList.contains('top')) el.classList.remove('top');
   const set = (id, v) => { const e = $(id); if (e.textContent !== v) e.textContent = v; };
-  set('#fcName', f.name);
+  set('#fcName', tName(f));
   set('#fcSub', `${colorIcon(f.var) ? colorIcon(f.var) + ' ' : ''}${fullName(f)} · Tier ${tierOf(f.var)} · ${TRAITS[f.trait].name}`);
   const fw = $('#fcWish'), wt = f.wish ? `💭 ${f.name} ${wishText(f)}` : '';
   if ($('#fcWishT').textContent !== wt) { $('#fcWishT').textContent = wt; fw.style.display = wt ? '' : 'none'; }
@@ -12381,7 +12423,7 @@ function renderDyePicker(f, pickK, pickS, comp = null) {
     if (inTank) for (let i = 0; i < 6; i++) spawnBubble(who.x + rand(-10, 10), who.y + rand(-6, 6), 0.2);
     renderDyePicker(f, pickK, pickS, comp);
   };
-  $('#bDyeBack').onclick = () => { buzz(); if (f && state.fish.includes(f)) { selectedId = f.id; sheetMode = 'inspect'; openSheet(f.name, 'inspect'); renderInspect(); } else closeSheet(); };
+  $('#bDyeBack').onclick = () => { buzz(); if (f && state.fish.includes(f)) { selectedId = f.id; sheetMode = 'inspect'; openSheet(tName(f), 'inspect'); renderInspect(); } else closeSheet(); };
   // keep the previews moving (Silver's shine, Prism, animated dyes) while the picker is open
   clearInterval(dyeTimer);
   dyeTimer = setInterval(() => {
@@ -12396,7 +12438,7 @@ function openInspect(id, from = null) {
   inspectFrom = from;
   $('#feedPop').classList.add('hidden'); selectedId = id;
   const f = state.fish.find(x => x.id === id); if (!f) return;
-  openSheet(f.name, 'inspect'); renderInspect(); setBarOn(null);
+  openSheet(tName(f), 'inspect'); renderInspect(); setBarOn(null);
 }
 let sellArmed = 0;
 // v25.2: which tab of a fish's details was open last (kept between visits)
@@ -12429,7 +12471,7 @@ function renderInspect(refresh) {
     put('#iTouch', touchLabel(touchLike(f)));
     return;
   }
-  $('#sheetTitle').textContent = f.name;
+  $('#sheetTitle').textContent = tName(f);
   /* v25.2: the essentials stay on top (art, mood, the three meters and the main buttons); the rest sits in
      three tabs under them. All three tabs are built at once and only shown or hidden, so the live numbers keep ticking. */
   const T0 = TRAITS[f.trait], cmp = compOn(f), mate = mateOf(f);
@@ -12438,6 +12480,7 @@ function renderInspect(refresh) {
     <p class="sub" style="margin:-2px 2px 6px">${LORE[f.sp]}</p>
     <div class="row"><span>Color</span><span>${colorIcon(f.var)} ${colorName(f.var)} <small style="opacity:.6">· Tier ${tierOf(f.var)}</small></span></div>
     <div class="row"><span>Dye</span><span style="display:flex;gap:6px;align-items:center">${dyeOf(f) ? '🎨 ' + dyeLabel(f.dye) : '<span style="opacity:.6">None</span>'}<button class="mini" id="bDye">${dyeOf(f) ? 'Change' : '🎨 Dye'}</button></span></div>
+    ${reefTitles() || f.title ? `<div class="row"><span>Title</span><span style="display:flex;gap:6px;align-items:center">${f.title ? '🎩 ' + TITLES[f.title].name : '<span style="opacity:.6">None</span>'}<button class="mini" id="bTitle">${f.title ? 'Change' : '🎩 Title'}</button></span></div>` : ''}
     <div class="row"><span>Personality</span><span>${T0.icon} ${T0.name}</span></div>
     <p class="sub" style="text-align:right;margin:-4px 2px 4px">${T0.desc}</p>
     <div class="row"><span>Touch</span><span id="iTouch"></span></div>
@@ -12474,6 +12517,7 @@ function renderInspect(refresh) {
   if ($('#bPair')) $('#bPair').onclick = () => { if (!isAdult(f)) return; buzz(); renderPartnerPicker(f); };
   $('#bComp').onclick = () => { buzz(); openCompPicker(f, 'inspect'); };
   $('#bDye').onclick = () => { buzz(); renderDyePicker(f); };
+  if ($('#bTitle')) $('#bTitle').onclick = () => { buzz(); renderTitlePicker(f); };   // v29
   if ($('#bCompDye')) $('#bCompDye').onclick = () => { buzz(); renderDyePicker(f, null, null, compOn(f)); };   // v21.4
   if ($('#bTreat2')) $('#bTreat2').onclick = () => { buzz(); if (ownTreats() && pairReady(f)) { openCave(); renderClutchPicker.sel = null; renderClutchPicker(f); return; } if (giveTreat(f)) renderInspect(); };
   if ($('#bCave')) $('#bCave').onclick = () => { buzz(); openCave(); };
@@ -12483,7 +12527,7 @@ function renderInspect(refresh) {
   if ($('#bMove')) $('#bMove').onclick = () => { buzz(); openMovePicker(f.id, 'tank'); };
   $('#bRename').onclick = () => {
     const n = prompt('Rename your fish', f.name);
-    if (n && n.trim()) { f.name = n.trim().slice(0, 18); $('#sheetTitle').textContent = f.name; save(); }
+    if (n && n.trim()) { f.name = n.trim().slice(0, 18); $('#sheetTitle').textContent = tName(f); save(); }
   };
   $('#bTreat').onclick = () => handFeed(f, 'worms');   // v18.1: straight into its mouth, no schoolmate can steal it
   $('#bWishFeed').onclick = () => { if (f.wish && f.wish.kind === 'food') { handFeed(f, f.wish.k); renderInspect(true); } };
@@ -12558,7 +12602,7 @@ function backListHTML() {
   for (const f of sortFish(state.back)) {
     const S = SPECIES[f.sp], hungry = f.hunger > 0.6 ? 'Hungry' : f.hunger > 0.3 ? 'Peckish' : 'Content';
     h += `<div class="frow${tierOf(f.var) >= 3 ? ' rare' : ''}" style="grid-template-columns:92px 1fr auto"><pre>${artHTML(artFor(S, f.var, stageOf(f.xp) ? 'frames' : 'fry', 2, dyeOf(f)).R[0])}</pre>
-      <div><b>${colorIcon(f.var) ? colorIcon(f.var) + ' ' : ''}${esc(f.name)}${compTag(f)}</b><small>${fullName(f)} · T${tierOf(f.var)} · ${STAGES[stageOf(f.xp)].name}</small><small class="bmood" data-bm="${f.id}">${hungry} · ${ageStr(Date.now() - f.born)}</small></div>
+      <div><b>${colorIcon(f.var) ? colorIcon(f.var) + ' ' : ''}${esc(tName(f))}${compTag(f)}</b><small>${fullName(f)} · T${tierOf(f.var)} · ${STAGES[stageOf(f.xp)].name}</small><small class="bmood" data-bm="${f.id}">${hungry} · ${ageStr(Date.now() - f.born)}</small></div>
       <div class="pbtn"><button class="buy" data-bfront="${f.id}" ${roomFront() > 0 ? '' : 'disabled'}>↥ Front</button>${state.tanks.length > 1 ? `<button class="mini" data-move="${f.id}">Move…</button>` : ''}<button class="mini" data-bsell="${f.id}">Sell ${fmt(sellValue(f))} 🐚</button></div></div>`;
   }
   return h;
@@ -12580,7 +12624,7 @@ function tankListHTML() {
   if (typeof tankView === 'number') return top + hibListHTML(tankById(tankView));
   return top + frontListHTML();
 }
-const fishRowInfo = f => `<b>${colorIcon(f.var) ? colorIcon(f.var) + ' ' : ''}${esc(f.name)}${compTag(f)}</b><small>${fullName(f)} · T${tierOf(f.var)} · ${STAGES[stageOf(f.xp)].name}</small>`;
+const fishRowInfo = f => `<b>${colorIcon(f.var) ? colorIcon(f.var) + ' ' : ''}${esc(tName(f))}${compTag(f)}</b><small>${fullName(f)} · T${tierOf(f.var)} · ${STAGES[stageOf(f.xp)].name}</small>`;
 function hibListHTML(t) {
   let h = `<div class="tkhead"><b>${esc(t.name)}</b><small>💤 hibernating · ${t.fish.length}/${tankCap(t)} fish</small></div>`;
   h += `<button class="wide pri" data-show="${t.id}" style="margin:0 0 8px">▶ Put on display</button>`;
@@ -12620,7 +12664,7 @@ function frontListHTML() {
     const S = SPECIES[f.sp], [ico, mood] = moodOf(f);
     // a row is a div (not a button) so it can hold its own ↧ Back button
     h += `<div class="frow${tierOf(f.var) >= 3 ? ' rare' : ''}" data-fid="${f.id}" role="button" tabindex="0"><pre>${artHTML(artFor(S, f.var, stageOf(f.xp) ? 'frames' : 'fry', 2, dyeOf(f)).R[0])}</pre>
-      <div><b>${colorIcon(f.var) ? colorIcon(f.var) + ' ' : ''}${esc(f.name)}${compTag(f)}</b><small>${fullName(f)} · T${tierOf(f.var)} · ${STAGES[stageOf(f.xp)].name}${mateOf(f) ? ' · 💕 ' + esc(mateOf(f).name) : ''}</small><small>${TRAITS[f.trait].icon} ${TRAITS[f.trait].name}${f.bond >= 20 ? ' · ' + '♥'.repeat(f.bond >= 100 ? 3 : f.bond >= 50 ? 2 : 1) : ''}</small></div>
+      <div><b>${colorIcon(f.var) ? colorIcon(f.var) + ' ' : ''}${esc(tName(f))}${compTag(f)}</b><small>${fullName(f)} · T${tierOf(f.var)} · ${STAGES[stageOf(f.xp)].name}${mateOf(f) ? ' · 💕 ' + esc(mateOf(f).name) : ''}</small><small>${TRAITS[f.trait].icon} ${TRAITS[f.trait].name}${f.bond >= 20 ? ' · ' + '♥'.repeat(f.bond >= 100 ? 3 : f.bond >= 50 ? 2 : 1) : ''}</small></div>
       <div class="fr"><span class="age">${ageStr(Date.now() - f.born)}</span><small class="mood">${ico} ${mood}</small><span class="tbtn" style="justify-content:flex-end;margin-top:4px"><button class="mini" data-look="${f.id}" aria-label="Show in tank">👁</button>${hasBack ? `<button class="mini" data-move="${f.id}">Move…</button>` : ''}</span></div></div>`;
   }
   return h;
@@ -13093,6 +13137,7 @@ function showHelp() {
       'Give shells to restore the reef outside your tank, in <b>⋯ More → 🌊 Reef</b>. Shells you give are gone for good.',
       'Milestones at 10,000, 25,000, 50,000, 100,000, 250,000, 500,000 and 1,000,000 given bring a plaque, a lamp, a sand and a Dugong visitor, a background, the Banggai Cardinalfish and fish titles, the Reef Patron title and the Coral Nursery, each with a page of the Reef’s story.',
       'After that, every 150,000 more grows a piece of coral on the <b>Restored Reef</b> background, and the reef log notes where it took root.',
+      'From 250,000 given, any fish can wear a title: open its Details and tap <b>🎩 Title</b>. A title costs 2,500 (Lord, Lady, Duke and Duchess 10,000) the first time that fish gets it; after that it can switch back to it free, and taking a title off is free.',
       'Nothing from the Fund raises your income.'])}
     ${sec('💾', 'Saving and backups', [
       'Your tank saves on this device automatically.',
