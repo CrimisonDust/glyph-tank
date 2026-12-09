@@ -2,6 +2,12 @@
 
 Newest first. Small tweaks bump the second number (22.1, 22.2…); bigger feature passes bump the first.
 
+## v28.1 (2026-12-09)
+Feeding in ambient.
+- **The food bar stays in tank ambient.** Ambient still hides the shells, the clock and the menus, but the food bar stays on the left, faded as it is in the tank, and lights up when you touch it. Pick a food, or switch on **Feed** and every tap drops it. Touching the bar also restarts the sound timer.
+- **And in follow-cam ambient.** The same food bar comes into the close-up while its ambient is on, faded down the left edge. With **Feed** on, food lands right where you tap. Leaving ambient takes the bar back to the tank and switches Feed off.
+- The screensaver doesn't show the food bar.
+
 ## v28.0 (2026-12-05)
 A calmer tank, bending eels, a lionfish that spreads its fins, and fish genetics.
 - **A less busy tank.**

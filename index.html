@@ -302,9 +302,20 @@ body.arranging.arrTools #toast{top:calc(env(safe-area-inset-top) + 206px)}
 .hsec ul{margin:4px 0 10px!important;padding:0 12px 0 28px}
 .hsec li{margin:5px 0}
 #modal pre{font:700 14px ui-monospace,Menlo,monospace;text-align:center;margin:4px 0 10px;color:#7ee8fa}
-#hud,#bar{transition:opacity .6s,visibility 0s}
-body.ambient #hud,body.ambient #bar,body.ambient #feedPop,body.ambient #banner,body.ambient #toast,body.ambient .sheet{opacity:0!important;pointer-events:none!important}
-body.ambient #hud,body.ambient #bar{visibility:hidden;transition:opacity .6s,visibility 0s .6s}
+#hud,#bar,#moneyChip,.hudR{transition:opacity .6s,visibility 0s}
+/* v28.1: ambient hides the shells and clock but keeps the food bar, faded as in the tank, so you can still feed */
+body.ambient #moneyChip,body.ambient .hudR,body.ambient #bar,body.ambient #feedPop,body.ambient #banner,body.ambient #toast,body.ambient .sheet{opacity:0!important;pointer-events:none!important}
+body.ambient #moneyChip,body.ambient .hudR,body.ambient #bar{visibility:hidden;transition:opacity .6s,visibility 0s .6s}
+body.ambient #foodChips{opacity:.38;transition:opacity .4s}
+body.ambient #foodChips.fm{opacity:.7}
+body.ambient #foodChips.lit{opacity:1;transition:opacity .12s}
+/* v28.1: in follow-cam ambient the same food bar moves into the close-up, as a slim faded bar down the left edge */
+#follow #foodChips{position:absolute;left:max(4px, env(safe-area-inset-left));top:40%;transform:translateY(-50%);flex-direction:column;align-items:stretch;opacity:.38;transition:opacity .4s;z-index:2}
+#follow #foodChips.glass{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(6,22,34,.84)}
+#follow #foodChips.fm{opacity:.7}
+#follow #foodChips.lit{opacity:1;transition:opacity .12s}
+#follow #foodChips button{min-width:0;padding:7px 5px;font-size:12.5px}
+#follow #feedTog{margin:2px 0 0;padding:6px 3px!important;font-size:10px!important;border-left:0!important;border-top:1px solid rgba(126,232,250,.25)!important;border-radius:0 0 10px 10px!important}
 /* v21: photo mode hides every bit of interface */
 body.photo #hud,body.photo #bar,body.photo #feedPop,body.photo #banner,body.photo #toast,body.photo .sheet,body.photo #fishCard,body.photo #arrangeBar,body.photo #ambExit,body.photo #modal{opacity:0!important;pointer-events:none!important}
 #photoBar{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translateX(-50%) translateY(-8px);display:flex;gap:6px;padding:6px;border-radius:999px;z-index:12;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s}
@@ -476,7 +487,7 @@ body.following #modal{z-index:40}
 
 <script>
 'use strict';
-const VERSION = '28.0';
+const VERSION = '28.1';
 const SAVE_V = 13;                    // save format version (saves with no v are v5)
 /* ============================================================
    Glyph Tank — an idle ASCII aquarium
@@ -8690,7 +8701,20 @@ function fwAmbOn() {
   const el = $('#follow'); el.classList.remove('ui'); el.classList.add('amb'); fwCaption();
   requestWake();
   $('#fwDimV').style.opacity = state.settings.ambDim;   // v28: the screen dims, same setting as the tank's ambient
-  fwStayLabel();
+  fwStayLabel(); fwFoodIn();
+}
+/* v28.1: follow-cam ambient borrows the tank's food bar (the same one, so the lit food and the Feed switch stay in step),
+   and gives it back when ambient ends. Leaving takes feed mode with it, since the bar isn't there to switch it off.
+   The screensaver (its #ssStyle) never gets the bar. */
+function fwFoodIn() {
+  if (document.getElementById('ssStyle')) return;
+  const fc = $('#foodChips'); if (fc.parentNode !== $('#follow')) $('#follow').appendChild(fc);
+  updFoodChips();
+}
+function fwFoodOut() {
+  const fc = $('#foodChips'), home = $('.hudL');
+  if (fc.parentNode === home) return;
+  disarm(); home.appendChild(fc); updFoodChips();
 }
 function fwStayLabel() { $('#fwStayBtn').textContent = state.settings.fwStay ? '📍 Staying on this one · tap to wander' : '🔀 Wandering · tap to stay on this one'; }
 $('#fwStayBtn').addEventListener('click', e => { e.stopPropagation(); if (!follow) return; buzz(); state.settings.fwStay = !state.settings.fwStay; save(); fwStayLabel(); if (follow.amb) follow.amb.next = performance.now() + rand(25, 40) * 1000; });
@@ -8699,7 +8723,7 @@ function fwAmbOff() {
   follow.amb = null; clearTimeout(follow.capT); $('#fwDimV').style.opacity = 0;
   const el = $('#follow'); el.classList.remove('amb', 'cap', 'fade');
   if (!ambient) { try { if (wakeLock) wakeLock.release(); } catch (e) { } wakeLock = null; }
-  fwShowUI();
+  fwFoodOut(); fwShowUI();
 }
 function fwCaption() { const el = $('#follow'); clearTimeout(follow.capT); setTimeout(() => { if (follow && follow.amb) el.classList.add('cap'); }, 900); follow.capT = setTimeout(() => el.classList.remove('cap'), 5200); }
 // v24.3: ambient visits companions, hitchhikers and visitors too. It picks a kind first (fish most often,
@@ -11665,7 +11689,8 @@ const FOOD_NAME = { flakes: 'Flakes', pellets: 'Pellets', worms: 'Bloodworms' };
 function updFoodChips() { const cur = state.settings.food, fm = !!(feedArm && feedArm.mode); document.querySelectorAll('#foodChips [data-fsel]').forEach(b => b.classList.toggle('on', (!!state.settings.tap3 || fm) && b.dataset.fsel === cur));
   const t = $('#feedTog'); t.classList.toggle('on', fm); t.setAttribute('aria-pressed', fm); t.textContent = fm ? 'Feed ✓' : 'Feed'; $('#foodChips').classList.toggle('fm', fm); }
 { let litT = 0; const fc = $('#foodChips');   // v28: the dimmed food bar lights up while you use it
-  fc.addEventListener('pointerdown', () => { fc.classList.add('lit'); clearTimeout(litT); litT = setTimeout(() => fc.classList.remove('lit'), 3500); }); }
+  fc.addEventListener('pointerdown', () => { fc.classList.add('lit'); clearTimeout(litT); litT = setTimeout(() => fc.classList.remove('lit'), 3500);
+    if (ambient) armSleepTimer(); }); }   // v28.1: in ambient, touching the bar restarts the sound timer like any touch
 /* v28: feed mode. On, every tap anywhere drops the lit food (where you tap, at the surface above it), with only the
    plop: no ripples, startles or petting, so you can feed hungry fish without stirring the tank. It stays on until you
    switch it off (or leave the tank); picking another food chip while it's on changes what drops. */
@@ -12791,12 +12816,12 @@ function showHelp() {
       '<b>🦪 Follow</b> on the bar (or 🎥 on a fish card or in its details) opens a close-up that follows one fish around the tank, companion and all.',
       '<b>🐠▾</b> picks who to follow: fish, companions, hitchhikers or visitors. <b>‹ ›</b> hop to the next one, <b>🔭</b> switches between close and wide. Tap the name at the top for that fish’s details.',
       '<b>📷</b> saves a plain photo or a <b>🪪 portrait card</b> (a trading card with its rarity, lore and stats; Plaque and ASCII styles are in the Shop). <b>🎞</b> records a GIF. Each opens a preview first; nothing saves until you tap Save / Share.',
-      '<b>🫧 Ambient</b> in the follow cam hides everything but the art and drifts from fish to fish; tap the screen for the way out. Touches work up close too: tap, pet, hold, stir, and tap 3 times to feed.',
+      '<b>🫧 Ambient</b> in the follow cam hides everything but the art and the faded food bar, and drifts from fish to fish; tap the screen for the way out. Touches work up close too: tap, pet, hold, stir, and tap 3 times to feed, or use the food bar and its <b>Feed</b> switch.',
       'The <b>🎯 Lure Pellet</b> (Shop → Upgrades): tap 📷 → 🎯 Place lure, then tap a spot. Your fish swims there and nibbles for a few seconds, the perfect moment for a photo. Other fish can’t see it; tap the water near them to shoo them out of the shot.',
       '<b>📷 Photo mode</b> (the 📷 tab in ⋯ More) hides everything but the tank. Tap to bring up <b>Freeze</b>, which holds the moment for a screenshot, or <b>🎞 GIF</b>, which records 3 seconds as a looping GIF.'])}
     ${sec('🫧', 'Ambient mode', [
-      'Hides the menus, dims the tank, shows a clock behind the fish and keeps the screen awake.',
-      'Touch the water for a calm ripple, tap a fish to pet it, hold to call fish to your finger, or <b>tap 3 times</b> to drop the food you picked.',
+      'Hides the menus, dims the tank, shows a clock behind the fish and keeps the screen awake. The food bar stays, faded, and lights up when you touch it.',
+      'Touch the water for a calm ripple, tap a fish to pet it, hold to call fish to your finger, or <b>tap 3 times</b> to drop the food you picked. Or switch on <b>Feed</b> on the food bar, and every tap drops food.',
       'Set the dimness, clock and a sound timer under <b>⋯ More → ⚙️ → Ambient mode</b>.',
       'Tap the screen for <b>🍃 Calm tank</b>: no companions or hitchhikers in the tank, fewer bubbles, tighter schools, and slower fish that rest longer. It\'s also under <b>⋯ More → ⚙️ → Tank</b>, with <b>Fish size</b> and <b>Depth layers</b>.',
       'Ambient from the <b>follow cam</b> dims the screen too, and can <b>📍 stay on the fish</b> you\'re following or <b>🔀 wander</b> to others: tap the screen to switch.'])}
