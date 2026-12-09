@@ -302,6 +302,9 @@ body.arranging.arrTools #toast{top:calc(env(safe-area-inset-top) + 206px)}
 .hsec ul{margin:4px 0 10px!important;padding:0 12px 0 28px}
 .hsec li{margin:5px 0}
 #modal pre{font:700 14px ui-monospace,Menlo,monospace;text-align:center;margin:4px 0 10px;color:#7ee8fa}
+/* v29: Reef Fund milestones */
+.reefRow{display:flex;gap:10px;align-items:baseline;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,.04);margin:4px 0;font-size:13px}
+.reefRow b{font:700 12.5px ui-monospace,Menlo,monospace;min-width:92px;white-space:nowrap}.reefRow.on{background:rgba(255,209,102,.1)}.reefRow:not(.on){opacity:.6}
 #hud,#bar,#moneyChip,.hudR{transition:opacity .6s,visibility 0s}
 /* v28.1: ambient hides the shells and clock but keeps the food bar, faded as in the tank, so you can still feed */
 body.ambient #moneyChip,body.ambient .hudR,body.ambient #bar,body.ambient #feedPop,body.ambient #banner,body.ambient #toast,body.ambient .sheet{opacity:0!important;pointer-events:none!important}
@@ -488,7 +491,7 @@ body.following #modal{z-index:40}
 <script>
 'use strict';
 const VERSION = '28.3';
-const SAVE_V = 13;                    // save format version (saves with no v are v5)
+const SAVE_V = 14;                    // save format version (saves with no v are v5)
 /* ============================================================
    Glyph Tank — an idle ASCII aquarium
    ============================================================ */
@@ -1426,6 +1429,30 @@ const PLANTS = {
   coral: { name: 'Coral', price: 90, desc: 'A splash of color. Doesn\'t sway.', prev: CORALS[0] },
 };
 const PLANT_PREV_COL = { grass: '#74c69d', carpet: '#95d5b2', moss: '#52b788', eelgrass: '#80b918', kelp: '#40916c', rotala: '#ff6b81', cabomba: '#70e000', fern: '#74c69d', coral: '#ff8fab' };
+/* v29: Reef Fund awards. The plaque: a slate tablet with a pink coral sprig on a stone foot; at 500,000 given it turns
+   gold. The Coral Nursery: a pale frame tree on cinder blocks, its arms hung with coral fragments, like a real reef nursery. */
+const PLAQUE_P = gold => a => {
+  a.rect(1, 6.6, 11, 8, 's');
+  a.rect(1.6, 0.4, 10.4, 6.6, gold ? 'b' : 'a'); a.rect(2.4, 1.1, 9.6, 5.9, gold ? 'g' : 'q');
+  a.rect(5.6, 3.1, 6.4, 5.5, 'r'); a.rect(4.2, 2.4, 5, 4.3, 'r'); a.rect(7, 2, 7.8, 4, 'r'); a.rect(4.2, 3.8, 6, 4.4, 'r'); a.rect(6, 3.5, 7.8, 4.1, 'r');
+  a.ell(4.6, 2.3, 0.5, 0.5, 'f'); a.ell(7.4, 1.9, 0.5, 0.5, 'f'); a.ell(6, 2.9, 0.5, 0.5, 'f');
+};
+const PLAQUE = blockArt(12, 8, PLAQUE_P(false), DPAL, { seed: 29, rough: 0.12, glow: 'qrf' });
+const PLAQUE_GOLD = blockArt(12, 8, PLAQUE_P(true), DPAL, { seed: 29, rough: 0.1, glow: 'gbrf' });
+const NURSERY_ARMS = [[2.2, 8.5], [5.8, 9.5], [9.4, 10]];
+const NURSERY_P = a => {
+  a.rect(0.5, 12.6, 21.5, 14, 'n'); a.rect(3, 12, 8, 12.6, 'n'); a.rect(14, 12, 19, 12.6, 'n');
+  a.rect(10.5, 0.6, 11.5, 12.6, 'm');
+  let i = 0;
+  for (const [y, w] of NURSERY_ARMS) {
+    a.rect(11 - w, y, 11 + w, y + 0.7, 'm');
+    for (let x = 11 - w + 0.9; x <= 11 + w - 0.9; x += 2.1) {
+      if (Math.abs(x - 11) < 1.4) continue;
+      a.rect(x - 0.25, y + 0.7, x + 0.25, y + 1.3, 'm'); a.ell(x, y + 2.1, 0.75, 0.9, 'rojuf'[i++ % 5]);
+    }
+  }
+};
+const NURSERY = blockArt(22, 14, NURSERY_P, NPAL, { seed: 31, rough: 0.12, glow: 'rojuf' });
 const DECOR = {
   log: { name: 'Hollow Log', price: 150, max: 4, desc: 'A hiding spot. Loaches, plecos, corys, shrimp, axolotls and shy fish slip inside and peek out. Tap near it to coax them out.', art: LOG, fs: 11, block: true, hide: true },
   bubbler: { name: 'Air Stone', price: 60, max: 6, desc: 'A porous stone with a steady stream of bubbles.', art: BUBBLER, fs: 9, block: true },
@@ -1444,7 +1471,11 @@ const DECOR = {
   cave: { name: 'Spawning Cave', price: 0, max: 1, hidden: true, art: CAVE, fs: 9, block: true },
   trophy: { name: "Collector's Trophy", price: 0, max: 1, hidden: true, art: TROPHY, fs: 10, block: true },
   rosette: { name: 'Pedigree Rosette', price: 0, max: 1, hidden: true, art: ROSETTE, fs: 10, block: true },   // v28: for your first Pedigree ★ fish
+  fundplaque: { name: 'Reef Fund Plaque', price: 0, max: 1, hidden: true, art: PLAQUE, fs: 10, block: true, desc: 'From the Reef Fund, for your first gift. It turns gold when you become a Reef Patron.' },   // v29
+  nursery: { name: 'Coral Nursery', price: 0, max: 1, hidden: true, art: NURSERY, fs: 9, block: true, desc: 'From the Reef Fund at 1,000,000 given: a frame tree hung with coral fragments, growing to be planted out.' },   // v29
 };
+// v29: the plaque turns gold for a Reef Patron (every view reads DECOR[...].art, so this one getter covers them all)
+Object.defineProperty(DECOR.fundplaque, 'art', { get: () => reefGold() ? PLAQUE_GOLD : PLAQUE, enumerable: true });
 const UPGRADES = {
   cave: { name: 'Spawning Cave', price: 200, desc: 'Unlocks breeding. Pair two adults of the same species from their cards, then give them a Heart Treat 💝 to lay eggs in the cave. Tap the glowing heart on the cave to manage eggs and pairs.' },
   feeder: { name: 'Auto-Feeder', price: 400, desc: 'Feeds the tank when fish get hungry, even while you\'re away.' },
@@ -1579,6 +1610,7 @@ function newState() {
     comps: [], compDex: {}, hikers: [], hikerDex: {}, hikerAt: 0,             // v17
     tanks: [{ id: 1, main: true, name: 'Main Tank', star: true, lvl: 0, set: null, fish: [] }], disp: 1, backName: 'Back Tank',   // v19
     sets: [{ name: 'Scene 1' }], setIdx: 0,
+    reef: { given: 0, got: 0, grow: 0, logT: [] },   // v29: the Reef Fund
   };
 }
 function seedTank() {
@@ -1672,6 +1704,8 @@ function migrate(s) {
      count toward the tank's limit. Nothing is renamed. */
   /* v12 -> v13 (v28): genes, a generation and a family tree on each fish (and egg), breeding treats (treats),
      Pedigree species (pedigree), and four settings. Older fish get random genes, mostly 2-4 pips. Nothing is renamed. */
+  /* v13 -> v14 (v29): the Reef Fund (reef: shells given, milestones given out, reef growth and when each piece grew).
+     Older saves start with nothing given. Nothing is renamed. */
   return Object.assign({}, s, { v: SAVE_V });
 }
 // Validate + clean any save object (from storage or an imported file). Throws if it isn't a tank.
@@ -1712,6 +1746,14 @@ function sanitize(s) {
   out.bg = BGS[s.bg] && (!BGS[s.bg].price || out.bgOwned.includes(s.bg)) ? s.bg : 'classic';
   out.sandOwned = (Array.isArray(s.sandOwned) ? s.sandOwned : []).filter((k, i, a) => SANDS[k] && SANDS[k].price && a.indexOf(k) === i);   // v21
   out.sand = SANDS[s.sand] && (!SANDS[s.sand].price || out.sandOwned.includes(s.sand)) ? s.sand : 'scene';
+  { // v29: the Reef Fund. Milestones given out and reef growth can't run ahead of what was given.
+    const R = s.reef && typeof s.reef === 'object' ? s.reef : {}, given = Math.floor(num(R.given, 0, 0, 1e13));
+    const reached = REEF_STEPS.filter(st => given >= st.at).length, last = REEF_STEPS[REEF_STEPS.length - 1].at;
+    const canGrow = given >= last ? Math.min(REEF_GROW_MAX, Math.floor((given - last) / REEF_GROW)) : 0;
+    const grow = Math.min(canGrow, Math.floor(num(R.grow, 0, 0, REEF_GROW_MAX))), logT = (Array.isArray(R.logT) ? R.logT : []).map(t => num(t, now, 0, now)).slice(0, grow);
+    while (logT.length < grow) logT.push(now);
+    out.reef = { given, got: Math.min(reached, Math.floor(num(R.got, 0, 0, REEF_STEPS.length))), grow, logT };
+  }
   { const m = s.merch && typeof s.merch === 'object' ? s.merch : null, d = MERCH0();   // v21.3: the traveling merchant's visits
     out.merch = m ? { day: String(m.day || '').slice(0, 12), visits: num(m.visits, 0, 0, MERCH_DAILY) | 0, next: num(m.next, d.next, 0, 7200),
       stay: num(m.stay, 0, 0, 1800), idx: num(m.idx, d.idx, 0, MERCH_ITEMS.length - 1) | 0, n: num(m.n, 0, 0, 9) | 0,
@@ -2259,6 +2301,10 @@ const BGS = {
   deep: { name: 'Deep Sea', price: 6000, desc: 'A dark canyon with falling marine snow and faint glowing life. Anglerfish and comb jellies appear even by day.',
     top: [[4, 18, 40], [12, 44, 78]], mid: [[2, 8, 22], [4, 18, 40]], bot: [[1, 3, 10], [2, 6, 16]],
     sand: { grad: ['#1e2228', '#14171b', '#08090b'], hue: 210, sat: 10, light: 40 }, far: 0, rays: 0.2, caustic: 0.15, snow: 70, specks: 16, shade: 1.3 },
+  // v29: Reef Fund only. The coral the Fund grows after its last milestone appears on this one.
+  restored: { name: 'Restored Reef', price: 1, fund: true, desc: 'A Reef Fund gift: the reef you helped bring back, alive with coral, with the nursery frames in the distance. Everything the Fund grows takes root here.',
+    top: [[16, 86, 112], [64, 190, 196]], mid: [[8, 50, 74], [26, 118, 140]], bot: [[4, 20, 34], [12, 58, 74]],
+    sand: { grad: ['#9a8a6a', '#6a5c46', '#2e281e'], hue: 40, sat: 38, light: 74 }, far: 0, rays: 1.3, caustic: 1.35 },
 };
 /* Lighting is an ombre: a pool of colored light coming in from the surface (pool), a color grade over
    the water and sand (grade: top, middle, bottom), and shade that darkens the bottom and edges.
@@ -2276,6 +2322,9 @@ const LAMPS = {
     pool: [200, 212, 255, 0.24], grade: [[180, 198, 255, 0.55], [70, 95, 195, 0.5], [6, 10, 45, 0.65]], shade: [4, 6, 28], shadeA: 0.65, rays: '190,205,255' },
   uv: { name: 'Blacklight', price: 3000, desc: 'Violet fading to black. Glowing things pop: Midnight and Prism fish, plankton, jellies and lures. Jellies visit more often.', col: '#b388ff',
     pool: [170, 110, 255, 0.22], grade: [[150, 80, 255, 0.75], [90, 35, 190, 0.7], [12, 0, 32, 0.8]], shade: [6, 0, 18], shadeA: 0.75, rays: '170,120,255', uv: true },
+  // v29: Reef Fund only (fund: shows in the shop once you have it)
+  dawn: { name: 'Reef Dawn', price: 1, fund: true, desc: 'A Reef Fund gift. Soft coral-pink light from above, over clear turquoise water.', col: '#ffb4a8',
+    pool: [255, 192, 178, 0.28], grade: [[255, 186, 172, 0.55], [120, 205, 212, 0.4], [8, 38, 58, 0.6]], shade: [6, 18, 30], shadeA: 0.55, rays: '255,212,200' },
 };
 const sceneBg = () => BGS[(state && state.bg) || 'classic'] || BGS.classic;
 /* v21: sand types. 'scene' follows the background; the rest are unlocked in Shop → Scenes and switch freely. */
@@ -2290,6 +2339,8 @@ const SANDS = {
   // v21.3: sold only by the traveling merchant (they show in the shop once you own them)
   moonstone: { name: 'Moonstone Sand', price: 16000, merchant: true, desc: 'Pale blue-white sand with a soft milky shimmer, like moonlight on the floor.', grad: ['#c9d3e0', '#8f9aae', '#3c4352'], hue: 220, sat: 14, light: 80, glint: '#e8f4ff' },
   starfall: { name: 'Starfall Sand', price: 20000, merchant: true, desc: 'Deep night-blue sand scattered with flecks of gold, like a fallen sky.', grad: ['#2a2f4a', '#1a1e33', '#090a14'], hue: 232, sat: 25, light: 40, glint: '#ffe9a8' },
+  // v29: Reef Fund only
+  rubble: { name: 'Coral Rubble', price: 1, fund: true, desc: 'A Reef Fund gift. Pale broken coral and bits of shell, washed smooth.', grad: ['#dccdb6', '#b1a187', '#5a5142'], hue: 30, sat: 22, light: 82, shells: true, pebbles: 3 },
 };
 const sceneSand = () => { const k = state && state.sand; return k && k !== 'scene' && SANDS[k] ? Object.assign({ rubble: false, pebbles: 0 }, SANDS[k]) : sceneBg().sand; };
 const sceneLamp = () => LAMPS[(state && state.light) || 'standard'] || LAMPS.standard;
@@ -2397,6 +2448,29 @@ function paintScene(g, L) {
     g.fillRect(ax - aw / 2, floor - ah, 22, ah); g.fillRect(ax + aw / 2 - 22, floor - ah, 22, ah);
     g.lineWidth = 22; g.beginPath(); g.arc(ax, floor - ah, aw / 2 - 11, Math.PI, 0); g.stroke();
     g.beginPath(); g.ellipse(W * 0.3, floor - 10, 30, 11, -0.08, 0, 7); g.fill();
+  } else if (id === 'restored') {       // v29: the Reef Fund's restored reef: a living wall, nursery frames far back, and what the Fund has grown
+    soft(tone(mid, [4, 26, 40], 0.45), 0.5, 8);
+    const wall = x => floor - span * 0.26 - Math.sin(x * 0.017 + 2) * 16 - Math.sin(x * 0.047) * 9;
+    g.beginPath(); g.moveTo(0, floor); for (let x = 0; x <= W; x += 6) g.lineTo(x, wall(x)); g.lineTo(W, floor); g.closePath(); g.fill();
+    soft(tone(mid, [150, 170, 180], 0.3), 0.26, 3); g.lineWidth = 2;                 // nursery frames, faint and far back
+    for (const fx of [0.2, 0.76]) {
+      const x = W * fx, top = wall(x) - span * 0.34; g.beginPath(); g.moveTo(x, wall(x)); g.lineTo(x, top); g.stroke();
+      for (let k = 0; k < 3; k++) { const yy = top + 8 + k * span * 0.09, ww = 28 - k * 4; g.beginPath(); g.moveTo(x - ww, yy); g.lineTo(x + ww, yy); g.stroke();
+        for (const j of [-2, -1, 1, 2]) blob(x + j * ww / 2.4, yy + 7, 2.6, 4); }
+    }
+    const corals = [[232, 122, 152], [236, 160, 92], [150, 106, 212], [92, 202, 192], [240, 142, 122]];
+    g.lineCap = 'round';
+    const coral = (x, y, kind, col, s = 1) => {
+      soft(col, 0.72, 6);
+      if (kind === 0) { blob(x, y - 10 * s, 16 * s, 11 * s); soft(tone(col, [0, 0, 0], 0.35), 0.5, 0); g.lineWidth = 1.4; for (const q of [0.45, 0.75]) { g.beginPath(); g.ellipse(x, y - 8 * s, 15 * s * q, 9 * s * q, 0, Math.PI, 0); g.stroke(); } }   // brain coral
+      else if (kind === 1) { soft(col, 0.45, 6); blob(x, y - 24 * s, 17 * s, 21 * s); soft(col, 0.75, 4); g.lineWidth = 1.2; for (let j = -3; j <= 3; j++) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + j * 5 * s, y - 40 * s + Math.abs(j) * 4 * s); g.stroke(); } }   // sea fan
+      else if (kind === 2) { g.lineWidth = 3 * s; for (let j = 0; j < 7; j++) { const a = -Math.PI / 2 + (j - 3) * 0.32; g.beginPath(); g.moveTo(x, y - 4 * s); g.quadraticCurveTo(x + Math.cos(a) * 8 * s, y - 12 * s, x + Math.cos(a) * 14 * s, y - 4 * s + Math.sin(a) * 16 * s); g.stroke(); } blob(x, y - 3 * s, 9 * s, 4 * s); }   // anemones
+      else if (kind === 3) { const br = (bx, by, ang, len, w, d) => { if (d > 3) return; const ex = bx + Math.cos(ang) * len, ey = by + Math.sin(ang) * len; g.lineWidth = w; g.beginPath(); g.moveTo(bx, by); g.lineTo(ex, ey); g.stroke(); br(ex, ey, ang - 0.45, len * 0.72, w * 0.7, d + 1); br(ex, ey, ang + 0.4, len * 0.72, w * 0.7, d + 1); }; br(x, y, -Math.PI / 2, 18 * s, 6 * s, 0); }   // staghorn
+      else { g.fillRect(x - 2 * s, y - 13 * s, 4 * s, 13 * s); blob(x, y - 15 * s, 22 * s, 4.5 * s); }   // table coral
+    };
+    for (let i = 0; i < Math.ceil(W / 48); i++) { const x = (i + 0.2 + r() * 0.6) * 48; coral(x, wall(x) + 4, i % 5, tone(corals[i % 5], mid, 0.3), 0.85); }
+    const grown = (state.reef && state.reef.grow) || 0;                              // one more piece for every REEF_GROW given past the last milestone
+    for (let i = 0; i < grown; i++) { const q = mulberry(900 + i * 7), x = (0.03 + 0.94 * q()) * W; coral(x, wall(x) + 8 + q() * 12, i % 5, tone(corals[(i * 2 + 1) % 5], mid, 0.12), 0.9 + q() * 0.35); }
   } else if (id === 'deep') {           // dark canyon walls closing in from both sides
     soft([2, 6, 14], 0.75, 12);
     for (const side of [0, 1]) {
@@ -2461,7 +2535,7 @@ function shadeLayer() {
 }
 function drawBackground(L, warm) {
   const qL = Math.round(L * 100) / 100, qW = Math.round(warm * 50) / 50;
-  const key = qL + '|' + qW + '|' + state.bg + '|' + state.light;    // repaint only when something changes
+  const key = qL + '|' + qW + '|' + state.bg + '|' + state.light + '|' + ((state.reef && state.reef.grow) || 0);   // v29: and when the reef grows    // repaint only when something changes
   if (!bgCv || key !== bgKey) { bgKey = key; paintBackground(qL, qW); }
   ctx.drawImage(bgCv, 0, 0, W, H);
 }
@@ -5157,6 +5231,115 @@ const secAttr = (key, def = false) => `data-sk="${esc(key)}"${(key in secOpen ? 
 document.addEventListener('toggle', e => { const d = e.target; if (!d || !d.dataset || !d.dataset.sk || secOpen[d.dataset.sk] === d.open) return;
   secOpen[d.dataset.sk] = d.open; try { localStorage.setItem('glyphTank.uiOpen', JSON.stringify(secOpen)); } catch (er) { } }, true);
 /* ---- curio shelf UI (⋯ More → Curios) ---- */
+/* ---------------- v29: the Reef Fund ----------------
+   Shells given to restore the reef outside the tank are gone for good. Each milestone gives something to look at,
+   collect or read (scenery, a plaque, a page of the Reef's story); nothing it gives raises income. Past the last
+   milestone every REEF_GROW more grows one more piece of coral on the Restored Reef background, with a line in the
+   reef log. state.reef = { given, got: milestones already given out, grow: pieces grown, logT: when each one grew }. */
+const REEF_STEPS = [
+  { at: 10000, gives: 'A thank-you note and the Reef Fund plaque' },
+  { at: 25000, gives: 'The Reef Dawn lamp' },
+  { at: 50000, gives: 'Coral Rubble sand' },
+  { at: 100000, gives: 'The Restored Reef background' },
+  { at: 250000, gives: 'Fish titles: Sir, Madam, Captain and more' },
+  { at: 500000, gives: 'Reef Patron on your cards, and a golden plaque' },
+  { at: 1000000, gives: 'The Coral Nursery, a centerpiece of your own' },
+];
+const REEF_GROW = 150000, REEF_GROW_MAX = 40;
+const fullN = n => Math.round(n).toLocaleString('en-US');   // milestone amounts in full: 10,000 rather than 10.0k
+const REEF_PAGES = [
+  'Dear friend, your shells reached the Reef Fund today. Out past your glass the old reef is mostly rubble now, pale and quiet. We cleared a patch of sand and set down the first frame. It isn’t much yet, but it’s a start, and it’s yours.',
+  'The divers tied the first coral fragments onto the frame this morning, each one with a loop of soft string. At dawn the light comes down pink through the water and the little pieces almost glow. We named the light after them.',
+  'Something big came grazing along the seagrass at the reef’s edge today. It took its time, and nobody wanted to scare it off, so we just watched. We swept the bare patches clear of broken coral and kept the prettiest pieces for you.',
+  'The first fragments have grown into heads the size of a fist, and fish are moving in between them. From a distance it looks like a reef again. We drew you a picture of it, to hang behind your tank.',
+  'The fish here have started putting on airs. A cardinalfish by the nursery refuses to answer to anything but “Sir”. We decided it was only fair that yours could have titles too.',
+  'The council of the Reef Fund met (three divers and a very old turtle) and voted you a Reef Patron. Your plaque has been gilded. The turtle abstained, but it abstains from everything.',
+  'The nursery is full. Every frame hangs heavy with coral, and we’ve started planting it out on the reef by hand. We built you a small nursery of your own, so you can watch it grow too. From here on the reef will keep growing, a little at a time, for every gift.',
+];
+const REEF_PIECES = ['A brain coral', 'A purple sea fan', 'A cluster of anemones', 'A staghorn coral', 'A table coral'];   // the same order the background draws them in
+const REEF_PLACES = ['near the old anchor', 'on the north ledge', 'at the edge of the seagrass', 'in the shade of the nursery frames', 'on a patch of bare rubble',
+  'where the little fish shelter at night', 'beside the divers’ marker buoy', 'on top of an old wreck timber', 'in a sunny gap in the wall'];
+const reefLogLine = i => `${REEF_PIECES[i % REEF_PIECES.length]} took root ${REEF_PLACES[(i * 4 + 1) % REEF_PLACES.length]}.`;
+const reefGiven = () => (typeof state !== 'undefined' && state && state.reef && state.reef.given) || 0;
+const reefReached = () => REEF_STEPS.filter(s => reefGiven() >= s.at).length;
+const reefTitles = () => reefGiven() >= REEF_STEPS[4].at;   // Stage 4: fish titles
+const reefGold = () => reefGiven() >= REEF_STEPS[5].at;
+const patronTag = () => reefGold() ? ' · Reef Patron' : '';
+function giveAward(k) {                // an award decoration goes in the tank, or into Storage if the tank is full
+  if (decorOwned(k) >= 1) return;
+  if (state.decor.length < 40) addDecor(k); else state.stored.push({ kind: 'decor', type: k, z: 0, uid: newUid(), hikers: [] });
+}
+function reefReward(i) {
+  if (i === 0) giveAward('fundplaque');
+  else if (i === 1) { if (!state.lightOwned.includes('dawn')) state.lightOwned.push('dawn'); }
+  else if (i === 2) { if (!state.sandOwned.includes('rubble')) state.sandOwned.push('rubble'); }
+  else if (i === 3) { if (!state.bgOwned.includes('restored')) state.bgOwned.push('restored'); }
+  else if (i === 5) { sprites.clear(); glyphs.clear(); }   // the plaque turns gold
+  else if (i === 6) giveAward('nursery');
+}
+function reefGive(n) {
+  n = Math.floor(Math.min(n, state.shells));
+  if (!(n > 0)) { toast('No shells to give yet', 1600); return; }
+  const R = state.reef, was = R.got;
+  state.shells -= n; R.given += n; Snd.buy(); buzz();
+  const reached = reefReached();
+  for (let i = R.got; i < reached; i++) reefReward(i);
+  R.got = Math.max(R.got, reached);
+  const last = REEF_STEPS[REEF_STEPS.length - 1].at, grow = R.given >= last ? Math.min(REEF_GROW_MAX, Math.floor((R.given - last) / REEF_GROW)) : 0;
+  let grew = 0; while (R.grow < grow) { R.logT.push(Date.now()); R.grow++; grew++; }
+  save(); updateHUD();
+  if (R.got > was) reefPage(was, R.got);
+  else if (grew) toast(`🪸 ${reefLogLine(R.grow - 1)}${grew > 1 ? ` (and ${grew - 1} more)` : ''}`, 3400);
+  else toast(`🪸 Thank you! ${fmt(R.given)} 🐚 given to the reef so far`, 2000);
+}
+// the newest page of the story, and everything the milestones just gave
+function reefPage(from, to) {
+  const i = to - 1, gifts = REEF_STEPS.slice(from, to).map(s => `<li>${s.gives}</li>`).join('');
+  showModal(`<pre style="color:#ff9fb2">🪸</pre><h2>The Reef Fund · ${fullN(REEF_STEPS[i].at)} 🐚</h2><p style="font-style:italic">${REEF_PAGES[i]}</p>
+    <p class="sub" style="margin-top:10px">${to - from > 1 ? 'You reached ' + (to - from) + ' milestones at once:' : 'Your gift:'}</p><ul style="margin-top:2px">${gifts}</ul>
+    <p class="sub">Every page is kept in ⋯ More → 🌊 Reef.</p><button class="wide pri" data-ok>Lovely</button>`);
+}
+function reefHTML() {
+  const R = state.reef, n = reefReached(), next = REEF_STEPS[n], last = REEF_STEPS[REEF_STEPS.length - 1].at;
+  let h = `<div class="tsum" style="grid-template-columns:repeat(3,1fr)"><div><b>${fmt(R.given)}</b><small>🐚 given</small></div><div><b>${n}</b><small>/${REEF_STEPS.length} milestones</small></div><div><b>${R.grow}</b><small>/${REEF_GROW_MAX} reef growth</small></div></div>`;
+  let lo = 0, hi = 0, label;
+  if (next) { lo = n ? REEF_STEPS[n - 1].at : 0; hi = next.at; label = `Next, at ${fullN(hi)} 🐚: ${next.gives}`; }
+  else if (R.grow < REEF_GROW_MAX) { lo = last + R.grow * REEF_GROW; hi = lo + REEF_GROW; label = `Next, at ${fullN(hi)} 🐚: the reef grows a little more`; }
+  else label = 'The reef has grown all it can. Thank you!';
+  h += `<p class="sub" style="margin-bottom:4px;opacity:.9">${label}</p>`;
+  if (hi) h += `<div class="meter warm"><i style="width:${clamp((R.given - lo) / (hi - lo) * 100, 0, 100).toFixed(1)}%"></i></div>`;
+  h += `<p class="sub">${hi ? fmt(Math.max(0, hi - R.given)) + ' 🐚 to go. ' : ''}You have ${fmt(state.shells)} 🐚. Shells you give are gone for good: the Fund is for the reef, and never raises your income.</p>`;
+  const has = v => state.shells >= v ? '' : 'disabled';
+  h += `<div class="btns" style="margin-top:4px"><button data-give="1000" ${has(1000)}>+1,000</button><button data-give="10000" ${has(10000)}>+10,000</button><button data-give="half" ${has(2)}>Half</button></div>
+    <div class="btns" style="margin-top:8px"><input id="reefAmt" type="number" inputmode="numeric" min="1" step="1" placeholder="Amount" aria-label="Shells to give"
+      style="flex:1;min-width:0;border:0;border-radius:13px;padding:11px 12px;font:600 14px -apple-system,system-ui,sans-serif;background:rgba(255,255,255,.08);color:inherit"><button class="pri" id="reefGiveAmt">Give</button></div>`;
+  h += `<h3 class="ch">Milestones</h3>` + REEF_STEPS.map((s, i) => `<div class="reefRow${i < n ? ' on' : ''}"><b>${i < n ? '✓' : '○'} ${fullN(s.at)}</b><span>${s.gives}</span></div>`).join('');
+  h += `<details class="dexsp" ${dexAttr('reef:story')}><summary><span class="dn">📖 Reef story</span><span></span><b>${n}/${REEF_PAGES.length}</b></summary><div style="padding:6px 12px 10px">`;
+  h += REEF_PAGES.map((p, i) => i < n ? `<p class="sub" style="opacity:.9;margin:8px 0"><b>${i + 1}.</b> ${p}</p>` : `<p class="sub" style="margin:8px 0"><b>${i + 1}.</b> ??? · unlocks at ${fullN(REEF_STEPS[i].at)} given</p>`).join('');
+  h += `</div></details><details class="dexsp" ${dexAttr('reef:log')}><summary><span class="dn">🪸 Reef log</span><span></span><b>${R.grow}/${REEF_GROW_MAX}</b></summary><div style="padding:6px 12px 10px">`;
+  h += R.grow ? R.logT.map((t, i) => `<p class="sub" style="opacity:.9;margin:6px 0">${reefLogLine(i)} <span style="opacity:.6">${fmtDate(t)}</span></p>`).reverse().join('')
+    : `<p class="sub">After the last milestone, the reef grows a little for every ${fullN(REEF_GROW)} 🐚 more you give, and each new piece is written here. You'll see them on the Restored Reef background.</p>`;
+  return h + '</div></details>';
+}
+function bindReef(b) {
+  b.querySelectorAll('[data-give]').forEach(t => t.onclick = () => {
+    const v = t.dataset.give;
+    if (v === 'half') {                // half asks once: tap again within 3 seconds
+      const n = Math.floor(state.shells / 2);
+      if (!(t.dataset.armed && Date.now() - +t.dataset.armed < 3000)) { t.dataset.armed = Date.now(); t.textContent = `Give ${fmt(n)}?`; t.style.background = 'rgba(255,209,102,.25)'; buzz(); return; }
+      reefGive(n);
+    } else reefGive(+v);
+    renderMore(true);
+  });
+  const inp = b.querySelector('#reefAmt'), go = () => {
+    const n = Math.floor(+inp.value);
+    if (!(n > 0)) { toast('Type how many shells to give', 1600); return; }
+    if (n > state.shells) { toast(`You have ${fmt(state.shells)} 🐚`, 1600); return; }
+    reefGive(n); renderMore(true);
+  };
+  b.querySelector('#reefGiveAmt').onclick = go;
+  inp.onkeydown = e => { if (e.key === 'Enter') go(); };
+}
 function curiosHTML() {
   const notes = state.notes.length;
   let h = `<div class="tsum"><div><b>${curiosFound()}</b><small>/${CURIO_KEYS.length} curios</small></div><div><b>${notes}</b><small>/${BOTTLE_MSGS.length} notes</small></div>
@@ -10853,7 +11036,7 @@ function cardTrading(g, S, d) {
   if (d.comp) { g.textAlign = 'left'; g.font = `600 32px ${F}`; g.fillStyle = 'rgba(225,242,250,.9)'; g.fillText(`🫧 With ${d.comp}`, X, y, IW); }
   // footer, with the fish's own glyphs as a little badge
   const FY = CH - 104;
-  g.font = `600 26px ${F}`; g.fillStyle = 'rgba(225,242,250,.5)'; g.textAlign = 'left'; g.fillText(`Glyph Tank · Day ${d.day}`, X, FY);
+  g.font = `600 26px ${F}`; g.fillStyle = 'rgba(225,242,250,.5)'; g.textAlign = 'left'; g.fillText(`Glyph Tank · Day ${d.day}${patronTag()}`, X, FY);
   g.textAlign = 'right'; g.fillText(d.date, CW - X, FY);
   if (d.art) { const fs = d.art.h > 1 ? 18 : 26, s = cardArtSize(g, d.art, fs); cardArt(g, d.art, CW / 2 - s.w / 2, FY - s.h + 2, fs); }
 }
@@ -10921,7 +11104,7 @@ function cardPedigree(g, S, d) {
   box(CW / 2 - fw / 2, y, fw, fh, { name: d.name, sp: d.sp, var: d.var, trait: d.traitKey, gen: 0, genes: d.genes }, true);
   // footer
   const FY = CH - 76;
-  g.font = `600 24px ${F}`; g.fillStyle = 'rgba(230,243,248,.45)'; g.textAlign = 'left'; g.fillText(`Glyph Tank · Day ${d.day}`, X, FY);
+  g.font = `600 24px ${F}`; g.fillStyle = 'rgba(230,243,248,.45)'; g.textAlign = 'left'; g.fillText(`Glyph Tank · Day ${d.day}${patronTag()}`, X, FY);
   g.textAlign = 'right'; g.fillText(d.date, CW - X, FY);
   if (d.art) { const fs = d.art.h > 1 ? 16 : 24, s = cardArtSize(g, d.art, fs); cardArt(g, d.art, CW / 2 - s.w / 2, FY - s.h + 2, fs); }
 }
@@ -10949,7 +11132,7 @@ function cardPlaque(g, S, d) {
   g.fillText(`${d.bond} · ${d.touch} · ${d.earn} 🐚 a minute`, CW / 2, y, CW - 160); y += 48;
   if (d.comp) g.fillText(`in the company of ${d.comp}`, CW / 2, y, CW - 160);
   g.font = `400 23px ${SER}`; g.fillStyle = 'rgba(243,234,216,.42)';
-  g.fillText(`G L Y P H   T A N K   ·   D A Y   ${d.day}   ·   ${d.date}`, CW / 2, CH - 86, CW - 120);
+  g.fillText(`G L Y P H   T A N K   ·   D A Y   ${d.day}${reefGold() ? '   ·   R E E F   P A T R O N' : ''}   ·   ${d.date}`, CW / 2, CH - 86, CW - 120);
 }
 // ⌨ ASCII card: every line on a monospace grid, box-drawn borders, the fish's glyphs and dot-leader stats
 function cardAscii(g, S, d) {
@@ -10963,7 +11146,7 @@ function cardAscii(g, S, d) {
   // the border, with the footer set into the bottom edge
   put(0, 0, '╔' + '═'.repeat(inner) + '╗', acc);
   for (let r = 1; r < ROWS - 1; r++) { put(r, 0, '║', acc); put(r, cols - 1, '║', acc); }
-  const foot = ` GLYPH TANK · DAY ${d.day} · ${d.date.toUpperCase()} `.slice(0, inner - 4), fl = inner - foot.length, fa = Math.floor(fl / 2);
+  const foot = ` GLYPH TANK · DAY ${d.day}${reefGold() ? ' · REEF PATRON' : ''} · ${d.date.toUpperCase()} `.slice(0, inner - 4), fl = inner - foot.length, fa = Math.floor(fl / 2);
   put(ROWS - 1, 0, '╚' + '═'.repeat(fa), acc); put(ROWS - 1, 1 + fa, foot, '#7ea9b8'); put(ROWS - 1, 1 + fa + foot.length, '═'.repeat(fl - fa) + '╝', acc);
   // the close-up in a thin box
   const r0 = 2, r1 = 20, c0 = 2, c1 = cols - 3;
@@ -11781,14 +11964,14 @@ function renderShop(keepScroll) {
   } else if (sheetTab === 'scenes') {
     html += setsHTML();                // v19
     html += `<h3 class="ch">Backgrounds</h3>`;
-    for (const k in BGS) { const B = BGS[k], c = r => `rgb(${mix(B[r][0], B[r][1], 0.8)})`;
+    for (const k in BGS) { if (BGS[k].fund && !state.bgOwned.includes(k)) continue; const B = BGS[k], c = r => `rgb(${mix(B[r][0], B[r][1], 0.8)})`;
       const prev = `<span style="color:${c('top')}">~^~^~^~</span>\n<span style="color:${c('mid')}">  ><>  </span>\n<span style="color:${B.sand.grad[0]}">.:.:.:.</span>`;
       html += row('bg:' + k, prev, B.name, B.desc); }
     html += `<h3 class="ch">Lighting</h3>`;
-    for (const k in LAMPS) { const Lp = LAMPS[k];
+    for (const k in LAMPS) { if (LAMPS[k].fund && !state.lightOwned.includes(k)) continue; const Lp = LAMPS[k];
       html += row('light:' + k, `<span style="color:${Lp.col};text-shadow:0 0 8px ${Lp.col}"> .-. \n(   )\n '-' </span>`, Lp.name, Lp.desc); }
     html += `<h3 class="ch">Sand</h3>`;                // v21
-    for (const k in SANDS) { if (SANDS[k].merchant && !state.sandOwned.includes(k)) continue;   // v21.3: merchant sands appear once bought
+    for (const k in SANDS) { if ((SANDS[k].merchant || SANDS[k].fund) && !state.sandOwned.includes(k)) continue;   // v21.3: merchant sands appear once bought (v29: Reef Fund ones once given)
       const Sd = SANDS[k], G = Sd.grad || sceneBg().sand.grad, gl = Sd.glint || (Sd.shells ? '#fff4ea' : null);
       const prev = `<span style="color:${G[0]}">.:,·:.,</span>\n<span style="color:${G[1]}">,·.${gl ? `<b style="color:${gl}">·</b>` : ':'}',:</span>\n<span style="color:${G[1]}">${Sd.mixed ? `<b style="color:#c9a3a0">o</b><b style="color:#9fb4a0">O</b><b style="color:#a3a8c9">0</b>.,o.` : ':.,`.:,'}</span>`;
       html += row('sand:' + k, prev, Sd.name, Sd.desc); }
@@ -12599,10 +12782,11 @@ function drawCardAnim(dt) {
 function renderMore(keepScroll) {
   const s = state.settings, days = Math.floor((Date.now() - state.created) / 86400e3);
   const b = $('#sheetBody');
-  const tabs = `<div class="tabs"><button data-mt="tank" class="${moreTab === 'tank' ? 'on' : ''}">🐠 Tank</button><button data-mt="dex" class="${moreTab === 'dex' ? 'on' : ''}">🪸 Fishdex</button><button data-mt="curios" class="${moreTab === 'curios' ? 'on' : ''}">🐚 Curios</button><button data-mt="settings" class="${moreTab === 'settings' ? 'on' : ''}">⚙️</button><button data-photo aria-label="Photo mode">📷</button></div>`;
-  if (moreTab === 'tank' || moreTab === 'dex' || moreTab === 'curios') {
+  const tabs = `<div class="tabs"><button data-mt="tank" class="${moreTab === 'tank' ? 'on' : ''}">🐠 Tank</button><button data-mt="dex" class="${moreTab === 'dex' ? 'on' : ''}">🪸 Fishdex</button><button data-mt="curios" class="${moreTab === 'curios' ? 'on' : ''}">🐚 Curios</button><button data-mt="reef" class="${moreTab === 'reef' ? 'on' : ''}">🌊 Reef</button><button data-mt="settings" class="${moreTab === 'settings' ? 'on' : ''}">⚙️</button><button data-photo aria-label="Photo mode">📷</button></div>`;
+  if (moreTab === 'tank' || moreTab === 'dex' || moreTab === 'curios' || moreTab === 'reef') {
     const st = b.scrollTop;
-    b.innerHTML = tabs + (moreTab === 'tank' ? tankListHTML() : moreTab === 'dex' ? dexHTML() : curiosHTML());
+    b.innerHTML = tabs + (moreTab === 'tank' ? tankListHTML() : moreTab === 'dex' ? dexHTML() : moreTab === 'reef' ? reefHTML() : curiosHTML());
+    if (moreTab === 'reef') bindReef(b);   // v29
     b.dataset.sig = moreTab === 'tank' ? tankSig() : '';
     if (keepScroll) b.scrollTop = st;
     b.querySelectorAll('[data-fid]').forEach(r => r.onclick = e => { if (e.target.closest('button')) return; buzz(); openInspect(+r.dataset.fid, 'tank'); });
@@ -12825,6 +13009,11 @@ function showHelp() {
       'Set the dimness, clock and a sound timer under <b>⋯ More → ⚙️ → Ambient mode</b>.',
       'Tap the screen for <b>🍃 Calm tank</b>: no companions or hitchhikers in the tank, fewer bubbles, tighter schools, and slower fish that rest longer. It\'s also under <b>⋯ More → ⚙️ → Tank</b>, with <b>Fish size</b> and <b>Depth layers</b>.',
       'Ambient from the <b>follow cam</b> dims the screen too, and can <b>📍 stay on the fish</b> you\'re following or <b>🔀 wander</b> to others: tap the screen to switch.'])}
+    ${sec('🪸', 'The Reef Fund', [
+      'Give shells to restore the reef outside your tank, in <b>⋯ More → 🌊 Reef</b>. Shells you give are gone for good.',
+      'Milestones at 10,000, 25,000, 50,000, 100,000, 250,000, 500,000 and 1,000,000 given bring a plaque, a lamp, a sand, a background, fish titles, the Reef Patron title and the Coral Nursery, each with a page of the Reef’s story.',
+      'After that, every 150,000 more grows a piece of coral on the <b>Restored Reef</b> background, and the reef log notes where it took root.',
+      'Nothing from the Fund raises your income.'])}
     ${sec('💾', 'Saving and backups', [
       'Your tank saves on this device automatically.',
       'Back it up with <b>💾 Back up save</b> at the top of <b>⋯ More → ⚙️</b>, and load a backup with <b>Import save</b> under <b>Save & data</b>.'])}
