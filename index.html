@@ -682,6 +682,12 @@ const SPECIES = {
   octo: { name: 'Coconut Octopus', price: 950, rate: 5.0, speed: 0.45, fs: 14, cm: 40, bottom: true, camo: true,
     frames: [[' .-"""-. ', '(: ° ° :)', ' /(/|\\)\\ '], [' .-"""-. ', '(: ° ° :)', ' \\(\\|/)/ ']],   // v28: seen from the front (eyes set close, like a real one's); in the tank its arms are drawn live
     mask: [' mmmmmmm ', 'msmEmEmsm', ' aaaaaaa '], pal: { m: '#a8432c', a: '#86301f', s: '#f6e8dc' }, desc: 'Walks on its arms, and loves to hide on rocks and decorations by taking on their colors.' },
+  // v29: from the Reef Fund at 250,000 given. Silvery, with three black bars (one through the eye), a tall first
+  // dorsal fin, long trailing fins behind it, and white pearl spots. Hangs almost still near cover.
+  banggai: { name: 'Banggai Cardinalfish', price: 1300, rate: 6.4, speed: 0.55, fs: 17, cm: 8, fund: 250000,
+    frames: [['   /|  /|  ', '<=|:.|.:|°>', '   \\|  \\|  '], ['   /|  /|  ', '{=|:.|.:|°>', '   \\|  \\|  ']],
+    mask: ['   kk  kk  ', 'kskwwkwwkEs', '   kk  kw  '], pal: { s: '#e3e7ec', k: '#24272e', w: '#ffffff' },
+    desc: 'A Reef Fund rescue: silver with bold black bars, long trailing fins and white pearl spots. Hangs almost still near cover.' },
 };
 /* baby (fry) art: tiny body, big eye */
 const FRY_ART = {
@@ -709,6 +715,7 @@ const FRY_ART = {
   eel: [['-=====°)', ' ~~~~   '], ['ddddddEo', ' ffff   ']],
   mola: [[' \\ ', '{(°)', ' / '], [' f ', 'fbEb', ' f ']],
   octo: [['(:°)', '/)\\)'], ['msEm', 'aaaa']],
+  banggai: [[' /| ', '<|°>'], [' kk ', 'skEs']],
 };
 SPECIES.octo.head = SPECIES.octo.frames.map(fr => fr.slice(0, 2));   // v28: the tank draws its arms live, under this
 for (const k in SPECIES) { const S = SPECIES[k]; S.glowCol = Object.values(S.pal)[0]; S.pal.E = '#ffffff'; S.fry = [FRY_ART[k][0]]; S.fryMask = FRY_ART[k][1]; }
@@ -738,6 +745,7 @@ const LORE = {
   eel: 'Long, slow and very calm. Winds along the bottom like a ribbon. Every so often a little spark runs up the nearest plant, and at night it glows faintly.',
   mola: 'The biggest fish you can keep. Drifts about slowly, and on bright days it rises to the surface and lies on its side to sunbathe. Cleaner shrimp adore it.',
   octo: 'Not a fish either, and it knows it. Walks along the sand on its arms, then drapes itself over a rock, a decoration or a project and slowly turns the same color, until it looks like just another lumpy stone. Tap it and it flinches; poke it a third time and it gets up, stretches and wanders off somewhere else.',
+  banggai: 'Found wild in just one small corner of the ocean, and bred in the Reef Fund nursery. It hangs almost perfectly still near cover, and the fathers carry the eggs in their mouths until they hatch.',
 };
 const COLOR_LORE = {
   classic: 'The look it has in the wild.',
@@ -1146,6 +1154,13 @@ const VIS = {
     ['               tttttttttttttttttt      ', '  tt      tttttt                 tttt  ', ' tt  tttt                      t  e tt ', ' tttttttttt          tttttttttttbbbbbbt', '          ttttttttbbbbbbbbbbbbbbbbbbbb ', '                    ffff fffffbbbbbb   ', '                      fffff            '],
     { t: '#86aac2', b: '#e2edf1', f: '#d6e4ea', e: '#1b2630' }, '#86aac2',
     { speed: 0.16, fs: 22, zone: 'far', far: 0.16, name: 'Whale', w: [0.4, 0.4], hint: 'Extremely rare. Watch the far water.' }),
+  // v29: from the Reef Fund at 50,000 given. A plump grey-brown grazer with a whale-like tail and a broad snout turned down
+  dugong: mkVis([
+    ["         _.-~~~~~~~~-._        ", "\\__.-~'::::::::::::::::`~-._   ", " >=::::::::::::::::::::::°:`.  ", "/  `~-.___\\\\_.-~~~~~~~-._.,,)  "],
+    ["         _.-~~~~~~~~-._        ", "/__.-~'::::::::::::::::`~-._   ", " >=::::::::::::::::::::::°:`.  ", "\\  `~-.___\\\\_.-~~~~~~~-._.,,)  "]],
+    { '°': '#ffffff', ':': '#877b72', ',': '#e3d5c0', ')': '#c9b9a4' }, null, '#a39686',
+    { speed: 0.26, fs: 16, zone: 'low', bob: 4, bg: 'restored', fund: 50000, name: 'Dugong', w: [3, 1],
+      hint: 'Starts visiting once the Reef Fund reaches 50,000. Grazes low, mostly by day.' }),
   // v21.3: project visitors, only while that finished project is on display
   ghostcrab: mkVis([
     ['  _n_  ', 'Y(°_°)Y', " /' '\\ "],
@@ -1176,6 +1191,7 @@ const VIS_LORE = {
   duck: 'Calm on top, paddling like crazy underneath.', combjelly: 'Rows of tiny hairs scatter light into rainbows as it drifts.',
   anglerfish: 'Lives in the dark and carries its own light to lure in a snack.', manta: 'A gentle giant that seems to fly through the water.',
   diver: 'A curious human, here to see your tank up close. Sometimes waves.', whale: 'So big it barely fits in the far water. A rare and lucky sight.',
+  dugong: 'A gentle grazer, cousin to the manatee. It drifts along the seagrass with its nose down, and leaves little trails behind it.',
   ghostcrab: 'Still keeping watch over its old ship. Faintly glows, and never lets go of the hat.', gannet: 'Folds its wings and plunges in like an arrow, trailing bubbles.',
   boneworm: 'Tiny glowing worms that make their homes in old whale bones.', vampsquid: 'A deep-sea drifter with glowing blue eyes and a cape of webbed arms. Not actually a vampire.',
 };
@@ -1183,6 +1199,7 @@ const VIS_LORE = {
 // the blacklight doubles the glowing ones
 function visitorWeight(k) {
   const V = VIS[k]; let w = V.w[NIGHT ? 1 : 0];
+  if (V.fund && reefGiven() < V.fund) return 0;   // v29: a Reef Fund visitor comes once it's unlocked
   if (V.proj) return state.projOn === V.proj && projDone(V.proj) ? w * 2.3 : 0;   // v21.3: only to its finished project (x2.3 ≈ twice as often)
   if (V.bg && state.bg === V.bg) w = (V.bgAny ? Math.max(V.w[0], V.w[1]) : w) * 4;
   if (V.emissive && sceneLamp().uv) w *= 2;
@@ -2885,7 +2902,7 @@ const PET_BOND = 2, PET_AWAY = 5;
 /* v23: how each fish feels about being touched, from -2 (dislikes) to +2 (loves). Its species sets the baseline,
    its trait nudges it (Shy minds more; Curious and Social mind less), and it minds less as your bond grows. */
 const TOUCH_BASE = { tetra: -1, danio: -1, shrimp: -1, guppy: 1, snail: -1, hatchet: -1, loach: -1, goldfish: 2, cory: 0, clownfish: 0,
-  pleco: 0, angelfish: 0, seahorse: 1, axolotl: 2, betta: 1, discus: -1, archer: 0, puffer: 1, koi: 2, lionfish: -1, shark: 0, eel: -1, mola: 1, octo: 1 };
+  pleco: 0, angelfish: 0, seahorse: 1, axolotl: 2, betta: 1, discus: -1, archer: 0, puffer: 1, koi: 2, lionfish: -1, shark: 0, eel: -1, mola: 1, octo: 1, banggai: -1 };
 const TOUCH_TRAIT = { shy: -1, curious: 1, social: 1 };
 const TOUCH_NAMES = { 2: '💗 Loves pets', 1: '♥ Likes pets', 0: '· Doesn’t mind pets', '-1': '… Shy about pets', '-2': '✋ Dislikes pets' };
 const touchBase = f => clamp((TOUCH_BASE[f.sp] ?? 0) + (TOUCH_TRAIT[f.trait] || 0), -2, 2);
@@ -3162,6 +3179,9 @@ const AI = {
   },
   discus: {
     target(f) { const c = [...coverSpots(), ...tallPlants()]; if (c.length && Math.random() < 0.6) { const b = itemBox(pick(c)); f.tx = clamp(b.x + rand(-45, 45), 30, W - 30); f.ty = clamp(b.y1 - rand(30, 130), surfY + 60, sandY - 30); } },
+  },
+  banggai: {   // v29: picks a spot by cover and hangs there almost still (in the wild, among sea urchin spines)
+    target(f) { const c = [...coverSpots(), ...tallPlants()]; if (c.length && Math.random() < 0.75) { const b = itemBox(pick(c)); f.tx = clamp(b.x + rand(-35, 35), 30, W - 30); f.ty = clamp(b.y1 - rand(20, 90), surfY + 60, sandY - 30); } },
   },
   puffer: {
     target(f, S, dm) {
@@ -5239,9 +5259,9 @@ document.addEventListener('toggle', e => { const d = e.target; if (!d || !d.data
 const REEF_STEPS = [
   { at: 10000, gives: 'A thank-you note and the Reef Fund plaque' },
   { at: 25000, gives: 'The Reef Dawn lamp' },
-  { at: 50000, gives: 'Coral Rubble sand' },
+  { at: 50000, gives: 'Coral Rubble sand, and a Dugong starts visiting' },
   { at: 100000, gives: 'The Restored Reef background' },
-  { at: 250000, gives: 'Fish titles: Sir, Madam, Captain and more' },
+  { at: 250000, gives: 'The Banggai Cardinalfish in the Shop, and fish titles' },
   { at: 500000, gives: 'Reef Patron on your cards, and a golden plaque' },
   { at: 1000000, gives: 'The Coral Nursery, a centerpiece of your own' },
 ];
@@ -8136,6 +8156,32 @@ const PF_SPECIES = {
     back(x, yp, o) { for (const s of [0, 1]) { const T = pfTube(pfCurve([.42 - s * .05, .66], [.36, .9], [.2 - s * .06, 1.08 + .03 * Math.sin(o.fl + s)], .022, .01, 6), x, yp, o.px * .5); if (T) return { k: ['r', .3, '#ff8a5c'], L: .8, ch: pfStroke(T.dx, T.dy), fin: true }; } return null; },
     paint: (x, yn) => Math.abs(Math.sin(yn * 8 + Math.sin(x * 6 + yn * 2) * 1.6 + .5 * Math.sin(x * 13 - yn * 5))) < .38 ? 'r' : 'c',
     fin: (k, r, x, y) => r > .8 ? 'r' : Math.abs(Math.sin(y * 9 + x * 4)) < .25 ? 'r' : 'c' }),
+  // v29: the Banggai cardinalfish. Silvery, with three black bars (through the eye, down from the first dorsal fin and a
+  // broad one further back), a tall pointed first dorsal fin, long trailing second dorsal and anal fins, a deep forked
+  // tail edged in black, black pelvic fins, and white pearl spots on its back half and fins
+  banggai: () => pfFish({ body: { H: .5, peak: .5, b: .7, ped: .16, kt: 1, kb: 1 }, tail: { type: 'fork', T: .75, TH: .55, amp: .2, flow: .1 }, shine: .5,
+    top: [[-1, .14], [-.7, .26], [-.35, .42], [0, .5], [.35, .48], [.62, .38], [.84, .24], [.96, .1], [1, .04]],
+    bot: [[-1, .14], [-.7, .26], [-.35, .4], [0, .48], [.35, .45], [.62, .36], [.84, .22], [.96, .1], [1, .04]],
+    fins: [['dorsal', .42, .02, -1, [[-.02, -.55], [.1, -1.2], [.2, -1.12], [.38, -.5]]],
+      ['dorsal', -.12, -.75, -1, [[-.85, -.3], [-1.4, -1.05], [-1.25, -.98], [-.55, -.62], [-.12, -.55]]],
+      ['anal', -.08, -.75, 1, [[-.85, .3], [-1.4, 1.0], [-1.25, .94], [-.55, .6], [-.08, .5]]],
+      ['pelvic', .4, .2, 1, [[.15, .95], [.05, .92], [.36, .5]]]],
+    pect: { x: .38, y: .1, len: .26, wid: .09, ang: 2.5 }, eye: { x: .68, y: -.08, r: .1, iris: '#e8c060' }, gill: .46,
+    paint(x, yn) {
+      if (Math.abs(x - (.68 + .04 * yn)) < .07) return BLK;                  // through the eye
+      if (Math.abs(x - (.22 - .06 * yn)) < .08) return BLK;                  // down from the first dorsal fin
+      if (Math.abs(x - (-.3 - .18 * yn)) < .13) return BLK;                  // the broad bar further back
+      if (x < -.5 || (x > .32 && x < .58)) { const g = .075, gx = Math.floor(x / g + 40), gy = Math.floor(yn / .22 + 9);   // pearl spots
+        if (Math.hypot(x / g + 40 - gx - .5, yn / .22 + 9 - gy - .5) < .3 && pfHash(gx, gy) > .45) return 'w'; }
+      return yn > .3 ? ['s', .4, '#ffffff'] : 's';
+    },
+    fin(k, r, x, y) {
+      if (k === 'tail') return r > .78 ? BLK : ['s', .35, '#9aa2ad'];
+      if (k === 'pect') return ['s', .3, '#c8d0da'];
+      if (x > -.05 && k === 'dorsal') return BLK;                           // the first dorsal fin is all black
+      const g = .11, gx = Math.floor(x / g + 40), gy = Math.floor(y / g + 40);
+      return Math.hypot(x / g + 40 - gx - .5, y / g + 40 - gy - .5) < .26 && pfHash(gx, gy) > .35 ? 'w' : 'k';
+    } }),
   // v27: redrawn from a photo. Deep and silvery white: a long straight back from a pointed snout, a deep round belly,
   // black wedge bars down from the back, a big eye high on its head, a wide mouth, and its fins set far back
   archer: () => pfFish({ body: { H: .5, peak: .5, b: .7, ped: .14, kt: 1, kb: 1 }, wave: .03, gill: .4,
@@ -9447,8 +9493,41 @@ function pfVampSquid() {                // a vampire squid: big blue eyes, ear-l
   };
   return M;
 }
+function pfDugong() {                   // v29: a dugong: a plump grey-brown body, a paddle flipper, a whale-like fluke, and a broad bristly snout turned down to graze
+  const TOP = '#8c8077', BEL = '#c9bcab', M = { x0: -1.72, x1: 1.12, y0: -.52, y1: .74, ax: 0, ay: 0 };
+  const cyAt = (x, t) => (x < -.2 ? .1 * Math.sin(t * 1.2 + x * 1.6) * ((-.2 - x) / 1.2) ** 2 : 0) + (x > .55 ? .3 * ((x - .55) / .5) ** 2 : 0);   // the tail end bends; the head dips toward the snout
+  const half = x => {                                                // body half-heights above and below the middle line
+    const s = (x + 1.15) / 2.2;
+    let ht = s < .45 ? .05 + .27 * Math.sin(Math.PI / 2 * s / .45) ** 1.3 : .32 - .15 * ((s - .45) / .55) ** 1.6;
+    let hb = s < .45 ? .05 + .3 * Math.sin(Math.PI / 2 * s / .45) ** 1.2 : .35 - .14 * ((s - .45) / .55) ** 1.6;
+    if (x > .88) { const q = Math.sqrt(Math.max(0, 1 - ((x - .88) / .17) ** 2)); ht *= q; hb *= q; }   // a broad, blunt muzzle
+    return [ht, hb];
+  };
+  M.sample = (x, y, o) => {
+    const t = o.t;
+    { const ex = .62, e = pfEye(x, y, ex, cyAt(ex, t) - .1, .035, o, '#2a221c'); if (e) return e; }   // a small eye, high on the head
+    // the paddle flipper, sweeping slowly
+    { const f = pfLeaf(x, y, .4, .16, 2.1 + .2 * Math.sin(t * 1.1), .4, .09, .7); if (f) return { k: [TOP, .25, '#6e635b'], L: .5 + .3 * (1 - Math.abs(f.v)) - .2 * f.u, fin: true }; }
+    // the fluke: two wide pointed lobes, beating up and down with the tail
+    { const tc = -1.15, tcy = cyAt(tc, t), sl = (cyAt(tc + .02, t) - cyAt(tc - .02, t)) / .04, a = Math.atan2(-sl, -1);
+      for (const s of [-1, 1]) { const b = a + s * .55, f = pfLeaf(x, y, tc + .04, tcy, b, .52, .09, .5);
+        if (f) return { k: TOP, L: .55 - .15 * f.v * s, ch: Math.abs(f.v) > .8 ? pfStroke(Math.cos(b), Math.sin(b)) : null }; } }
+    if (x < -1.15 || x > 1.05) return null;
+    const cy = cyAt(x, t), [ht, hb] = half(x);
+    if (y < cy - ht || y > cy + hb) return null;
+    const ny = y < cy ? (y - cy) / ht : (y - cy) / hb, nz = Math.sqrt(Math.max(0, 1 - ny * ny)), nx = x > .88 ? (x - .88) / .17 : 0;
+    let L = .14 + .88 * pfLit(nx * .7, ny, nz), ch = null;
+    const belly = pfSm(.05, .55, ny);
+    let k = belly > 0 ? [TOP, belly, BEL] : TOP;
+    if (x > .78 && ny > .1) { k = [TOP, .45, '#d8c8b4']; if (pfGrain(x, y, 30) > .7) return { k: '#efe4d2', L: .75, ch: pfGrain(x, y, 17) > .5 ? "'" : ',' }; }   // the bristly muzzle
+    if (x > .72 && x < 1 && Math.abs(y - (cy + hb * .72)) < .018) return { k: '#3a2e26', L: .6, ch: '-' };   // the mouth, underneath
+    if (pfGrain(x, y, 11) > .95) k = [TOP, .4, '#b3a597'];           // pale scratches from seagrass and sand
+    return { k, L, ch, sp: .1 * pfShine(x, y, .2, -.2, .06) };
+  };
+  return M;
+}
 const PF_VIS = { turtle: pfTurtle, ray: pfStingray, crab: () => pfCrab({ col: '#ff6b4a', tip: '#7a2414' }), octopus: pfOcto, jelly: pfMoonJelly, otter: pfOtter, duck: pfDuck,
-  combjelly: pfCombJelly, anglerfish: pfAngler, manta: pfManta, diver: pfDiver, whale: pfWhale, gannet: pfGannet, boneworm: pfBoneworms, vampsquid: pfVampSquid,
+  combjelly: pfCombJelly, anglerfish: pfAngler, manta: pfManta, diver: pfDiver, whale: pfWhale, dugong: pfDugong, gannet: pfGannet, boneworm: pfBoneworms, vampsquid: pfVampSquid,
   ghostcrab: () => pfCrab({ col: '#d8f3ff', tip: '#6c8a9a', y0: -1.25, front(x, y) {     // the captain's hat
     if (y > -.68 && y < -.58 && Math.abs(x) < .58 - Math.abs(y + .63) * 2) return { k: '#4a4f72', L: .8, ch: '=' };
     if (y <= -.68 && pfEl(x, y, 0, -.68, .34, .3) < 1) { const band = y > -.75; return { k: band ? '#ffd166' : '#4a4f72', L: band ? .95 : .6 + .35 * (1 - Math.abs(x) / .34), ch: band ? '-' : null, em: .3 }; }
@@ -11947,6 +12026,7 @@ function renderShop(keepScroll) {
   } else if (sheetTab === 'fish') {
     for (const k in SPECIES) {
       const S = SPECIES[k];
+      if (S.fund && reefGiven() < S.fund) continue;   // v29: a Reef Fund fish, in the Shop once it's unlocked
       if (shopPick[k] && !colorUnlocked(k, shopPick[k])) shopPick[k] = null;
       const v = shopPick[k] || null;
       const unlocked = [...ALL_COLORS, 'aurora'].map(c => c === 'classic' ? null : c).filter(c => colorUnlocked(k, c));
@@ -13011,7 +13091,7 @@ function showHelp() {
       'Ambient from the <b>follow cam</b> dims the screen too, and can <b>📍 stay on the fish</b> you\'re following or <b>🔀 wander</b> to others: tap the screen to switch.'])}
     ${sec('🪸', 'The Reef Fund', [
       'Give shells to restore the reef outside your tank, in <b>⋯ More → 🌊 Reef</b>. Shells you give are gone for good.',
-      'Milestones at 10,000, 25,000, 50,000, 100,000, 250,000, 500,000 and 1,000,000 given bring a plaque, a lamp, a sand, a background, fish titles, the Reef Patron title and the Coral Nursery, each with a page of the Reef’s story.',
+      'Milestones at 10,000, 25,000, 50,000, 100,000, 250,000, 500,000 and 1,000,000 given bring a plaque, a lamp, a sand and a Dugong visitor, a background, the Banggai Cardinalfish and fish titles, the Reef Patron title and the Coral Nursery, each with a page of the Reef’s story.',
       'After that, every 150,000 more grows a piece of coral on the <b>Restored Reef</b> background, and the reef log notes where it took root.',
       'Nothing from the Fund raises your income.'])}
     ${sec('💾', 'Saving and backups', [

@@ -16,6 +16,8 @@ The Reef Fund: somewhere to put all those shells.
 - **The reef keeps growing.** After the last milestone, every 150,000 more grows a brain coral, sea fan, anemones, staghorn or table coral on the Restored Reef background (up to 40). The **🪸 Reef log** notes where each one took root.
 - **📖 Reef story:** every page you've unlocked stays in the Reef tab; the ones still to come show when they unlock.
 - The Fund's lamp, sand and background show in Shop → Scenes once you have them.
+- **Dugong**, a new visitor, starts coming at 50,000 given. A plump grey-brown grazer that drifts low, mostly by day, and more often with the Restored Reef background. Like every visitor, meeting it adds +2% income. It has its own close-up.
+- **Banggai Cardinalfish**, a new fish, shows in the Shop at 250,000 given. It's silver with bold black bars, long trailing fins and white pearl spots, and hangs almost still near cover. It costs 1,300 and earns about 6.4/min, a little more than the Ocean Sunfish. It has its own baby look, close-up, Fishdex page and colors.
 - Save format 14 (was 13). Older tanks start with nothing given.
 
 ## v28.3 (2026-12-09)
