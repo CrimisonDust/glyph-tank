@@ -4,12 +4,27 @@
 // the little preview in Screen Saver Settings, and /c to show its settings.
 //
 // To run, this opens screensaver.html (installed next to this file) in Microsoft Edge, one fullscreen window
-// per monitor, each with its own throwaway profile. The page loads the newest game from GitHub, or the
-// installed copy when offline, and starts the close-up camera on a fresh tank. Any key, click, scroll or
-// mouse movement closes it: this program watches input for the whole session (Edge never sees the
-// keypress that closes it) and ends every Edge process it started.
+// per monitor. The page loads the newest game from GitHub, or the installed copy when offline, and starts the
+// close-up camera on a fresh tank. Any key, click, scroll or mouse movement closes it: this program watches
+// input for the whole session (Edge never sees the keypress that closes it) and ends every Edge process it
+// started.
 //
-// Build: build.ps1 (uses the C# compiler that comes with Windows, nothing to download).
+// Keeping Windows sign-in safe. The first time Edge starts in a brand-new profile, it checks whether the
+// Windows password is blank by trying to sign in with one, and Windows counts that as a wrong password (ten
+// lock the account). Edge remembers the answer in the profile's "Local State" file, together with when the
+// Windows password last changed, and asks again whenever the password has changed since. So:
+// - The screensaver never makes a profile. Each monitor has one kept profile (profiles\screen-1, screen-2, ...),
+//   made once by the setup run: "Glyph Tank.scr" /setup, which gives each new profile a "Local State" that
+//   already holds the answer (a seed file, /seed:<file>).
+// - Before every start it checks each profile's remembered "password last changed" against Windows. If a
+//   profile is missing or out of date, that monitor shows a note instead and Edge isn't opened there.
+// - The setup run refuses too if the seed itself is out of date.
+// - It never reads or changes the registry. Its settings live in settings.ini next to it.
+//
+// Options for testing: /test:<seconds> closes it by itself after that long, /shots saves screenshots at 8 and
+// 30 seconds (%TEMP%\GlyphTankSaver-8.png, -30.png), /profiles:<folder> uses another profiles folder.
+//
+// Build: install.ps1 (uses the C# compiler that comes with Windows, nothing to download).
 
 using System;
 using System.Collections.Generic;
@@ -17,74 +32,111 @@ using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Windows.Forms;
-using Microsoft.Win32;
 
 [assembly: System.Reflection.AssemblyTitle("Glyph Tank")]
 [assembly: System.Reflection.AssemblyProduct("Glyph Tank screensaver")]
-[assembly: System.Reflection.AssemblyVersion("1.0.0.0")]
+[assembly: System.Reflection.AssemblyVersion("1.1.0.0")]
 
 static class Program
 {
-    public const string RegKey = @"Software\Glyph Tank Screensaver";
     public const string RemotePage = "https://crimisondust.github.io/glyph-tank/screensaver.html";
+    public static readonly string Folder = Path.GetDirectoryName(Application.ExecutablePath);
+    public static string ProfilesDir = Path.Combine(Folder, "profiles");
+    public static string SeedFile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), @"kirisato-play\guard\edge-seed.json");
+    public static int TestSeconds;
+    public static bool Shots;
 
     [STAThread]
     static void Main(string[] args)
     {
         Application.EnableVisualStyles();
-        string mode = "/c";
+        string first = args.Length > 0 ? args[0].Trim().ToLowerInvariant() : "/c";
         IntPtr parent = IntPtr.Zero;
-        int testSeconds = 0;
-        if (args.Length > 0)
+        for (int i = 0; i < args.Length; i++)
         {
-            string a = args[0].Trim().ToLowerInvariant();
-            mode = a.Length >= 2 ? a.Substring(0, 2) : a;
-            string num = a.Length > 3 && a[2] == ':' ? a.Substring(3) : args.Length > 1 ? args[1] : "";
-            long h;
-            if (long.TryParse(num, out h)) parent = new IntPtr(h);
-            for (int i = 1; i < args.Length; i++)
-                if (args[i].StartsWith("/test:", StringComparison.OrdinalIgnoreCase)) int.TryParse(args[i].Substring(6), out testSeconds);
+            string a = args[i].Trim(), low = a.ToLowerInvariant();
+            if (low.StartsWith("/test:")) int.TryParse(a.Substring(6), out TestSeconds);
+            else if (low == "/shots") Shots = true;
+            else if (low.StartsWith("/profiles:")) ProfilesDir = a.Substring(10).Trim('"');
+            else if (low.StartsWith("/seed:")) SeedFile = a.Substring(6).Trim('"');
         }
-        if (mode == "/s") Saver.Run(testSeconds);
-        else if (mode == "/p" && parent != IntPtr.Zero) Application.Run(new PreviewForm(parent));
-        else if (mode == "/p") { }
+        string num = first.Length > 3 && first[2] == ':' ? first.Substring(3) : args.Length > 1 ? args[1] : "";
+        long h;
+        if (long.TryParse(num, out h)) parent = new IntPtr(h);
+
+        if (first == "/setup") Saver.Run(true);
+        else if (first.StartsWith("/s")) Saver.Run(false);
+        else if (first.StartsWith("/p")) { if (parent != IntPtr.Zero) Application.Run(new PreviewForm(parent)); }
         else Application.Run(new SettingsForm());
     }
+
+    // settings.ini: one "name=1" line per setting that's on
+    static string SettingsFile { get { return Path.Combine(Folder, "settings.ini"); } }
 
     public static bool Setting(string name)
     {
         try
         {
-            using (var k = Registry.CurrentUser.OpenSubKey(RegKey))
-                return k != null && Convert.ToInt32(k.GetValue(name, 0)) != 0;
+            foreach (var line in File.ReadAllLines(SettingsFile))
+                if (line.Trim().Equals(name + "=1", StringComparison.OrdinalIgnoreCase)) return true;
         }
-        catch { return false; }
+        catch { }
+        return false;
     }
 
-    public static int Number(string name)
+    public static void SaveSettings(bool names, bool night)
     {
+        File.WriteAllText(SettingsFile, "names=" + (names ? 1 : 0) + "\r\nnight=" + (night ? 1 : 0) + "\r\n");
+    }
+}
+
+// Is it safe to start Edge with this profile, without it trying a blank Windows password?
+static class EdgeSafety
+{
+    // Edge's note: is the Windows password blank, and when did it last change (microseconds since 1601)
+    static readonly Regex Blank = new Regex("\"os_password_blank\"\\s*:\\s*(true|false)");
+    static readonly Regex Changed = new Regex("\"os_password_last_changed\"\\s*:\\s*\"?(\\d+)");
+
+    // When Windows says the password last changed, the same way Edge works it out (now minus its age).
+    public static DateTime? WindowsPasswordChanged()
+    {
+        IntPtr buf;
+        if (Native.NetUserGetInfo(null, Environment.UserName, 1, out buf) != 0 || buf == IntPtr.Zero) return null;
         try
         {
-            using (var k = Registry.CurrentUser.OpenSubKey(RegKey))
-                return k == null ? 0 : Convert.ToInt32(k.GetValue(name, 0));
+            int age = Marshal.ReadInt32(buf, IntPtr.Size * 2);   // USER_INFO_1.usri1_password_age, in seconds
+            return DateTime.UtcNow.AddSeconds(-age);
         }
-        catch { return 0; }
+        finally { Native.NetApiBufferFree(buf); }
     }
 
-    public static void SetSetting(string name, bool on)
+    // null when the file holds a note that matches Windows today; otherwise why not
+    public static string Problem(string localState)
     {
-        using (var k = Registry.CurrentUser.CreateSubKey(RegKey)) k.SetValue(name, on ? 1 : 0, RegistryValueKind.DWord);
+        string text;
+        try { text = File.ReadAllText(localState); }
+        catch { return "missing"; }
+        Match b = Blank.Match(text), c = Changed.Match(text);
+        if (!b.Success || !c.Success) return "no password note";
+        if (b.Groups[1].Value != "false") return "note says the password is blank";
+        DateTime? win = WindowsPasswordChanged();
+        if (win == null) return "Windows didn't say when the password changed";
+        DateTime noted;
+        try { noted = DateTime.FromFileTimeUtc(long.Parse(c.Groups[1].Value) * 10); }
+        catch { return "unreadable password note"; }
+        double gap = Math.Abs((noted - win.Value).TotalSeconds);
+        return gap <= 120 ? null : "the Windows password changed since setup";
     }
 }
 
 static class Saver
 {
     static readonly List<Form> covers = new List<Form>();
-    static readonly List<Process> edges = new List<Process>();
-    static readonly List<string> profiles = new List<string>();
-    static readonly Dictionary<int, bool> placed = new Dictionary<int, bool>();
+    static readonly Dictionary<int, Process> edges = new Dictionary<int, Process>();
+    static readonly Dictionary<int, IntPtr> windows = new Dictionary<int, IntPtr>();
     static IntPtr job, kbHook, mouseHook;
     static Native.HookProc kbProc, mouseProc;   // kept here so they aren't garbage collected
     static Point? mouseStart;
@@ -93,16 +145,14 @@ static class Saver
     static readonly string logPath = Path.Combine(Path.GetTempPath(), "GlyphTankSaver.log");
     public static void Log(string m) { try { File.AppendAllText(logPath, DateTime.Now.ToString("HH:mm:ss.fff") + " " + m + "\r\n"); } catch { } }
 
-    public static void Run(int testSeconds)
+    public static void Run(bool setup)
     {
         bool fresh;
         using (var mutex = new Mutex(true, "GlyphTankScreensaver", out fresh))
         {
             if (!fresh) return;
             try { File.Delete(logPath); } catch { }
-            Log("start, test " + testSeconds);
-            string tempRoot = Path.Combine(Path.GetTempPath(), "GlyphTankSaver");
-            CleanOldProfiles(tempRoot);
+            Log((setup ? "setup" : "start") + ", test " + Program.TestSeconds);
             startTick = Environment.TickCount;
 
             // a black cover on every monitor straight away, while Edge starts
@@ -123,31 +173,24 @@ static class Saver
             mouseHook = Native.SetWindowsHookEx(Native.WH_MOUSE_LL, mouseProc, mod, 0);
 
             string edge = FindEdge();
-            if (edge == null) { ShowNote("Glyph Tank needs Microsoft Edge to run.\n\nMove the mouse to close."); }
-            else StartEdges(edge, tempRoot);
+            if (edge == null) for (int i = 0; i < covers.Count; i++) ShowNote(i, "Glyph Tank needs Microsoft Edge to run.");
+            else if (!setup || MakeProfiles()) StartEdges(edge);
 
             var poll = new System.Windows.Forms.Timer { Interval = 200 };
             poll.Tick += (o, e) => Poll();
             poll.Start();
-            // Testing aid: when Windows starts it, the screensaver runs on a desktop of its own that other programs can't
-            // see or send input to. With DebugSeconds set (in the settings key), it takes its own screenshots at
-            // 8 and 30 seconds (%TEMP%\GlyphTankSaver-8.png, -30.png) and closes itself after that many seconds.
-            int debug = Program.Number("DebugSeconds");
-            if (debug > 0)
-            {
-                if (testSeconds <= 0) testSeconds = debug;
+            if (Program.Shots)
                 foreach (int at in new[] { 8, 30 })
                 {
-                    if (at >= testSeconds) continue;
+                    if (Program.TestSeconds > 0 && at >= Program.TestSeconds) continue;
                     int when = at;
                     var shot = new System.Windows.Forms.Timer { Interval = when * 1000 };
                     shot.Tick += (o, e) => { shot.Stop(); Screenshot(Path.Combine(Path.GetTempPath(), "GlyphTankSaver-" + when + ".png")); };
                     shot.Start();
                 }
-            }
-            if (testSeconds > 0)
+            if (Program.TestSeconds > 0)
             {
-                var t = new System.Windows.Forms.Timer { Interval = testSeconds * 1000 };
+                var t = new System.Windows.Forms.Timer { Interval = Program.TestSeconds * 1000 };
                 t.Tick += (o, e) => Quit();
                 t.Start();
             }
@@ -159,13 +202,38 @@ static class Saver
         }
     }
 
-    static void StartEdges(string edge, string tempRoot)
+    static string ProfileOf(int i) { return Path.Combine(Program.ProfilesDir, "screen-" + (i + 1)); }
+
+    // The setup run: give each monitor a kept profile whose "Local State" already holds Edge's password note.
+    static bool MakeProfiles()
     {
-        string html = Path.Combine(Path.GetDirectoryName(Application.ExecutablePath), "screensaver.html");
+        string problem = EdgeSafety.Problem(Program.SeedFile);
+        if (problem != null)
+        {
+            Log("setup refused, seed: " + problem);
+            for (int i = 0; i < covers.Count; i++)
+                ShowNote(i, "Glyph Tank setup stopped: the seed file isn't safe to use (" + problem + ").\n\nNo profile was made and Edge wasn't opened.");
+            return false;
+        }
+        for (int i = 0; i < covers.Count; i++)
+        {
+            string dir = ProfileOf(i), state = Path.Combine(dir, "Local State");
+            if (EdgeSafety.Problem(state) == null) { Log("profile " + (i + 1) + " already fine"); continue; }
+            DeleteDir(dir);
+            Directory.CreateDirectory(dir);
+            File.Copy(Program.SeedFile, state);
+            Log("profile " + (i + 1) + " made from the seed");
+        }
+        return true;
+    }
+
+    static void StartEdges(string edge)
+    {
+        string html = Path.Combine(Program.Folder, "screensaver.html");
         string page = File.Exists(html) ? new Uri(html).AbsoluteUri : Program.RemotePage;
         var q = new List<string>();
-        if (Program.Setting("Names")) q.Add("names=1");
-        if (Program.Setting("Night")) q.Add("night=1");
+        if (Program.Setting("names")) q.Add("names=1");
+        if (Program.Setting("night")) q.Add("night=1");
         if (q.Count > 0) page += "?" + string.Join("&", q.ToArray());
 
         job = Native.CreateJobObject(IntPtr.Zero, null);
@@ -177,12 +245,20 @@ static class Saver
         Native.SetInformationJobObject(job, 9, p, (uint)len);
         Marshal.FreeHGlobal(p);
 
-        Screen[] screens = Screen.AllScreens;
-        for (int i = 0; i < screens.Length; i++)
+        for (int i = 0; i < covers.Count; i++)
         {
-            Rectangle b = screens[i].Bounds;
-            string profile = Path.Combine(tempRoot, Process.GetCurrentProcess().Id + "-" + i);
-            profiles.Add(profile);
+            string profile = ProfileOf(i);
+            // never let Edge make or use a profile that would try a blank Windows password
+            string problem = EdgeSafety.Problem(Path.Combine(profile, "Local State"));
+            if (problem != null)
+            {
+                Log("screen " + (i + 1) + " refused: " + problem);
+                ShowNote(i, problem == "missing"
+                    ? "Glyph Tank isn't set up for this screen.\nIt needs its setup run once (see its README)."
+                    : "Glyph Tank needs its setup run again:\n" + problem + ".");
+                continue;
+            }
+            Rectangle b = covers[i].Bounds;
             string argv = string.Join(" ", new[] {
                 "--user-data-dir=\"" + profile + "\"",
                 "--no-first-run", "--no-default-browser-check", "--disable-sync", "--mute-audio",
@@ -198,10 +274,10 @@ static class Saver
             {
                 var proc = Process.Start(new ProcessStartInfo(edge, argv) { UseShellExecute = false });
                 bool inJob = Native.AssignProcessToJobObject(job, proc.Handle);
-                Log("edge " + i + " pid " + proc.Id + " in job: " + inJob);
-                edges.Add(proc);
+                Log("edge on screen " + (i + 1) + ", pid " + proc.Id + ", in job: " + inJob);
+                edges[i] = proc;
             }
-            catch (Exception ex) { ShowNote("Glyph Tank could not start Edge.\n" + ex.Message); }
+            catch (Exception ex) { ShowNote(i, "Glyph Tank could not start Edge.\n" + ex.Message); }
         }
     }
 
@@ -209,11 +285,14 @@ static class Saver
     static void Poll()
     {
         if (quitting) return;
-        if (edges.Count > 0 && edges.TrueForAll(pr => { try { return pr.HasExited; } catch { return true; } })) { Quit(); return; }
-        for (int i = 0; i < edges.Count && i < covers.Count; i++)
+        bool any = false, alive = false;
+        foreach (var kv in edges) { any = true; try { if (!kv.Value.HasExited) alive = true; } catch { } }
+        if (any && !alive) { Quit(); return; }
+        foreach (var kv in edges)
         {
-            if (placed.ContainsKey(i)) continue;
-            int pid; try { pid = edges[i].Id; } catch { continue; }
+            int i = kv.Key;
+            if (windows.ContainsKey(i)) continue;
+            int pid; try { pid = kv.Value.Id; } catch { continue; }
             Rectangle want = covers[i].Bounds;
             IntPtr found = IntPtr.Zero;
             Native.EnumWindows((h, l) =>
@@ -225,10 +304,10 @@ static class Saver
                 return true;
             }, IntPtr.Zero);
             if (found == IntPtr.Zero) continue;
-            placed[i] = true;
-            { Native.RECT fr; Native.GetWindowRect(found, out fr); Log("window up on monitor " + i + " at " + fr.Left + "," + fr.Top + " " + (fr.Right - fr.Left) + "x" + (fr.Bottom - fr.Top)); }
+            windows[i] = found;
+            Log("window up on screen " + (i + 1));
             Native.SetWindowPos(found, Native.HWND_TOPMOST, want.X, want.Y, want.Width, want.Height, Native.SWP_SHOWWINDOW);
-            if (i == 0) Native.SetForegroundWindow(found);
+            if (i == 0 || !windows.ContainsKey(0)) Native.SetForegroundWindow(found);
             Form cover = covers[i];
             var lift = new System.Windows.Forms.Timer { Interval = 2500 };   // give the page a moment to draw first
             lift.Tick += (o, e) => { lift.Stop(); if (!quitting) cover.Hide(); };
@@ -268,7 +347,7 @@ static class Saver
         Log("quit");
         // let the hook return first, then close
         var t = new System.Windows.Forms.Timer { Interval = 1 };
-        t.Tick += (o, e) => { t.Stop(); Log("exit thread"); Application.ExitThread(); };
+        t.Tick += (o, e) => { t.Stop(); Application.ExitThread(); };
         t.Start();
     }
 
@@ -276,9 +355,16 @@ static class Saver
     {
         if (kbHook != IntPtr.Zero) Native.UnhookWindowsHookEx(kbHook);
         if (mouseHook != IntPtr.Zero) Native.UnhookWindowsHookEx(mouseHook);
+        foreach (var f in covers) { try { f.Close(); } catch { } }
+        // Close Edge politely first, so it finishes writing its kept profile, then make sure everything has ended.
+        foreach (var h in windows.Values) { Native.ShowWindow(h, 0); Native.PostMessage(h, Native.WM_CLOSE, IntPtr.Zero, IntPtr.Zero); }
+        var until = DateTime.Now.AddSeconds(4);
+        foreach (var p in edges.Values)
+        {
+            try { int left = (int)(until - DateTime.Now).TotalMilliseconds; if (left > 0) p.WaitForExit(left); } catch { }
+        }
         if (job != IntPtr.Zero) Log("job ended: " + Native.TerminateJobObject(job, 0));
-        // and in case Edge left the job: end each Edge and everything it started
-        foreach (var p in edges)
+        foreach (var p in edges.Values)   // in case Edge left the job
         {
             try
             {
@@ -288,16 +374,9 @@ static class Saver
             }
             catch { }
         }
-        foreach (var p in edges) { try { p.WaitForExit(3000); } catch { } }
+        foreach (var p in edges.Values) { try { p.WaitForExit(3000); } catch { } }
         Log("edges closed");
-        foreach (var f in covers) { try { f.Close(); } catch { } }
-        foreach (var dir in profiles) DeleteDir(dir);
         if (job != IntPtr.Zero) Native.CloseHandle(job);
-    }
-
-    static void CleanOldProfiles(string root)
-    {
-        try { if (Directory.Exists(root)) foreach (var d in Directory.GetDirectories(root)) DeleteDir(d); } catch { }
     }
 
     static void DeleteDir(string dir)
@@ -324,28 +403,17 @@ static class Saver
         catch (Exception ex) { Log("screenshot failed: " + ex.Message); }
     }
 
-    static void ShowNote(string text)
+    static void ShowNote(int i, string text)
     {
-        if (covers.Count == 0) return;
-        var l = new Label { Text = text, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter,
-            ForeColor = Color.FromArgb(60, 107, 107), Font = new Font("Consolas", 12f) };
-        covers[0].Controls.Add(l);
+        if (i >= covers.Count) return;
+        var l = new Label { Text = text + "\n\nMove the mouse to close.", Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleCenter,
+            ForeColor = Color.FromArgb(90, 140, 140), Font = new Font("Consolas", 12f) };
+        covers[i].Controls.Clear();
+        covers[i].Controls.Add(l);
     }
 
     static string FindEdge()
     {
-        foreach (var hive in new[] { Registry.CurrentUser, Registry.LocalMachine })
-        {
-            try
-            {
-                using (var k = hive.OpenSubKey(@"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\msedge.exe"))
-                {
-                    var v = k == null ? null : k.GetValue("") as string;
-                    if (!string.IsNullOrEmpty(v) && File.Exists(v.Trim('"'))) return v.Trim('"');
-                }
-            }
-            catch { }
-        }
         foreach (var env in new[] { "ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA" })
         {
             string root = Environment.GetEnvironmentVariable(env);
@@ -432,8 +500,8 @@ class SettingsForm : Form
         var flow = new FlowLayoutPanel { FlowDirection = FlowDirection.TopDown, AutoSize = true, WrapContents = false, Padding = new Padding(16, 14, 16, 10) };
         flow.Controls.Add(new Label { AutoSize = true, MaximumSize = new Size(400, 0), Margin = new Padding(0, 0, 0, 12),
             Text = "A fresh tank in the close-up camera, drifting from fish to fish.\n\nIt loads the newest Glyph Tank from GitHub, or the copy installed with it when you're offline. Your own tank and saves are never touched.\n\nMove the mouse or press any key to close it." });
-        var names = new CheckBox { AutoSize = true, Text = "Show each fish's name when the camera moves to it", Checked = Program.Setting("Names") };
-        var night = new CheckBox { AutoSize = true, Text = "Follow the real clock (the tank goes dark at night)", Checked = Program.Setting("Night") };
+        var names = new CheckBox { AutoSize = true, Text = "Show each fish's name when the camera moves to it", Checked = Program.Setting("names") };
+        var night = new CheckBox { AutoSize = true, Text = "Follow the real clock (the tank goes dark at night)", Checked = Program.Setting("night") };
         flow.Controls.Add(names); flow.Controls.Add(night);
         var ok = new Button { Text = "OK", DialogResult = DialogResult.OK, Margin = new Padding(0, 14, 0, 0) };
         var cancel = new Button { Text = "Cancel", DialogResult = DialogResult.Cancel, Margin = new Padding(8, 14, 0, 0) };
@@ -442,13 +510,19 @@ class SettingsForm : Form
         flow.Controls.Add(buttons);
         Controls.Add(flow);
         AcceptButton = ok; CancelButton = cancel;
-        ok.Click += (o, e) => { Program.SetSetting("Names", names.Checked); Program.SetSetting("Night", night.Checked); Close(); };
+        ok.Click += (o, e) =>
+        {
+            try { Program.SaveSettings(names.Checked, night.Checked); }
+            catch (Exception ex) { MessageBox.Show("Couldn't save the settings: " + ex.Message, Text); }
+            Close();
+        };
     }
 }
 
 static class Native
 {
     public const int WH_KEYBOARD_LL = 13, WH_MOUSE_LL = 14, WM_MOUSEMOVE = 0x0200;
+    public const uint WM_CLOSE = 0x0010;
     public const uint WS_CHILD = 0x40000000, WS_VISIBLE = 0x10000000, SWP_SHOWWINDOW = 0x0040;
     public const uint JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x2000;
     public static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
@@ -490,6 +564,8 @@ static class Native
     [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr hWnd, out RECT r);
     [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr hWnd, IntPtr after, int x, int y, int cx, int cy, uint flags);
     [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
+    [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr hWnd, int cmd);
+    [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr hWnd, uint msg, IntPtr w, IntPtr l);
     [DllImport("user32.dll")] public static extern IntPtr SetParent(IntPtr child, IntPtr parent);
     [DllImport("user32.dll")] public static extern int SetWindowLong(IntPtr hWnd, int index, int value);
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern IntPtr CreateJobObject(IntPtr attrs, string name);
@@ -497,4 +573,7 @@ static class Native
     [DllImport("kernel32.dll")] public static extern bool AssignProcessToJobObject(IntPtr job, IntPtr process);
     [DllImport("kernel32.dll")] public static extern bool TerminateJobObject(IntPtr job, uint exitCode);
     [DllImport("kernel32.dll")] public static extern bool CloseHandle(IntPtr h);
+    // only reads how many seconds ago the Windows password last changed; never reads the password itself
+    [DllImport("netapi32.dll", CharSet = CharSet.Unicode)] public static extern int NetUserGetInfo(string server, string user, int level, out IntPtr buf);
+    [DllImport("netapi32.dll")] public static extern int NetApiBufferFree(IntPtr buf);
 }
