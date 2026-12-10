@@ -66,7 +66,6 @@ body.arranging.arrTools #toast{top:calc(env(safe-area-inset-top) + 206px)}
   #foodChips button{min-width:0;padding:7px 5px}
   #feedTog{margin:2px 0 0;padding:6px 3px!important;font-size:10px!important;border-left:0!important;border-top:1px solid rgba(126,232,250,.25)!important;border-radius:0 0 10px 10px!important}
 }
-#fcv{touch-action:none}
 #follow.lurepick #fcv{cursor:crosshair}
 #follow.luremode #fcv{cursor:grab}
 #money{font:700 17px ui-monospace,Menlo,monospace;letter-spacing:.3px}
@@ -79,16 +78,6 @@ body.arranging.arrTools #toast{top:calc(env(safe-area-inset-top) + 206px)}
 #bar button small{font-size:10px;opacity:.82;font-weight:600;letter-spacing:.2px}
 #bar button.on{background:rgba(126,232,250,.17)}
 #bar button:active{transform:scale(.94)}
-@media (orientation: landscape) and (max-height: 520px) {
-  /* v20: a slim pill centered at the bottom, tucked down toward the home bar, so the tank gets the room */
-  #bar{left:50%;right:auto;width:min(380px,62vw);transform:translateX(-50%);bottom:calc(max(env(safe-area-inset-bottom) - 14px, 0px) + 3px);padding:0 4px;border-radius:15px}
-  #bar button{padding:3px 0 2px;font-size:16px;border-radius:12px} #bar button small{display:none}
-  /* v23.2: the food chips sit beside the shells, not under them, so the water can start higher */
-  .hudL{flex-direction:row;align-items:center;gap:6px} #foodChips{padding:2px;border-radius:11px} #foodChips button{padding:3px 6px;font-size:11.5px;min-width:30px}
-  .hudR{flex-direction:row-reverse;align-items:center} #lightChip{padding:2px;border-radius:11px} #lightChip button{padding:1px 6px;font-size:12px;min-width:30px}
-  #hud{padding-top:calc(env(safe-area-inset-top) + 4px)} #hud .chip{padding:3px 9px;border-radius:11px} #money{font-size:14px} #rate{font-size:9.5px;margin-top:0} #clock{font-size:12px}
-  #feedPop,#banner{bottom:calc(max(env(safe-area-inset-bottom) - 14px, 0px) + 40px)} #fishCard{bottom:calc(max(env(safe-area-inset-bottom) - 14px, 0px) + 40px)}
-}
 #feedPop{position:fixed;left:max(10px, env(safe-area-inset-left));right:max(10px, env(safe-area-inset-right));bottom:calc(env(safe-area-inset-bottom) + 84px);border-radius:20px;
   padding:10px;display:flex;gap:8px;z-index:7;transition:opacity .18s,transform .18s}
 #feedPop.hidden{opacity:0;transform:translateY(12px);pointer-events:none}
@@ -214,14 +203,6 @@ body.arranging.arrTools #toast{top:calc(env(safe-area-inset-top) + 206px)}
 .itabs{position:sticky;top:-4px;z-index:3;margin:14px -14px 8px;padding:6px 14px 8px;background:rgba(7,26,39,.97);box-shadow:0 6px 12px -8px rgba(0,0,0,.6)}
 .insp .fcWish{margin:0 2px 6px;font-size:13px}
 .ipane{min-height:120px}
-@media (orientation: landscape) and (max-height: 520px) {   /* sideways: essentials on the left, the tabs on the right */
-  .sheet.inspect{max-height:90%}
-  .insp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
-  .insp pre{margin:2px 0 8px;font-size:18px}
-  .itop{position:sticky;top:0}
-  .insp .btns{margin-top:8px}.insp .btns button{padding:9px 6px}
-  .itabs{margin:0 -14px 8px 0;padding:2px 14px 8px 0}
-}
 /* v25.2: settings and other folding groups inside a panel */
 .hsec .hbody{padding:2px 10px 8px}
 .hsec .hbody .toggle:last-child{border-bottom:0}
@@ -231,9 +212,8 @@ body.arranging.arrTools #toast{top:calc(env(safe-area-inset-top) + 206px)}
 .hsec summary small{font-weight:500;opacity:.55;font-size:12px;margin-left:6px}
 .toggle>span small{display:block;font-size:11.5px;opacity:.55;margin-top:2px;font-weight:400}
 .toggle>span{min-width:0;padding-right:10px}
-.dyetop{position:sticky;top:-4px;z-index:3;margin:-4px -14px 8px;padding:6px 14px 8px;background:#0b1f2d;isolation:isolate;border-bottom:1px solid rgba(140,220,255,.12)}
 .dyetop .sub{margin:-2px 2px 8px}.dyetop .dyestr{margin-bottom:8px}
-.dyetop{margin-top:10px}
+.dyetop{position:sticky;top:-4px;z-index:3;margin:-4px -14px 8px;padding:6px 14px 8px;background:#0b1f2d;isolation:isolate;border-bottom:1px solid rgba(140,220,255,.12);margin-top:10px}
 .dyegrp{margin-top:8px}.dyegrp .dyegrid{padding:8px 0 4px}
 .dyedot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-left:3px;vertical-align:middle}
 .dyecur{background:rgba(126,232,250,.08);border:1px solid rgba(126,232,250,.22);border-radius:14px;padding:9px 10px 2px;margin:2px 0 6px}
@@ -276,10 +256,10 @@ body.arranging.arrTools #toast{top:calc(env(safe-area-inset-top) + 206px)}
 #fishCard.top{bottom:auto;top:calc(env(safe-area-inset-top) + 50px)}
 #fishCard.hidden{opacity:0;transform:translateY(10px);pointer-events:none}
 #fishCard.top.hidden{transform:translateY(-10px)}
-.fcHead{display:flex;align-items:center;gap:8px}.fcHead b{font-size:16px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fcHead{display:flex;align-items:center;gap:8px}
 .fcHead .x{width:26px;height:26px;font-size:12px;flex:none}
 .fcHead .fcNav{width:34px;height:28px;font:700 17px -apple-system,system-ui,sans-serif;line-height:1}
-.fcHead b{text-align:center}
+.fcHead b{font-size:16px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}
 .fcSub{font-size:12px;opacity:.72;margin:1px 0 6px}
 .fcGrid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
 .fcGrid div{background:rgba(255,255,255,.06);border-radius:10px;padding:5px 2px;text-align:center}
@@ -352,18 +332,32 @@ body.photo #hud,body.photo #bar,body.photo #feedPop,body.photo #banner,body.phot
 .cpBtns{display:flex;gap:8px}
 .cpBtns button{flex:1;border:0;border-radius:14px;padding:11px 8px;font-weight:700;font-size:14px;font-family:inherit;color:inherit;background:rgba(255,255,255,.08)}
 .cpBtns button.pri{background:rgba(126,232,250,.85);color:#032029}
-@media (orientation: landscape) and (max-height: 520px) {   /* sideways: the picture on the left, the buttons in a column beside it */
+@media (orientation: landscape) and (max-height: 520px) {
+  /* v20: a slim pill centered at the bottom, tucked down toward the home bar, so the tank gets the room */
+  #bar{left:50%;right:auto;width:min(380px,62vw);transform:translateX(-50%);bottom:calc(max(env(safe-area-inset-bottom) - 14px, 0px) + 3px);padding:0 4px;border-radius:15px}
+  #bar button{padding:3px 0 2px;font-size:16px;border-radius:12px} #bar button small{display:none}
+  /* v23.2: the food chips sit beside the shells, not under them, so the water can start higher */
+  .hudL{flex-direction:row;align-items:center;gap:6px} #foodChips{padding:2px;border-radius:11px} #foodChips button{padding:3px 6px;font-size:11.5px;min-width:30px}
+  .hudR{flex-direction:row-reverse;align-items:center} #lightChip{padding:2px;border-radius:11px} #lightChip button{padding:1px 6px;font-size:12px;min-width:30px}
+  #hud{padding-top:calc(env(safe-area-inset-top) + 4px)} #hud .chip{padding:3px 9px;border-radius:11px} #money{font-size:14px} #rate{font-size:9.5px;margin-top:0} #clock{font-size:12px}
+  /* (was written separately) */   /* sideways: essentials on the left, the tabs on the right */
+  .sheet.inspect{max-height:90%}
+  .insp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+  .insp pre{margin:2px 0 8px;font-size:18px}
+  .itop{position:sticky;top:0}
+  .insp .btns{margin-top:8px}.insp .btns button{padding:9px 6px}
+  .itabs{margin:0 -14px 8px 0;padding:2px 14px 8px 0}
+  /* (was written separately) */   /* sideways: the picture on the left, the buttons in a column beside it */
   .cpBox{width:min(680px,100%);display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto 1fr auto auto;column-gap:14px;row-gap:8px}
   .cpImgW{grid-row:1/5;grid-column:1} #cpImg{max-height:calc(100vh - 48px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
-  .cpHead{grid-column:2;grid-row:1} #cpStyles{grid-column:2;grid-row:3;flex-direction:column} .cpBtns{grid-column:2;grid-row:4} }
+  .cpHead{grid-column:2;grid-row:1} #cpStyles{grid-column:2;grid-row:3;flex-direction:column} .cpBtns{grid-column:2;grid-row:4}
+}
 body.following #toast,body.capprev #toast{z-index:60}
 #follow.hidden{display:none}
-#fcv{position:absolute;inset:0;width:100%;height:100%;display:block}
 #fwTop,#fwBar,.fwNav{position:absolute;opacity:0;pointer-events:none;transition:opacity .3s,transform .3s}
 #follow.ui #fwTop,#follow.ui #fwBar,#follow.ui .fwNav{opacity:1;pointer-events:auto}
-#fwTop{left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translateX(-50%);padding:6px 14px;border-radius:14px;text-align:center;max-width:calc(100% - 24px)}
 #fwTop b{display:block;font:700 14px -apple-system,system-ui,sans-serif}
-#fwTop{cursor:pointer}
+#fwTop{left:50%;top:calc(env(safe-area-inset-top) + 8px);transform:translateX(-50%);padding:6px 14px;border-radius:14px;text-align:center;max-width:calc(100% - 24px);cursor:pointer}
 #follow.amb .fwDet{display:none}
 #fwTop .fwDet{font:600 11px -apple-system,system-ui,sans-serif;opacity:.75;margin-left:6px;padding:1px 7px;border-radius:999px;background:rgba(140,220,255,.16);vertical-align:1px}
 #fwTop small{display:block;opacity:.8;font:500 12px -apple-system,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -374,7 +368,7 @@ body.following #toast,body.capprev #toast{z-index:60}
 .fwNav{top:50%;transform:translateY(-50%);width:40px;height:56px;border:0;border-radius:14px;color:inherit;font:600 26px -apple-system,system-ui,sans-serif}
 #fwPrev{left:8px}#fwNext{right:8px}
 /* v22.1: follow-cam ambient: nothing on screen but the art; a tap shows just the way out */
-#fcv{transition:opacity .9s}
+#fcv{touch-action:none;position:absolute;inset:0;width:100%;height:100%;display:block;transition:opacity .9s}
 #follow.fade #fcv{opacity:0}
 #follow.amb #fwBar,#follow.amb .fwNav{opacity:0!important;pointer-events:none!important}
 #follow.amb #fwTop{opacity:0;pointer-events:none;transition:opacity 1.6s}
@@ -388,7 +382,6 @@ body.following #toast,body.capprev #toast{z-index:60}
 #follow.amb.ui #fwStayBtn{opacity:1;pointer-events:auto;transform:translateX(-50%)}
 #fwDimV{position:absolute;inset:0;background:#000308;opacity:0;pointer-events:none;transition:opacity 1.2s}
 /* v22.7: 📷 offers a plain photo or a portrait card */
-#fwShot{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 66px);transform:translateX(-50%) translateY(8px);display:flex;gap:6px;padding:6px;border-radius:16px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
 #fwShot button{border:0;border-radius:999px;padding:9px 14px;background:rgba(255,255,255,.12);color:inherit;font:600 13.5px -apple-system,system-ui,sans-serif;white-space:nowrap}
 #follow.ui.shot:not(.amb) #fwShot{opacity:1;pointer-events:auto;transform:translateX(-50%)}
 /* v24.3: 🐠 picks who to follow: fish, companions, hitchhikers and visitors in the tank right now */
@@ -405,7 +398,7 @@ body.following #toast,body.capprev #toast{z-index:60}
 #fwLure #fwLPlace{background:#ffd166;color:#1d1a10}
 .fwLHint{font:500 12px -apple-system,system-ui,sans-serif;opacity:.75;text-align:center;padding:0 6px}
 #follow.luremode #fwBar,#follow.luremode .fwNav,#follow.luremode #fwShot,#follow.luremode #fwList{opacity:0!important;pointer-events:none!important}
-#fwShot{flex-wrap:wrap;justify-content:center;max-width:calc(100% - 16px)}   /* v26.4: the Background dim slider sits on its own row */
+#fwShot{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 66px);transform:translateX(-50%) translateY(8px);display:flex;gap:6px;padding:6px;border-radius:16px;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;flex-wrap:wrap;justify-content:center;max-width:calc(100% - 16px)}   /* v26.4: the Background dim slider sits on its own row */
 .fwDimRow{flex-basis:100%;display:flex;align-items:center;gap:10px;padding:4px 8px 2px;font:600 13px -apple-system,system-ui,sans-serif;white-space:nowrap}
 .fwDimRow input{flex:1;min-width:120px}
 #follow.ui.pick .fwNav,#follow.ui.shot .fwNav{opacity:0;pointer-events:none}
@@ -685,8 +678,7 @@ const SPECIES = {
     frames: [['  ,--.  ', '{(:.:.°)', "  `--'  "], ['  ,--.  ', '}(:.:.°)', "  `--'  "]],
     mask: ['  ssss  ', 'fsysysws', '  yyyy  '], pal: { s: '#857565', y: '#efe7d4', f: '#f0cf4f', w: '#ffffff' }, desc: 'Round, spiky, adorable. Puffs up when startled.',
     puff: [['   \\ | /   ', " \\.-'-'-./ ", '{(:.:.:.°)-', " /`-.-.-'\\ ", '   / | \\   ']], puffMask: ['   y y y   ', ' ysssssssy ', 'fsysysyswsy', ' yyyyyyyyy ', '   y y y   '] },
-  // v25.1: rests on the sand and walks on its fins (the two pectoral fins below swap as it moves)
-  // v27: longer and slimmer, banded to the tail tip, both dorsal fins far back
+  // rests on the sand and walks on its fins (the two pectoral fins below swap as it moves); long and slim, banded to the tail tip, both dorsal fins far back
   shark: { name: 'Bamboo Shark', price: 600, rate: 3.4, speed: 0.6, fs: 15, cm: 100, bottom: true,
     frames: [['    |\\    _|\\       ', '~~-=##==##==##==##°)', '           \\    /   '], ['    |\\    _|\\       ', '-~~=##==##==##==##°)', '           /    \\   ']],
     mask: ['    dl    ddl       ', 'ddllddllddllddllddwl', '           d    d   '], pal: { l: '#d9b382', d: '#7a5233', w: '#ffffff' }, desc: 'A small banded shark. Rests on the sand a lot and now and then walks along on its fins.' },
@@ -698,13 +690,11 @@ const SPECIES = {
     frames: [['~-================°)', ' ~-~~-~~-~~-~~-~    '], ['-~================°)', ' -~~-~~-~~-~~-~~    ']],
     rowY: [0, 0.5],   // v28: the fin row sits tucked up under the body (a full line down read as a separate stripe)
     mask: ['ddddddddddddddddddwo', ' fffffffffffffff    '], pal: { d: '#8b7a6e', f: '#b5a597', o: '#e39a58', w: '#ffffff' }, desc: 'Long and slow, it glides along the bottom on one long rippling fin. Sparks now and then, and glows faintly at night.' },
-  // v27: tall banded spines and big striped fans
+  // a fan of spines up, the face, fins down, all in red and white stripes
   lionfish: { name: 'Lionfish', price: 800, rate: 4.2, speed: 0.5, fs: 17, cm: 35,
-    // v28: back to the v26.7 shape (a fan of spines up, the face, fins down), with v27's red and white stripes
     frames: [['  \\\\|///   ', '>=|)|)|( °>', '   //|\\\\   '], ['  \\\\|///   ', '}=|)|)|( °>', '   //|\\\\   ']],
     mask: ['  rwrwrw   ', 'rrwrwrwr Er', '   rwrwr   '], pal: { r: '#d2452f', w: '#f6efe6', E: '#ffffff' }, desc: 'Dramatic spines. Likes to stalk the little fish (harmlessly).' },
-  // v25.1: huge, round and flat, with its tall fins above and below and a stubby frilled tail
-  // v27: taller fins swept back, and a frilly clavus where a tail would be
+  // huge, round and flat, with tall fins swept back above and below, and a frilly clavus where a tail would be
   mola: { name: 'Ocean Sunfish', price: 1200, rate: 6.2, speed: 0.38, fs: 20, cm: 180,
     frames: [[' \\\\       ', '  \\\\      ', "(,-''''-. ", '{(:.::.:°)', "(`-....-' ", '  //      ', ' //       '],
       ['  ||      ', '  \\\\      ', "(,-''''-. ", '}(:.::.:°)', "(`-....-' ", '  //      ', '  ||      ']],
@@ -1414,12 +1404,10 @@ const CHEST_HP = a => { a.rect(1.2, 1.2, 16.8, 2.9, 'w'); a.rect(3.5, 1.2, 4.7, 
 const CHEST_OP = a => { a.rect(1.6, 0.4, 16.4, 1.9, 'i'); a.rect(3.5, 0.4, 4.7, 1.9, 'b'); a.rect(13.3, 0.4, 14.5, 1.9, 'b'); a.rect(1.2, 1.9, 2.4, 4.4, 'i'); a.rect(15.6, 1.9, 16.8, 4.4, 'i'); a.rect(2.4, 3.1, 15.6, 4.4, 'c'); a.ell(9, 3.3, 6 * CH_AR, 1.3, 'c'); chestBody(a); }, CHEST_O = blockArt(18, 9, CHEST_OP, DPAL, { seed: 7, glow: 'bgc' });   // lid tipped back on its hinges
 // air stone: a small porous blue-grey stone
 const BUBBLER_P = a => { a.ell(4, 1.15, 3.6 * CH_AR, 0.95, 'a'); a.rect(2.2, 0.9, 2.7, 1.3, 'd'); a.rect(4.6, 1, 5.1, 1.4, 'd'); }, BUBBLER = blockArt(8, 2, BUBBLER_P, DPAL, { seed: 3, rough: 0.3 });
-// spawning cave: warm sandstone dome, dark entrance framed by a glowing pink rim (the heart is drawn live)
-// v20: a small sandstone nest with a dark hollow (was a big cave with a pink rim); the heart floats above it
+// spawning cave: a small sandstone nest with a dark hollow; the heart floats above it (drawn live)
 const CAVE_P = a => {
   a.ell(7, 5, 6.6 * CH_AR, 4.6, 't', true); a.ell(7, 5, 3.2 * CH_AR, 2.2, 'e', true);
 }, CAVE = blockArt(14, 5, CAVE_P, DPAL, { seed: 9, rough: 0.2 });
-// auto-feeder: sits on the rim above the water, with a window of food and a nozzle into the tank
 // hollow log: a rounded bark body with a cut end and a dark opening. Two copies, so the opening can
 // always face the middle of the tank (a log on the right half is drawn mirrored).
 const paintLog = m => a => {
@@ -1869,13 +1857,13 @@ function migrate(s) {
      bottle notes you'd already read (bottleSeen) start your notes collection. */
   /* v7 -> v8 (v17): companions, hitchhikers, their Fishdex entries and decoration ids are new. Nothing is
      renamed; sanitize() gives older saves no companions and gives every decoration an id. */
-  /* v11 -> v12 (v21): a sand type (sand, sandOwned, and per scene set), and a 4th layer, the front row on
-     the sand (z = 3). Nothing is renamed. */
-  /* v10 -> v11 (v20): plants get a size (s) and a locked height (lock, in segments). Nothing is renamed. */
-  /* v9 -> v10 (v19): extra tanks (tanks, disp, backName), scene sets (sets, setIdx) and a size on each
-     decoration (s). Older saves get one Main Tank on display and one scene set holding the current tank. */
   /* v8 -> v9 (v18): Storage can hold hitchhikers ({ kind: 'hiker', key }). Hitchhikers in Storage no longer
      count toward the tank's limit. Nothing is renamed. */
+  /* v9 -> v10 (v19): extra tanks (tanks, disp, backName), scene sets (sets, setIdx) and a size on each
+     decoration (s). Older saves get one Main Tank on display and one scene set holding the current tank. */
+  /* v10 -> v11 (v20): plants get a size (s) and a locked height (lock, in segments). Nothing is renamed. */
+  /* v11 -> v12 (v21): a sand type (sand, sandOwned, and per scene set), and a 4th layer, the front row on
+     the sand (z = 3). Nothing is renamed. */
   /* v12 -> v13 (v28): genes, a generation and a family tree on each fish (and egg), breeding treats (treats),
      Pedigree species (pedigree), and four settings. Older fish get random genes, mostly 2-4 pips. Nothing is renamed. */
   /* v13 -> v14 (v29): the Reef Fund (reef: shells given, milestones given out, reef growth and when each piece grew).
@@ -11320,7 +11308,7 @@ function fwPlaceProject(places) {
   P.o.t = T; P.backdrop = true;                                     // set back a step, like the scenery it is
   places.push(P);
 }
-// the auto-feeder on the rim, as its model
+// the auto-feeder: sits on the rim above the water, with a window of food and a nozzle into the tank (drawn as a model)
 let pfFeederM = null;
 function fwPlaceFeeder(places, inView) {
   if (!state.up.feeder) return;

@@ -43,6 +43,7 @@ The Reef Fund, corals for your tank, new animals and fish titles: somewhere to p
 - **Smoother on phones** (from the same review): the follow cam reuses its working lists and colors from frame to frame instead of making new ones (fewer little stutters), and the Mimic Octopus remembers its fish's color instead of working it out several times a frame. Some unused code is gone. Nothing looks different.
 - **Tidier code** (from the same review): selling a fish, "tap again to confirm", the floating hearts and closing pop-ups are each written once. The Reef Fund amounts in hints and help, the merchant's dye prices and the income sheet's bonuses now come from the same numbers the game uses. Every screen uses the same hunger words, so the back tank list can now say Starving.
 - **A proper rename box**: renaming a fish, companion, tank or scene set opens the game's own little box (name ready to edit, Cancel and Save) instead of the browser's pop-up.
+- **Tidier styles and notes**: style rules that were written two or three times are now written once, the sideways-phone styles are in one place, and out-of-date notes in the code are fixed. Nothing looks different.
 
 ## v28.3 (2026-12-09)
 A first balance pass: shells were piling up with too little to spend them on.
