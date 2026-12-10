@@ -1773,7 +1773,7 @@ const DEX_TOTAL = Object.keys(SPECIES).length * (VAR_KEYS.length + 1);
 function checkTrophy(live) {
   if (state.trophy || dexCount() < DEX_TOTAL) return;
   state.trophy = Date.now(); bonusDirty = true;
-  if (decorOwned('trophy') < 1) { if (state.decor.length < 40) addDecor('trophy'); else state.stored.push({ kind: 'decor', type: 'trophy', z: 0, uid: newUid(), hikers: [] }); }
+  if (decorOwned('trophy') < 1) { if (state.decor.length < DECOR_MAX) addDecor('trophy'); else state.stored.push({ kind: 'decor', type: 'trophy', z: 0, uid: newUid(), hikers: [] }); }
   if (live) setTimeout(() => { showModal(`<pre style="color:#ffd166">\\(★)/</pre><h2>Fishdex complete!</h2><p>You found all ${DEX_TOTAL} colors. That's every color of every fish.</p><p>A <b>Collector's Trophy</b> is now in your tank, and the Fishdex bonus is at its full +${Math.round(DEX_CAP * 100)}%.</p><button class="wide pri" data-ok>Wonderful</button>`); Snd.buy(); buzz(); }, 3000);
   save();
 }
@@ -1816,6 +1816,7 @@ function serialize() {
     algae: state.algae.map(a => ({ x: Math.round(a.x * 1000) / 1000, y: Math.round(a.y * 1000) / 1000, s: Math.round(a.s * 1000) / 1000, seed: a.seed })),
   });
 }
+const DECOR_MAX = 40;   // v29: the most decorations in the tank (the rest wait in Storage)
 let saveWarned = false;
 function save() {
   try { localStorage.setItem(KEY, JSON.stringify(serialize())); saveWarned = false; }
@@ -2280,7 +2281,7 @@ function checkPedigree(f, live) {
   if (!isPedigree(f) || state.pedigree[f.sp]) return;
   const first = !Object.keys(state.pedigree).length;
   state.pedigree[f.sp] = Date.now();
-  if (first && decorOwned('rosette') < 1) { if (state.decor.length < 40) addDecor('rosette'); else state.stored.push({ kind: 'decor', type: 'rosette', z: 0, uid: newUid(), hikers: [] }); }
+  if (first && decorOwned('rosette') < 1) { if (state.decor.length < DECOR_MAX) addDecor('rosette'); else state.stored.push({ kind: 'decor', type: 'rosette', z: 0, uid: newUid(), hikers: [] }); }
   if (live) setTimeout(() => {
     showModal(`<pre style="color:#ffd166">★ ${esc(f.name)} ★</pre><h2>Pedigree ${esc(SPECIES[f.sp].name)}!</h2><p>${esc(f.name)} was born with every gene bred true: all four better-is-more genes at 5 or more, and Size and Fin speed at one end.</p>` +
       (first ? `<p>Your first Pedigree fish. A <b>Pedigree Rosette</b> is now in your tank.</p>` : `<p>Your first Pedigree ${esc(SPECIES[f.sp].name)}. It's marked with 🏅 in the Fishdex.</p>`) + `<button class="wide pri" data-ok>Wonderful</button>`);
@@ -5483,7 +5484,7 @@ function giveAward(k) {                // an award decoration goes in the tank, 
   if (decorOwned(k) >= 1) return;
   const st = isCoral(k) && standHere();   // v29: a new coral goes straight onto the stand while it's in the tank
   if (st && standPut(st, k)) return;
-  if (state.decor.length < 40) addDecor(k); else state.stored.push({ kind: 'decor', type: k, z: 0, uid: newUid(), hikers: [] });
+  if (state.decor.length < DECOR_MAX) addDecor(k); else state.stored.push({ kind: 'decor', type: k, z: 0, uid: newUid(), hikers: [] });
 }
 function reefReward(i) {                // the visitors, both fish, the titles and the spawning nights need nothing given out: they check what's been given
   const k = REEF_STEPS[i].k;
@@ -5528,7 +5529,7 @@ function standGather(st) {              // corals on the sand and in Storage hop
 function standDrop(st) {                // the stand is being put away: its corals go down onto the sand (Storage if the tank is full)
   const ks = standHeld(st).filter(Boolean); st.held = null;
   ks.forEach((k, j) => {
-    if (state.decor.length < 40) { const d = addDecor(k, clamp(st.x + (j - (ks.length - 1) / 2) * 0.07, 0.05, 0.95)); d.z = st.z; }
+    if (state.decor.length < DECOR_MAX) { const d = addDecor(k, clamp(st.x + (j - (ks.length - 1) / 2) * 0.07, 0.05, 0.95)); d.z = st.z; }
     else state.stored.push({ kind: 'decor', type: k, z: zOf(st.z), uid: newUid(), hikers: [] });
   });
   return ks.length;
@@ -5555,7 +5556,7 @@ function openStandSheet(st) {           // move corals between pedestals, or tak
   });
   const dn = card.querySelector('[data-down]');
   if (dn) dn.onclick = () => {
-    if (state.decor.length >= 40) { toast('The tank is full. Put something away first.'); return; }
+    if (state.decor.length >= DECOR_MAX) { toast('The tank is full. Put something away first.'); return; }
     const k = h[standSel]; h[standSel] = null; standSel = null;
     addDecor(k, clamp(st.x + 0.09, 0.05, 0.95)).z = st.z; bonusDirty = true; save();
     buzz(); toast(`${DECOR[k].name} is on the sand`, 1800); openStandSheet(st);
@@ -6521,9 +6522,10 @@ function compStep(c, f, dt, k) {
 // v21.3: the mimic octopus takes its fish's main color (dye included)
 function fishMainCol(f) {
   const a = artFor(SPECIES[f.sp], f.var, 'frames', 2, dyeOf(f)).R[0], n = {};
+  if (f._mcA === a) return f._mc;   // v29: remembered (Neji)
   for (const [, , t, col] of a.runs) if (col.toLowerCase() !== '#ffffff') n[col] = (n[col] || 0) + t.length;
   let best = null; for (const k in n) if (!best || n[k] > n[best]) best = k;
-  return best || '#c9a0ff';
+  f._mcA = a; return (f._mc = best || '#c9a0ff');
 }
 function mimicArt(c) {
   const C = COMPANIONS[c.key], f = c.on != null ? anyFish(c.on) : null, col = f ? fishMainCol(f) : C.col;
@@ -7528,7 +7530,6 @@ function drawStandCorals(d, g) {        // v29: each coral on the stand, back ro
 // v21.3: with a project behind them, decor and plants get a soft dark outline so they don't melt into it.
 // v29 (Crim: all the glyphs alike): they always have it now, like the fish
 const DECOR_EDGE = 'rgba(3,14,22,0.6)';
-const decoEdge = () => DECOR_EDGE;
 // the cave's heart glows on top of the lamp shade and the night, so the cave always stands out
 const caveHeart = () => { const c = state.decor.find(d => d.type === 'cave'); if (!c) return null; const g = decorGeom(c); return [g.x, g.cy - g.art.h * lhAt(g.fs) / 2 - 9 + Math.sin(T * 1.6) * 1.5]; };
 function drawCaveHeart() {
@@ -8459,20 +8460,20 @@ function drawPlantRaw(p) {
   const x = p.x * W, base = duneY(x) + 2 + frontDrop(p, x), g = plantGrowth(p);
   if (p.type === 'coral') {
     if (!p.art) { const cols = ['#ff8fab', '#ffb4a2', '#f4a261', '#c77dff', '#ff6b6b']; p.art = compileMap(CORALS[p.seed % 2], {}, cols[p.seed % cols.length]); }
-    const fs = Math.round(12 + 3 * g); drawArt(p.art, x, base - p.art.h * lhAt(fs) / 2 + 4, fs, 1, null, 0, decoEdge()); return;
+    const fs = Math.round(12 + 3 * g); drawArt(p.art, x, base - p.art.h * lhAt(fs) / 2 + 4, fs, 1, null, 0, DECOR_EDGE); return;
   }
-  if (p.type === 'moss') { drawArt(MOSS, x, base - 10 + Math.sin(T + p.seed) * 0.8, 14, 1, null, 0, decoEdge()); return; }
-  const edge = decoEdge(); if (edge) { ctx.strokeStyle = edge; ctx.lineJoin = 'round'; }
+  if (p.type === 'moss') { drawArt(MOSS, x, base - 10 + Math.sin(T + p.seed) * 0.8, 14, 1, null, 0, DECOR_EDGE); return; }
+  ctx.strokeStyle = DECOR_EDGE; ctx.lineJoin = 'round';
   const key = Math.round(g * 2000) + '|' + p.h + '|' + dimsGen + '|' + (GROW_TALL.includes(p.type) ? plantSegs(p) : '');
   if (p._ik !== key) { p._ik = key; p._it = plantItems(p, g); }
   const [gx] = gradAt(x, base - 60), rs = gx * 1.2 + (p.bump || 0), its = p._it;   // v28: plus its bump
   let fs = 0, col = '';
   for (let k = 0; k < its.length; k++) {
     const it = its[k], ang = T * it.w + it.ph, st = Math.cos(ang) > 0 ? it.s0 : it.s1;
-    if (st.fs !== fs) { fs = st.fs; ctx.font = font(fs); if (edge) ctx.lineWidth = Math.max(1.6, fs / 9); }
+    if (st.fs !== fs) { fs = st.fs; ctx.font = font(fs); ctx.lineWidth = Math.max(1.6, fs / 9); }
     if (st.color !== col) { col = st.color; ctx.fillStyle = col; }
     const tx = x + it.px + Math.sin(ang) * it.A + rs * it.R, ty = base + it.py;
-    if (edge) ctx.strokeText(st.txt, tx, ty);
+    ctx.strokeText(st.txt, tx, ty);
     ctx.fillText(st.txt, tx, ty);
   }
 }
@@ -9697,65 +9698,6 @@ function pfSquid() {                    // firefly squid: blue lights along its 
     if (pfPoly([[.6, 0], [1.0, -.25], [1.0, .25]], x, y)) return { k: ['c', .3, '#ffffff'], L: .6, ch: pfStroke(1, (y > 0 ? 1 : -1) * .6), fin: true };   // fins at the tip
     const T = pfTube([[-.1, 0, .18], [.4, 0, .2], [.85, 0, .1], [1.0, 0, .03]], x, y);
     if (T) { const nz = Math.sqrt(1 - T.n * T.n); return { k: 'c', L: pfLit(T.nx, T.ny, nz), em: lit ? .3 : 0 }; }
-    return null;
-  };
-  return M;
-}
-/* v29: from Crim's photo, seen from the side: a soft round mantle tipped up and back behind the head, a raised eye on
-   top, and eight long tapering arms fanning down and out from under the head, a pale row of suckers along each one's
-   underside and the tips curling up. A slow wave runs out along the arms. striped: the Mimic Octopus's pale bands
-   (over whatever color it has taken from its fish); otherwise dark mottling. */
-function pfOcto(striped) {
-  const M = { x0: -1.1, x1: 1.15, y0: -.8, y1: .85, ax: 0, ay: 0, noFlip: false };
-  let arms = null, at = null;
-  const build = t => {
-    arms = [];
-    for (let i = 0; i < 8; i++) {
-      const f = (i - 3.5) / 3.5, side = f < 0 ? -1 : 1, n = 18, Ln = .95 + .2 * pfHash(i, 3), ds = Ln / n;
-      let x = .1 + f * .1, y = .14, ang = Math.PI / 2 - f * 1.35;
-      const P = [[x, y, .08]];
-      for (let s = 1; s <= n; s++) {
-        const u = s / n;
-        ang += .32 * Math.cos(t * 1.5 + i * 1.9 - u * 4) * ds;
-        if (y > .62) ang += ((side < 0 ? Math.PI - .1 : .1) - ang) * .35;   // they reach the sand and run out along it
-        if (u > .7) ang -= side * (u - .7) * 3.2;                     // the tips curl up and in
-        x += Math.cos(ang) * ds; y = Math.min(.82, y + Math.sin(ang) * ds);
-        P.push([x, y, .08 * Math.pow(1 - u, .8) + .012]);
-      }
-      arms.push(P);
-    }
-  };
-  const skin = (x, y, lit, band) => {
-    if (striped) return band ? { k: ['c', .72, '#fff6ea'], L: Math.max(.7, lit) } : { k: ['c', .35, '#2a1a12'], L: lit };
-    const sp = Math.sin(x * 21 + Math.sin(y * 13) * 2) * Math.sin(y * 19 + Math.cos(x * 11) * 2);
-    return sp > .82 ? { k: ['c', .4, '#5a1810'], L: lit } : { k: 'c', L: lit };
-  };
-  M.sample = (x, y, o) => {
-    if (at !== o.t) { build(o.t); at = o.t; }
-    const rm = o.px * .5, br = 1 + .04 * Math.sin(o.t * 1.3);
-    const eh = pfEye(x, y, .22, -.2, .06, o, '#e8d07a'); if (eh) return eh;
-    if (pfEl(x, y, .21, -.19, .11, .1) < 1) { const nx = (x - .21) / .11, ny = (y + .19) / .1; return { k: ['c', .45, '#fff0e0'], L: pfLit(nx, ny, Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny))) }; }   // the raised eye socket
-    if (pfEl(x, y, .1, -.01, .27, .2) < 1) {                         // the head
-      const nx = (x - .1) / .27, ny = (y + .01) / .2;
-      return skin(x, y, pfLit(nx, ny, Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny))), Math.sin(x * 16) > .45);
-    }
-    { const cx = -.32, cy = -.32, rot = -.5, dx = x - cx, dy = y - cy, u = dx * Math.cos(rot) + dy * Math.sin(rot), v = -dx * Math.sin(rot) + dy * Math.cos(rot);
-      const nx = u / (.48 * br), ny = v / (.34 * br);
-      if (nx * nx + ny * ny < 1) {                                     // the mantle, tipped up and back, breathing
-        const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
-        return Object.assign(skin(x, y, pfLit(nx, ny, nz), Math.sin(u * 15) > .4), { sp: .22 * Math.exp(-(((nx + .2) ** 2 + (ny + .6) ** 2) / .06)) });
-      } }
-    for (let i = 0; i < 8; i++) {
-      const T = pfTube(arms[i], x, y, rm); if (!T) continue;
-      if (T.ny > .35 && T.u > .08) return ((T.u * 26) % 1) < .55 ? { k: ['c', .75, '#fff4ec'], L: 1, ch: 'o' } : { k: ['c', .4, '#3a1410'], L: .7 };   // the sucker row underneath
-      const nz = Math.sqrt(Math.max(0, 1 - T.n * T.n)), lit = pfLit(T.nx, T.ny, nz);
-      return skin(x, y, lit, ((T.u * 7) % 1) < .45);
-    }
-    { const dx = x - .1, dy = y - .1, rr = Math.hypot(dx, dy * 1.15), off = Math.abs(Math.atan2(dx, dy));   // the web: a scalloped skin
-      if (y > .04 && off < 1.5 && rr < .4 - .12 * Math.abs(Math.sin(off * 4.6))) {                        // between the arm roots, a dip between each pair
-        const edge = rr > .34 - .12 * Math.abs(Math.sin(off * 4.6));
-        return { k: edge ? ['c', .2, '#ffffff'] : ['c', .22, '#2a0e0a'], L: edge ? .95 : .62 + .25 * (1 - rr / .4), ch: edge ? '~' : null };
-      } }
     return null;
   };
   return M;
@@ -11581,6 +11523,10 @@ function fwLureMark(g, f, Z) {
       g.globalAlpha = 0.9; g.shadowColor = '#000'; g.shadowBlur = 4; g.translate(ex, ey); g.rotate(a); g.fillStyle = '#ffffff'; g.font = `700 20px ${FONT}`; g.fillText('➤', 0, 0); } }
   g.restore();
 }
+// v29 (Neji's review): the follow cam's lists, kept from frame to frame and cleared (fewer pauses to tidy memory)
+function fwBuf(k, C, n, v) { const B = follow.bufs || (follow.bufs = {}); let b = B[k]; if (!b || b.length !== n) b = B[k] = new C(n); b.fill(v); return b; }
+const fwRgbs = new Map();   // a cell's color as text, made once
+function fwRgb(r, g, b) { const k = (r << 16) | (g << 8) | b; let s = fwRgbs.get(k); if (!s) { if (fwRgbs.size > 30000) fwRgbs.clear(); fwRgbs.set(k, s = `rgb(${r},${g},${b})`); } return s; }
 function followDraw(now) {
   if (!follow) return;
   let tg = fwTarget();
@@ -11719,7 +11665,7 @@ function followDraw(now) {
      everything else is sampled on the tank's grid, so still things hold still. */
   const focusL = places.filter(isFocus), restL = places.filter(q => !isFocus(q));
   const N = cols * rows, fx0 = -ox, fy0 = -oy;                      // the screen grid's first corner, in place coords
-  const hitsF = new Array(N), ownF = new Array(N), focus = new Uint8Array(N);
+  const hitsF = fwBuf('hitsF', Array, N, null), ownF = fwBuf('ownF', Array, N, null), focus = fwBuf('focus', Uint8Array, N, 0);   // v29: kept from frame to frame (Neji)
   if (focusL.length) {
     let bx0 = Infinity, bx1 = -Infinity, by0 = Infinity, by1 = -Infinity;
     for (const q of focusL) { bx0 = Math.min(bx0, q.x0); bx1 = Math.max(bx1, q.x1); by0 = Math.min(by0, q.y0); by1 = Math.max(by1, q.y1); }
@@ -11733,7 +11679,7 @@ function followDraw(now) {
   }
   // a one-cell outline around the followed fish (and its companion) is dimmed, so it never melts into fish behind
   // it or the plants and rocks around it
-  const halo = new Uint8Array(N);
+  const halo = fwBuf('halo', Uint8Array, N, 0);
   for (let r = 0, i = 0; r < rows; r++) for (let c = 0; c < cols; c++, i++) {
     if (focus[i]) continue;
     for (let dr = -1; dr <= 1 && !halo[i]; dr++) for (let dc = -1; dc <= 1; dc++) {
@@ -11756,7 +11702,7 @@ function followDraw(now) {
     FW.hm.getContext('2d').putImageData(FW.hmD, 0, 0);
     g.save(); g.globalAlpha = 0.34; if ('filter' in g) g.filter = `blur(${(cw * 0.22).toFixed(1)}px)`; g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(FW.hm, 0, 0, c2 * cw / 2, r2 * lh / 2); g.restore(); }
   // the tank's grid: a cell whose middle lands on the followed creature is left to it; one on its outline is dimmed
-  const WN = wc * wr, hits = new Array(WN), owner = new Array(WN), cover = new Uint8Array(WN), wHalo = new Uint8Array(WN);
+  const WN = wc * wr, hits = fwBuf('hits', Array, WN, null), owner = fwBuf('owner', Array, WN, null), cover = fwBuf('cover', Uint8Array, WN, 0), wHalo = fwBuf('wHalo', Uint8Array, WN, 0);
   for (let r = 0, i = 0; r < wr; r++) for (let c = 0; c < wc; c++, i++) {
     if (!vis(c, r)) continue;
     const X = wx0 + (c + .5) * cw, Y = wy0 + (r + .5) * lh;
@@ -11768,8 +11714,8 @@ function followDraw(now) {
   // neighbours (colour still comes from the cell itself), and silhouette cells fade by how much of the cell
   // the creature really covers, so edges are anti-aliased rather than jagged.
   const FW_SUB = [[-.32, -.32], [.32, -.32], [-.32, .32], [.32, .32]];
-  const texture = (gc, gr, x0, y0, HT, OW) => {
-    const n = gc * gr, Lb = new Float32Array(n).fill(-1), Ls = new Float32Array(n), cov = new Float32Array(n).fill(1);
+  const texture = (gc, gr, x0, y0, HT, OW, tk) => {
+    const n = gc * gr, Lb = fwBuf(tk + 'Lb', Float32Array, n, -1), Ls = fwBuf(tk + 'Ls', Float32Array, n, 0), cov = fwBuf(tk + 'cov', Float32Array, n, 1);
     for (let i = 0; i < n; i++) { const h = HT[i]; if (h && !h.ch && !h.raw) Lb[i] = Math.max(h.L, h.em || 0, OW[i].F.emissiveVar ? .45 : 0); }
     for (let r = 0, i = 0; r < gr; r++) for (let c = 0; c < gc; c++, i++) {
       if (!HT[i]) continue;
@@ -11784,7 +11730,7 @@ function followDraw(now) {
     }
     return { Lb, Ls, cov };
   };
-  const SW = texture(wc, wr, wx0, wy0, hits, owner), SF = texture(cols, rows, fx0, fy0, hitsF, ownF);
+  const SW = texture(wc, wr, wx0, wy0, hits, owner, 'W'), SF = texture(cols, rows, fx0, fy0, hitsF, ownF, 'F');
   const FW_RAMP = '.:-=+oO08@';
   // a model's cell: its colour, glyph and glow. v26.2: a creature always gets its exact glyph, so a moving fish never
   // shows stale, blotchy steps; only still things (plants, decorations, curios: hold = true) keep theirs steady
@@ -11826,18 +11772,18 @@ function followDraw(now) {
   // x = the brightness in ramp steps (0 … n); key = whose cell it is (-1, -2: the backdrop; a still model's own key)
   const held = (i, key, x, n) => { const p = HL[i], v = HK[i] === key && p >= 0 && Math.abs(x - p) < 0.8 ? p : clamp(Math.round(x), 0, n); HL[i] = v; HK[i] = key; return v; };
   // background cells that pass on their own (thin plant strands get widened from these, below)
-  const bgOn = new Uint8Array(WN), wasOn = FW.hb;
+  const wasOn = FW.hb, bgOn = FW.hbS && FW.hbS.length === WN && FW.hbS !== wasOn ? FW.hbS.fill(0) : new Uint8Array(WN);   // (two lists, taking turns)
   // (flat bright areas like light beams stay a soft glow: only edges and detail get characters)
   // v24.2: a cell that was showing needs a little less to stay on than a dark one needs to come on, so edges don't blink
   for (let i = 0; i < WN; i++) { const l = lum[i], d = l - blur[i];
     if (wasOn[i] ? (d > .026 || (l > .5 && d > .008) || (d > .011 && l > .3)) : (d > .035 || (l > .5 && d > .012) || (d > .015 && l > .3))) bgOn[i] = 1; }
-  FW.hb = bgOn;
+  FW.hb = bgOn; FW.hbS = wasOn;
   const plantish = p => px[p + 1] > px[p] * 1.15 && px[p + 1] > px[p + 2] * 0.9;
   g.font = `700 ${FW.fs.toFixed(1)}px ${FONT}`; g.textBaseline = 'middle'; g.textAlign = 'left';
   let lastGlow = null;
   const put = (col, ch, glow, X, Y) => {
     if (glow !== lastGlow) { g.shadowColor = glow || 'transparent'; g.shadowBlur = glow ? 6 : 0; lastGlow = glow; }
-    g.fillStyle = `rgb(${clamp(col[0] | 0, 0, 255)},${clamp(col[1] | 0, 0, 255)},${clamp(col[2] | 0, 0, 255)})`;
+    g.fillStyle = fwRgb(clamp(col[0] | 0, 0, 255), clamp(col[1] | 0, 0, 255), clamp(col[2] | 0, 0, 255));
     g.fillText(ch, X, Y);
   };
   // the tank's grid: scenery and every creature but the one you follow
@@ -13072,8 +13018,6 @@ function shopSub() {
   if (sheetTab === 'fish' && shopFishView === 'comps') return `${state.comps.length}/${COMP_MAX} owned · ${boxComps().length} in Storage`;
   if (sheetTab === 'fish') return `Fish: ${state.fish.length}/${fishCap()}${backCap() ? ` · back tank ${state.back.length}/${backCap()}` : ''}`;
   if (sheetTab === 'plants') return `Plants: ${state.plants.length}/${PLANT_CAP}`;
-  if (sheetTab === 'decor') return '';
-  if (sheetTab === 'scenes') return '';
   return '';
 }
 function renderShop(keepScroll) {
@@ -13623,7 +13567,7 @@ function sortBarHTML() {
     return `<button data-sort="${k}" class="${on ? 'on' : ''}">${n}${on ? ' · ' + (tankSortDir > 0 ? up : down) : ''}</button>`; }).join('')}</div>`;
 }
 function backListHTML() {
-  const order = Object.keys(SPECIES), cap = backCap();
+  const cap = backCap();
   let h = `<div class="tsum" style="grid-template-columns:repeat(3,1fr)"><div><b>${state.back.length}</b><small>/${cap} in back</small></div><div><b>${Math.max(0, roomFront())}</b><small>front spots</small></div><div><b>${state.up.feeder ? 'On' : 'Off'}</b><small>auto-feeder</small></div></div>`;
   h = `<div class="tkhead"><b>${esc(backName())}</b><small>in the background</small>${cap ? `<button class="mini" data-tren="back">✏️ Rename</button>` : ''}</div>` + h;
   if (!cap) return h + `<p class="sub" style="opacity:.9">No Back Tank yet (Shop → Upgrades).</p>`;
