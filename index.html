@@ -1212,6 +1212,9 @@ const VIS = {
     { '°': '#7fd8ff', '~': '#e05a86', '-': '#ff6f96', '=': '#e05a86', ':': '#b8365f' }, null, '#ff5c8a',
     { speed: 0.22, fs: 15, zone: 'low', bob: 7, emissive: '#7fd8ff', proj: 'squid', name: 'Vampire Squid', w: [2, 6], hint: 'Lurks near a finished Giant Squid.' }),
 };
+/* v29: the visitor Octopus in the tank (the big red Common Octopus) is only this head, side-on with its one eye; its arms
+   are drawn live like the Coconut's (octoArms). Its picture above stays for the Fishdex for now. */
+const VIS_OCTO_HEAD = mkVis([['  .--._  ', ' (    °) ']], ['  mmmmm  ', ' mmmmmEm '], { m: '#ff7b72', E: '#ffffff' }, '#ff7b72', { speed: 0.35, fs: 18, zone: 'low', name: 'Octopus', w: [4, 6] });
 const VIS_KEYS = Object.keys(VIS);
 const VIS_LORE = {
   shoal: 'Anthias: thousands of tiny orange and pink fish that wheel over a reef all at once, like one animal. They only come back when a reef is truly alive again.',
@@ -4193,8 +4196,9 @@ function updateWorld(dt) {
   if (visitorT <= 0) { visitorT = rand(70, 200); if (visitors.length < 2) spawnVisitor(); }
   for (const v of visitors) {
     const V = VIS[v.type]; v.t += dt;
-    if (!v.loop && v.loops > 0) startVisitorLoop(v, V);
-    if (v.loop) visitorLoop(v, V, dt, k);
+    if (!v.loop && v.loops > 0 && v.type !== 'octopus') startVisitorLoop(v, V);
+    if (v.type === 'octopus') octoVisStep(v, dt);   // v29: it swims its own way (jet pulses, settling; a tap makes it dart)
+    else if (v.loop) visitorLoop(v, V, dt, k);
     else {
       const staying = v.stay && T < v.stay;
       v.x += v.dir * visSp(V) * (staying ? 0.5 : 1) * k;
@@ -7695,23 +7699,33 @@ const OCTO_ARMS = 8;
    with its arms curled in, exploring (walking the sand, climbing up onto a rock or decoration and sitting on top,
    latching onto seaweed), playing (going up to a fish and batting at it with one arm, which only makes the fish
    flinch a little) and now and then hiding (fading into a perch, the old camouflage, shorter now). On the sand it
-   walks on its arms; anywhere else it swims, in jet pulses, head first, its arms streaming out behind it together.
-   Food, the lure, a fright, a finger, a gift or bedtime all come first, exactly as for every other fish. */
+   walks on its arms; anywhere else it swims, in jet pulses, head first, its arms closing up behind it on each push and
+   fanning out in the glide (v29, like the visitor Octopus). Sitting on the sand or on top of something, its arms lie
+   out round it in a star. Food, the lure, a fright, a finger, a gift or bedtime all come first, exactly as for every other fish. */
 const OCTO_MOODS = [['rest', 35], ['explore', 30], ['play', 35]];   // Crim's pick: mischievous. v29: no hiding trip; it may fade wherever it rests
 const OCTO_LEN = 0.38;                  // v29: arms about half as long as v28's (Crim: the legs were too long)
+const OCTO_GLIDE = 0.55;                // v29: what the arms read in the glide (out of 1.1 on the push): they open out instead of hanging
+const OCTO_REST_LIMP = 0.45;            // v29: sitting, only this limp, so the arms keep their spread (a star, not a curtain)
+const OCTO_BACK_DK = 0.35;              // v29: the back arms a shade darker, for depth
+const OCTO_EDGE_W = 0.07, OCTO_EDGE_BACK = 0.5;   // v29: a thin dark outline on every arm glyph (half strength on the back arms)
 const angWrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 function octoMove(f, S, dm, dt, tx, ty, sk = 1) {   // walks if it's on the sand and so is the spot; otherwise swims
   const k = dt * 60, floorY = duneY(f.x) - dm.h / 2 - 1, dx = tx - f.x, dy = ty - f.y, d = Math.hypot(dx, dy);
   const walk = f.y > floorY - 14 && ty > duneY(clamp(tx, 0, W)) - dm.h / 2 - 16;
   const base = UK * S.speed * geneVal(f, 'speed') * sk;
   if (walk) {
-    f._jk = 0;
+    f._jk = 0; f._avx = f._avy = null; f._desc = 0;
     f.vx = Math.sign(dx) * Math.min(Math.abs(dx) * 0.05, base * 0.8); f.vy = (floorY - f.y) * 0.2;
   } else {
     f._jph = (f._jph || 0) + dt * 2.4;
     const jk = Math.pow(Math.max(0, Math.sin(f._jph)), 2), want = base * (0.35 + 2.2 * jk) * Math.min(1, d / 40);   // a push, then a glide
     f._jk = jk;
     f.vx += ((d ? dx / d * want : 0) - f.vx) * Math.min(1, dt * 3); f.vy += ((d ? dy / d * want : 0) - f.vy) * Math.min(1, dt * 3);
+    // v29: what its arms read (f._avx/_avy): its heading, closing up on the push and opening in the glide; coming down onto
+    // its spot they read 'still', so they open out underneath it instead of streaming sideways and tangling
+    f._desc = lerp(f._desc || 0, dy > Math.abs(dx) * 0.8 && d < 90 ? 1 : 0, Math.min(1, dt * 3));
+    const sp0 = Math.hypot(f.vx, f.vy), ar = (OCTO_GLIDE + (1.1 - OCTO_GLIDE) * jk) * Math.min(1, d / 40) * (1 - f._desc);
+    f._avx = sp0 > 0.001 ? f.vx / sp0 * ar : 0; f._avy = sp0 > 0.001 ? f.vy / sp0 * ar : 0;
   }
   f.x = clamp(f.x + f.vx * k, dm.w / 2 + 4, W - dm.w / 2 - 4); f.y = clamp(f.y + f.vy * k, surfY + dm.h / 2 + 3, floorY);
   f._sw = lerp(f._sw || 0, walk ? 0 : 1, Math.min(1, dt * 3));
@@ -7720,7 +7734,7 @@ function octoMove(f, S, dm, dt, tx, ty, sk = 1) {   // walks if it's on the sand
 }
 function octoSit(f, dt, x, y) {          // still: settled on its spot
   f.vx = 0; f.vy = 0; f.x += (x - f.x) * Math.min(1, dt * 3); f.y += (y - f.y) * Math.min(1, dt * 3);
-  f._sw = lerp(f._sw || 0, 0, Math.min(1, dt * 3)); f._jk = 0;
+  f._sw = lerp(f._sw || 0, 0, Math.min(1, dt * 3)); f._jk = 0; f._avx = f._avy = null;
 }
 function octoMood(f, dm, prev) {
   let r = Math.random() * 100, m = 'rest';
@@ -7787,7 +7801,7 @@ function octoStep(f, S, dm, dt, food, lu, asleep) {
   const next = () => { f.om = octoMood(f, dm, o.m); };
   if (o.m === 'rest') {
     if (o.ph === 'go') { if (octoMove(f, S, dm, dt, o.tx, floorAt(o.tx), 0.8) < 6 || (o.t += dt) > 20) { o.ph = 'sit'; o.t = 0; octoRestCamo(f, o, null); } }
-    else { octoSit(f, dt, f.x, floorAt(f.x)); f._calmT = 1; f._fkT = o.camo && o.t > 2.5 ? 1 : 0; if ((o.t += dt) > o.dur) next(); }
+    else { octoSit(f, dt, f.x, floorAt(f.x)); f._calmT = OCTO_REST_LIMP; f._fkT = o.camo && o.t > 2.5 ? 1 : 0; if ((o.t += dt) > o.dur) next(); }
   } else if (o.m === 'play') {
     const q = state.fish.find(z => z.id === o.id);
     if (!q || q.hide || q.burrow || camoOn(q) || (o.t += dt) > o.dur) { next(); return true; }
@@ -7807,7 +7821,7 @@ function octoStep(f, S, dm, dt, food, lu, asleep) {
     if (!P) { next(); return true; }
     const sp = camoSpot({ camo: { u: o.u } }, P), sy = sp.y - lh * 0.55;
     if (o.ph === 'go') { if (octoMove(f, S, dm, dt, sp.x, sy, 1) < 10) { o.ph = 'sit'; o.t = 0; octoRestCamo(f, o, camoMute(perchColAt(P, sp.x, sp.y + 2))); } else if ((o.t += dt) > 25) next(); }
-    else { octoSit(f, dt, sp.x, sy); f._calmT = 1; f._fkT = o.camo && o.t > 2.5 ? 1 : 0; if ((o.t += dt) > o.dur) next(); }
+    else { octoSit(f, dt, sp.x, sy); f._calmT = OCTO_REST_LIMP; f._fkT = o.camo && o.t > 2.5 ? 1 : 0; if ((o.t += dt) > o.dur) next(); }
   } else if (o.sub === 'latch') {
     if (!state.plants.includes(o.p)) { next(); return true; }
     const [px, py] = plantPoint(o.p, o.seg), gx = clamp(px + o.side * dm.w * 0.42, dm.w / 2 + 4, W - dm.w / 2 - 4), gy = py + lh * 0.4;
@@ -7841,9 +7855,10 @@ function octoFloor(x, fromY) {
 function octoArms(f, hx, hy, hw, fs) {   // [{pts: [[x, y, s, ang]], back}] for each arm
   const A = f._arms || (f._arms = Array.from({ length: OCTO_ARMS }, (_, i) => ({ c: 0, tgt: 0, t: rand(1, 8), ph: rand(0, 6), L: rand(1.9, 2.5), j: rand(-0.12, 0.12), w: rand(0.7, 1.2) })));
   const out = [], N = 22, sw = f._sw || 0, calm = f._calm || 0, lk = f._lk || 0, jk = f._jk || 0, R = f._reach;
-  const spd = Math.hypot(f.vx || 0, f.vy || 0), slow = clamp(1 - spd / 0.9, 0, 1);
-  const trail = Math.max(-0.4, Math.min(0.4, (f.vx || 0) * 0.25)) * (1 - sw);
-  let back = spd > 0.05 ? Math.atan2(-(f.vy || 0), -(f.vx || 0)) : Math.PI / 2;   // swimming: straight out behind it
+  const avx = f._avx ?? f.vx ?? 0, avy = f._avy ?? f.vy ?? 0;   // v29: how it's swimming (octoMove), else its speed
+  const spd = Math.hypot(avx, avy), slow = clamp(1 - spd / 0.9, 0, 1);
+  const trail = Math.max(-0.4, Math.min(0.4, avx * 0.25)) * (1 - sw);
+  let back = spd > 0.05 ? Math.atan2(-avy, -avx) : Math.PI / 2;   // swimming: straight out behind it
   if (back < 0.25 || back > Math.PI - 0.25) back = Math.cos(back) >= 0 ? 0.25 : Math.PI - 0.25;   // (diving, they stream out to the side, never up over its head)
   back += angWrap(Math.PI / 2 - back) * slow;                       // hanging in the water: they hang below it
   const re = R ? Math.sin(Math.PI * Math.min(1, R.t / R.dur)) : 0;
@@ -7901,28 +7916,35 @@ function octoArmTick(f, dt) {             // now and then an arm curls its tip i
     a.c += (a.tgt - a.c) * Math.min(1, dt * 1.6);
   }
 }
-function drawOctoArms(arms, back, col, sucker, fs, alpha, style0 = OCTO_STYLE, tint = null) {
-  ctx.textAlign = 'center'; let lastF = 0;
-  for (const arm of arms) {
-    if (arm.back !== back) continue;
-    for (let k = 1; k < arm.pts.length; k++) {
-      const [x, y, s, ang] = arm.pts[k], sz = Math.max(6, Math.round(fs * (1.4 - 0.85 * s))), cC = tint ? tint(col, x, y) : col, sC = tint ? tint(sucker, x, y) : sucker;
-      ctx.globalAlpha = alpha * (back ? 0.78 : 1);
-      // v28 'mix': round 'o' joints every third segment, '=' tube between them, and fading beads at the tip
-      const style = style0 !== 'mix' ? style0 : s > 0.82 ? 'bead' : k % 3 === 0 ? 'ring' : 'tube';
-      if (style === 'bead') {
-        const ch = s < 0.35 ? 'o' : s < 0.75 ? '∘' : s < 0.94 ? '◦' : '·';
-        if (sz !== lastF) { ctx.font = font(sz); lastF = sz; }
-        ctx.fillStyle = k % 3 === 0 && s < 0.85 ? sC : cC; ctx.fillText(ch, x, y);
-      } else if (style === 'stroke') {
-        if (sz !== lastF) { ctx.font = font(sz); lastF = sz; }
-        ctx.fillStyle = k % 3 === 0 && s < 0.85 ? sC : cC; ctx.fillText(pfStroke(Math.cos(ang), Math.sin(ang)), x, y);
-      } else {
-        const ch = style === 'tube' ? '=' : style === 'ring' ? 'o' : ')', rot = style === 'rope' ? ang + Math.PI / 2 : ang;
-        ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.font = font(style === 'ring' ? Math.max(6, Math.round(sz * 0.85)) : sz); ctx.fillStyle = cC; ctx.fillText(ch, 0, style === 'ring' ? 0 : sz * 0.08); ctx.restore(); lastF = 0;
-        if ((style0 === 'mix' ? k % 3 === 1 : k % 3 === 0) && s < 0.9) {         // a pale sucker on the underside
-          let nx = -Math.sin(ang), ny = Math.cos(ang); if (ny < 0) { nx = -nx; ny = -ny; }
-          ctx.font = font(Math.max(6, Math.round(sz * 0.6))); ctx.fillStyle = sC; ctx.fillText('·', x + nx * sz * 0.28, y + ny * sz * 0.28 + sz * 0.1);
+/* v29 (Crim: like all the glyph characters): edge > 0 gives every arm glyph a thin dark outline of that strength. All
+   the outlines go down first and the colour over them, so one bead's outline never smudges into the next one's colour. */
+function drawOctoArms(arms, back, col, sucker, fs, alpha, style0 = OCTO_STYLE, tint = null, edge = 0) {
+  ctx.textAlign = 'center';
+  if (edge > 0.02) { ctx.strokeStyle = `rgba(3,14,22,${0.7 * edge})`; ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(1, fs * OCTO_EDGE_W); }
+  for (let pass = edge > 0.02 ? 0 : 1; pass < 2; pass++) {
+    const put = pass ? (t, x, y) => ctx.fillText(t, x, y) : (t, x, y) => ctx.strokeText(t, x, y);
+    let lastF = 0;
+    for (const arm of arms) {
+      if (arm.back !== back) continue;
+      for (let k = 1; k < arm.pts.length; k++) {
+        const [x, y, s, ang] = arm.pts[k], sz = Math.max(6, Math.round(fs * (1.4 - 0.85 * s))), cC = tint ? tint(col, x, y) : col, sC = tint ? tint(sucker, x, y) : sucker;
+        ctx.globalAlpha = alpha * (back ? 0.78 : 1);
+        // v28 'mix': round 'o' joints every third segment, '=' tube between them, and fading beads at the tip
+        const style = style0 !== 'mix' ? style0 : s > 0.82 ? 'bead' : k % 3 === 0 ? 'ring' : 'tube';
+        if (style === 'bead') {
+          const ch = s < 0.35 ? 'o' : s < 0.75 ? '∘' : s < 0.94 ? '◦' : '·';
+          if (sz !== lastF) { ctx.font = font(sz); lastF = sz; }
+          ctx.fillStyle = k % 3 === 0 && s < 0.85 ? sC : cC; put(ch, x, y);
+        } else if (style === 'stroke') {
+          if (sz !== lastF) { ctx.font = font(sz); lastF = sz; }
+          ctx.fillStyle = k % 3 === 0 && s < 0.85 ? sC : cC; put(pfStroke(Math.cos(ang), Math.sin(ang)), x, y);
+        } else {
+          const ch = style === 'tube' ? '=' : style === 'ring' ? 'o' : ')', rot = style === 'rope' ? ang + Math.PI / 2 : ang;
+          ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.font = font(style === 'ring' ? Math.max(6, Math.round(sz * 0.85)) : sz); ctx.fillStyle = cC; put(ch, 0, style === 'ring' ? 0 : sz * 0.08); ctx.restore(); lastF = 0;
+          if ((style0 === 'mix' ? k % 3 === 1 : k % 3 === 0) && s < 0.9) {         // a pale sucker on the underside
+            let nx = -Math.sin(ang), ny = Math.cos(ang); if (ny < 0) { nx = -nx; ny = -ny; }
+            ctx.font = font(Math.max(6, Math.round(sz * 0.6))); ctx.fillStyle = sC; put('·', x + nx * sz * 0.28, y + ny * sz * 0.28 + sz * 0.1);
+          }
         }
       }
     }
@@ -7981,10 +8003,11 @@ function drawOcto(f, alpha, glow, blur, live) {
     else if (f._fadeCol) { col = mixAny(col, f._fadeCol, fk * 0.85); sucker = mixAny(sucker, f._fadeCol, fk * 0.85); a = octoFadeArt(a, f._fadeCol, fk); }
     glow = null; blur = 0; alpha *= 1 - 0.15 * fk;
   }
-  drawOctoArms(arms, true, col, sucker, dm.fs, alpha, f._style, tint);
+  const edge = 1 - 0.9 * fk;            // v29: the outline fades with it, or it would give away where it hides
+  drawOctoArms(arms, true, mixAny(col, '#0c0a0d', OCTO_BACK_DK), mixAny(sucker, '#0c0a0d', OCTO_BACK_DK * 0.8), dm.fs, alpha, f._style, tint, edge * OCTO_EDGE_BACK);
   if (!live) drawArt(a, hx, hy, dm.fs, alpha, glow, blur, FISH_EDGE);
   else { const cw = cwAt(dm.fs); ctx.globalAlpha = alpha; ctx.shadowColor = glow; ctx.shadowBlur = blur; drawArtLive(ctx, a, hx - a.w * cw / 2, hy - a.h * lh / 2 + lh / 2, dm.fs, FISH_EDGE); ctx.shadowBlur = 0; ctx.globalAlpha = 1; }
-  drawOctoArms(arms, false, col, sucker, dm.fs, alpha, f._style, tint);
+  drawOctoArms(arms, false, col, sucker, dm.fs, alpha, f._style, tint, edge);
 }
 // v29: the close-up doesn't copy the tank's flat arms (that made it drift); it reads what the tank octopus is doing and
 // builds its own arms round its body like the real animal: resting limp, draped, swimming, batting, holding a stalk
@@ -8050,8 +8073,76 @@ function drawArtLiveBent(g, a, x0, y0, fs, rim, offs) {
 }
 // v24.3: the follow cam draws the visitors itself (all but the faint far-off ones, unless that's who it follows)
 const fwDrawsVis = v => !!follow && (!VIS[v.type].far || follow.ref === v);
+/* v29: the visitor Octopus (Crim: the big red common one, bigger than the Coconut and the Mimic, and it mostly swims).
+   It crosses the lower tank in jet pulses, a quick push and then a glide, its arms closing up behind it on the push and
+   opening out in the glide. Every so often it sinks down and rests a while: on the sand with its arms out in a star, or
+   on top of a free perch (the trophy, the chest...) with its arms draped over the edges. A tap makes it dart off a
+   little way; tapping keeps it in the tank, as for every visitor. After a while it swims out of the tank. */
+const OV = { pulse: 1.7, thrust: 1.9, glide: 0.55, settleEvery: [9, 16], settleFor: [4, 8], restUp: 1, perchUp: 0.55, perchP: 0.6,
+  sinkSw: 0.75, sinkLimp: 0.25, headK: 1.3, armK: 0.72, ax: 0.1, ay: 0.4, backDk: 0.42, col: '#ff7b72' };
+function octoVisPerch(v) {              // a free perch near it, none the Coconut is on or near: its middle, and the top there
+  const best = [];
+  for (const p of camoPerches()) {
+    const P = perchGeo(p.key); if (!P) continue;
+    if (state.fish.some(f => f.camo && f.camo.key === p.key)) continue;
+    const G = artGrid(P.a), c0 = P.c0 ?? 0, c1 = P.c1 ?? P.a.w - 1, cm = Math.round((c0 + c1) / 2), r = colTop(G, cm); if (r < 0) continue;
+    const cx = P.left + (cm + 0.5) * P.cw, top = P.top + r * P.lh;
+    if (state.fish.some(f => f.sp === 'octo' && Math.abs(f.x - cx) < 90)) continue;
+    const d = Math.abs(cx - v.x); if (d < 320 && cx > W * 0.08 && cx < W * 0.92) best.push({ cx, top, d });
+  }
+  best.sort((a, b) => a.d - b.d); return best[0] || null;
+}
+function octoVisStep(v, dt) {
+  const m = v.om || (v.om = { k: 'swim', t: 0, next: rand(...OV.settleEvery), tx: v.x + v.dir * rand(160, 260), ty: rand(sandY - 150, sandY - 70) });
+  if (v.life == null) v.life = rand(50, 80);
+  if (v.x > W * 0.12 && v.x < W * 0.88) v.inside = true;
+  const staying = v.stay && T < v.stay, leaving = v.t > v.life && !staying, lh = lhAt(visFs(VIS.octopus));
+  m.t += dt;
+  if (v.loops > 0) {                     // tapped: a startled dart
+    v.loops = 0; v.dart = 1.4;
+    if (m.k !== 'swim') { m.k = 'swim'; m.t = 0; m.next = rand(6, 10); }
+    m.tx = v.x + v.dir * rand(160, 240); m.ty = clamp(v.y - rand(30, 70), sandY - 170, sandY - 60);
+  }
+  if (m.k === 'swim') {
+    if (v.inside && !leaving) { if (v.x < W * 0.12) v.dir = 1; else if (v.x > W * 0.88) v.dir = -1; }
+    if (Math.abs(m.tx - v.x) < 30 || Math.sign(m.tx - v.x) !== v.dir) { m.tx = v.x + v.dir * rand(140, 240); m.ty = clamp(v.y + rand(-50, 50), sandY - 170, sandY - 60); }
+    v.dart = Math.max(0, (v.dart || 0) - dt);
+    const ph = (v.t / OV.pulse + v.ph) % 1, push = ph < 0.3 ? Math.sin(ph / 0.3 * Math.PI) : 0;   // a quick push, then a glide
+    const sp = (0.25 + OV.thrust * push) * (v.dart > 0 ? 1.8 : 1) * UK, a = Math.atan2(m.ty - v.y, m.tx - v.x);
+    v.x += Math.cos(a) * sp * dt * 60; v.y += Math.sin(a) * sp * dt * 60;
+    const f = OV.glide + (1.1 - OV.glide) * push;   // what its arms read: closed up behind it on the push, opening in the glide
+    v.vx = Math.cos(a) * f; v.vy = Math.sin(a) * f;
+    v._sw = lerp(v._sw ?? 1, 1, Math.min(1, dt * 4)); v._jk = push; v._calmT = 0;
+    if (!leaving && !v.dart && m.t > m.next && v.x > W * 0.15 && v.x < W * 0.85) {
+      m.k = 'sink'; m.t = 0; m.perch = Math.random() < OV.perchP ? octoVisPerch(v) : null; v._sx = Math.cos(a) * 0.4 * UK;
+    }
+  } else if (m.k === 'sink') {           // down onto the sand, or over to its perch and down onto that; arms opening out underneath
+    const over = m.perch && Math.abs(m.perch.cx - v.x) < 12;
+    const fl = (over ? m.perch.top : octoFloor(v.x, v.y)) - lh * (m.perch ? OV.perchUp : OV.restUp);
+    v._sx = lerp(v._sx || 0, 0, Math.min(1, dt * 2));
+    if (m.perch) v.x += (m.perch.cx - v.x) * Math.min(1, dt * 1.6); else v.x += v._sx * dt * 60;
+    if (m.perch && !over && v.y > m.perch.top - lh * 2.5) v.y -= 0.6 * UK * dt * 60; else v.y += 0.35 * UK * dt * 60;
+    v.vx = 0; v.vy = 0; v._sw = lerp(v._sw, OV.sinkSw, Math.min(1, dt * 3)); v._jk = 0; v._calmT = OV.sinkLimp;
+    if (v.y >= fl) { v.y = fl; m.k = 'rest'; m.t = 0; m.dur = rand(...OV.settleFor); }
+  } else {                               // resting: arms out round it in a star
+    v.vx = 0; v.vy = 0; v._sw = lerp(v._sw, 0, Math.min(1, dt * 2)); v._calmT = OCTO_REST_LIMP;
+    if (m.t > m.dur || leaving) { m.k = 'swim'; m.t = 0; m.next = rand(...OV.settleEvery); m.tx = v.x + v.dir * rand(140, 240); m.ty = v.y - rand(40, 90); }
+  }
+  if (m.k === 'swim' && Math.abs(m.tx - v.x) > 4) v.dir = Math.sign(m.tx - v.x);
+  octoArmTick(v, dt);
+}
+function drawOctoVisitor(v) {
+  const fs = visFs(VIS.octopus), hfs = fs * OV.headK, a = (v.dir < 0 ? VIS_OCTO_HEAD.L : VIS_OCTO_HEAD.R)[0], lh = lhAt(hfs), hw = a.w * cwAt(hfs);
+  const [gx, gy] = gradAt(v.x, v.y), hx = v.x + gx, hy = v.y + gy - lh * 0.5 + Math.sin(T * 1.4 + v.ph) * 0.8;
+  const col = mixAny(OV.col, '#000000', 0.06), sucker = mixAny(OV.col, '#fff1e8', 0.55);
+  const arms = octoArms(v, hx + v.dir * hw * OV.ax, hy + lh * OV.ay - fs * 0.5, hw * OV.armK, fs);   // from under the eye end of the head
+  drawOctoArms(arms, true, mixAny(col, '#3a0d10', OV.backDk), mixAny(sucker, '#3a0d10', OV.backDk * 0.8), fs, 1, OCTO_STYLE, null, OCTO_EDGE_BACK);
+  drawArt(a, hx, hy, hfs, 1, null, 0, FISH_EDGE);
+  drawOctoArms(arms, false, col, sucker, fs, 1, OCTO_STYLE, null, 1);
+}
 function drawVisitor(v) {
   if (fwDrawsVis(v)) return;
+  if (v.type === 'octopus') { drawOctoVisitor(v); return; }
   const V = VIS[v.type], frames = v.dir > 0 ? V.R : V.L, fi = Math.floor(v.t * 2.5) % frames.length;
   const [gx, gy] = gradAt(v.x, v.y);
   const alpha = V.far ? V.far * (0.6 + 0.4 * LIGHT) : V.emissive ? 0.9 : 1;
