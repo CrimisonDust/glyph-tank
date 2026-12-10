@@ -1177,6 +1177,13 @@ const VIS = {
     { '°': '#fff', 'o': '#d6d1c4', '~': '#8fae5a', '>': '#a3a77a', '`': '#a3a77a', "'": '#a3a77a' }, null, '#5d6b48',
     { speed: 0.3, fs: 15, zone: 'mid', bg: 'restored', fund: 1000000, name: 'Old Turtle', w: [2, 0.5],
       hint: 'Starts visiting once the Reef Fund reaches 1,000,000. Very slow, and very old.' }),
+  // v29: from the Reef Fund at 750,000 given: a shoal of anthias, tiny orange and pink reef fish that only come back to a living reef
+  shoal: mkVis([
+    ['  ><>   >=>  ', '>=>  ><>   ><', '   ><>  >=>  ', ' ><>   ><>   '],
+    ['   ><>  >=>  ', ' >=>  ><>  ><', '  ><>   >=>  ', '><>   ><>    ']],
+    { '=': '#ff6fa3' }, null, '#ff8a5b',
+    { speed: 0.9, fs: 11, zone: 'mid', bob: 6, bg: 'restored', fund: 750000, name: 'Reef Shoal', w: [3, 0.6],
+      hint: 'Starts visiting once the Reef Fund reaches 750,000. A whole school of tiny reef fish.' }),
   // v21.3: project visitors, only while that finished project is on display
   ghostcrab: mkVis([
     ['  _n_  ', 'Y(°_°)Y', " /' '\\ "],
@@ -1201,6 +1208,7 @@ const VIS = {
 };
 const VIS_KEYS = Object.keys(VIS);
 const VIS_LORE = {
+  shoal: 'Anthias: thousands of tiny orange and pink fish that wheel over a reef all at once, like one animal. They only come back when a reef is truly alive again.',
   oldturtle: 'The very old turtle from the Reef Fund council. Nobody knows quite how old it is, and in all that time it has never once voted.',
   turtle: 'An old traveler passing through on its long journey between oceans.', ray: 'Glides along the bottom like a living kite.',
   crab: 'Always in a hurry, always sideways.', octopus: 'Eight arms, three hearts, and strong opinions about your decorations.',
@@ -1467,8 +1475,8 @@ const PLANT_PREV_COL = { grass: '#74c69d', carpet: '#95d5b2', moss: '#52b788', e
    The trophy: a coral-pink cup with a star and a coral sprig, on red brick steps; at 500,000 given it turns gold.
    Corals (one with each milestone up to 500,000): grown in the Reef Fund nursery. On the sand each sits on a little
    rock of its own; while the Coral Nursery Stand is in the tank they sit on its pedestals instead.
-   The stand: seven pedestals on a stone slab in two staggered rows, three tall ones behind and four short ones in
-   front, set half a step apart so every coral has a space of its own.
+   The stand: ten pedestals on a stone slab in two rows of five, the back row taller and set a little to one side, so
+   every coral has a space of its own.
    Widths are in cells (a cell is about half as wide as it is tall), so round shapes are about twice as wide in x as in y. */
 const segD = (x, y, x0, y0, x1, y1) => { const dx = x1 - x0, dy = y1 - y0, t = clamp(((x - x0) * dx + (y - y0) * dy) / (dx * dx + dy * dy || 1), 0, 1); return Math.hypot(x - x0 - t * dx, y - y0 - t * dy); };
 const branches = (a, segs, w, k) => a.fn((x, y) => segs.some(([x0, y0, x1, y1]) => segD(x, y, x0, y0, x1, y1) < w), k);
@@ -1525,26 +1533,45 @@ const SAMPLE_CORALS = {
     a.fn((x, y) => y < by && ((Math.sin(Math.floor(x * 2 / s + 40) * 127.1 + Math.floor(y * 2 / s + 40) * 311.7) * 43758.5453) % 1 + 1) % 1 > 0.82 && Math.abs(x - cx) < 3.4 * s && y > by - 3.6 * s, 'Q');
     a.rect(cx - 3.8 * s, by - 0.15 * s, cx + 3.8 * s, by + 0.05 * s, '');   // a clean line where it sits
   },
+  bubble(a, cx, by, s) {      // a bubble coral: a mound of pearly bubbles. At this size a bubble is half a cell, which
+    // comes out square, so they're set in a checker: every one gets its own outline
+    a.fn((x, y) => inEllipse(x, y, cx, by, 3.7 * s, 3.9 * s) && y < by && (Math.floor(x) + Math.floor(y * 2)) % 2 === 0, 'B');
+    a.fn((x, y) => inEllipse(x, y, cx, by, 3.7 * s, 3.9 * s) && y < by && (Math.floor(x) + Math.floor(y * 2)) % 4 === 0, 'Q');
+  },
+  fan(a, cx, by, s) {         // a red sea fan: a flat lacy fan on a short stem, with holes right through it
+    const fy = by - 0.7 * s, inFan = (x, y, k) => y < fy && ((x - cx) / (3.5 * s * k)) ** 2 + ((y - fy) / (3.6 * s * k)) ** 2 < 1;
+    a.rect(cx - 0.35 * s, by - 1.0 * s, cx + 0.35 * s, by, 'f');
+    a.fn((x, y) => inFan(x, y, 1), 'f');
+    a.fn((x, y) => inFan(x, y, 0.85) && Math.floor(x) % 2 === 1 && Math.floor(y * 2) % 2 === 1, '');   // the lace: a grid of little holes
+  },
+  lettuce(a, cx, by, s) {     // a lettuce coral: ruffled teal plates stacked up a short trunk
+    a.rect(cx - 0.4 * s, by - 3.0 * s, cx + 0.4 * s, by, 'j');
+    for (const [dy, hw] of [[0.7, 3.3], [1.6, 3.0], [2.5, 2.4], [3.3, 1.7]])
+      a.fn((x, y) => Math.abs(x - cx) < hw * s && Math.abs(y - (by - dy * s + Math.sin((x - cx) * 2.2 / s) * 0.25 * s)) < 0.28 * s, 'j');
+  },
 };
+const CPAL = Object.assign({}, NPAL, { B: ['#7f9a86', '#d9eadf', '#ffffff'] });   // v29: the bubble coral's pearly green-white
 const CORAL_SAMPLES = [   // in the order the milestones give them; dot: its color in the stand's list
   { k: 'cs_pink', c: 'pink', name: 'Pink Bush Coral', dot: '#ff6fa3' }, { k: 'cs_stag', c: 'stag', name: 'Staghorn Coral', dot: '#ffb347' },
   { k: 'cs_brain', c: 'brain', name: 'Brain Coral', dot: '#6fb35f' }, { k: 'cs_finger', c: 'finger', name: 'Finger Coral', dot: '#ffd166' },
   { k: 'cs_table', c: 'table', name: 'Table Coral', dot: '#ff9f43' }, { k: 'cs_purple', c: 'purple', name: 'Purple Branch Coral', dot: '#9b5de5' },
-  { k: 'cs_cauli', c: 'cauli', name: 'Cauliflower Coral', dot: '#e8dcc4' },
+  { k: 'cs_cauli', c: 'cauli', name: 'Cauliflower Coral', dot: '#e8dcc4' }, { k: 'cs_bubble', c: 'bubble', name: 'Bubble Coral', dot: '#d9eadf' },
+  { k: 'cs_fan', c: 'fan', name: 'Red Sea Fan', dot: '#e63946' }, { k: 'cs_lettuce', c: 'lettuce', name: 'Lettuce Coral', dot: '#2ec4b6' },
 ];
-const CORAL_GLOW = 'rtxvigolupxQ';
+const CORAL_GLOW = 'rtxvigolupxQBfj';
 for (const C of CORAL_SAMPLES) {
-  C.art = blockArt(8, 6, a => { SAMPLE_CORALS[C.c](a, 4, 4.6, 1); a.ell(4, 4.95, 2.5, 0.65, 's'); }, NPAL, { seed: 40 + C.c.length, rough: 0.1, glow: CORAL_GLOW });   // on the sand, on its rock
-  C.standArt = blockArt(7, 4, a => SAMPLE_CORALS[C.c](a, 3.5, 3.9, 0.8), NPAL, { seed: 40 + C.c.length, rough: 0.1, glow: CORAL_GLOW });   // on a pedestal
+  C.art = blockArt(8, 6, a => { SAMPLE_CORALS[C.c](a, 4, 4.6, 1); a.ell(4, 4.95, 2.5, 0.65, 's'); }, CPAL, { seed: 40 + C.c.length, rough: 0.1, glow: CORAL_GLOW });   // on the sand, on its rock
+  C.standArt = blockArt(7, 4, a => SAMPLE_CORALS[C.c](a, 3.5, 3.9, 0.8), CPAL, { seed: 40 + C.c.length, rough: 0.1, glow: CORAL_GLOW });   // on a pedestal
 }
-const STAND_SLOTS = [[5.8, 4.0], [11.5, 4.0], [17.2, 4.0], [3.0, 8.7], [8.65, 8.7], [14.35, 8.7], [20.0, 8.7]];   // [x, the top of its disc]: the back row, then the front
-const STAND_FILL = [4, 5, 3, 6, 1, 0, 2];   // new corals take the middle of the front row first
-const STAND_BASE = blockArt(23, 12, a => {   // the pedestals and slab; the corals on it are drawn separately (drawStandCorals)
+const STAND_N = 10;
+const STAND_SLOTS = [[4.4, 4.0], [9.6, 4.0], [14.8, 4.0], [20.0, 4.0], [25.2, 4.0], [3.1, 8.7], [8.3, 8.7], [13.5, 8.7], [18.7, 8.7], [23.9, 8.7]];   // [x, the top of its disc]: the back row of five, then the front five
+const STAND_FILL = [7, 8, 6, 9, 5, 2, 1, 3, 0, 4];   // new corals take the middle of the front row first
+const STAND_BASE = blockArt(28, 12, a => {   // the pedestals and slab; the corals on it are drawn separately (drawStandCorals)
   for (const [cx, dy] of STAND_SLOTS) {
     a.rect(cx - 0.25, dy + 0.3, cx + 0.25, 10.7, 'n');                // the stem
     a.ell(cx, dy + 0.25, 1.75, 0.4, 'y');                            // the disc
   }
-  a.rect(0.4, 10.7, 22.6, 11.6, 's');                                 // the slab
+  a.rect(0.4, 10.7, 27.6, 11.6, 's');                                 // the slab
 }, NPAL, { seed: 31, rough: 0.1 });
 const DECOR = {
   log: { name: 'Hollow Log', price: 150, max: 4, desc: 'A hiding spot. Loaches, plecos, corys, shrimp, axolotls and shy fish slip inside and peek out. Tap near it to coax them out.', art: LOG, fs: 11, block: true, hide: true },
@@ -1564,11 +1591,11 @@ const DECOR = {
   cave: { name: 'Spawning Cave', price: 0, max: 1, hidden: true, art: CAVE, fs: 9, block: true },
   trophy: { name: "Collector's Trophy", price: 0, max: 1, hidden: true, art: TROPHY, fs: 10, block: true },
   rosette: { name: 'Pedigree Rosette', price: 0, max: 1, hidden: true, art: ROSETTE, fs: 10, block: true },   // v28: for your first Pedigree ★ fish
-  fundplaque: { name: 'Reef Fund Trophy', price: 0, max: 1, hidden: true, art: PLAQUE, fs: 8, block: true, desc: 'From the Reef Fund, for your first gift: a coral-pink trophy on brick steps. It turns gold when you become a Reef Patron.' },
-  nursery: { name: 'Coral Nursery Stand', price: 0, max: 1, hidden: true, art: null, fs: 7, block: true, desc: 'From the Reef Fund, with your first gift: pedestals like the ones in a real coral nursery. Your corals sit on it while it’s in your tank (select it in Arrange to move them around); put it away and they go down onto the sand.' },
+  fundplaque: { name: 'Reef Fund Trophy', price: 0, max: 1, hidden: true, art: PLAQUE, fs: 8, block: true, desc: 'From the Reef Fund at 500,000 given, with the Reef Patron title: a gold trophy on brick steps, with a coral sprig in its cup.' },
+  nursery: { name: 'Coral Nursery Stand', price: 0, max: 1, hidden: true, art: null, fs: 7, block: true, desc: 'From the Reef Fund at 50,000 given: ten pedestals like the ones in a real coral nursery. Your corals sit on it while it’s in your tank (select it in Arrange to move them around); put it away and they go down onto the sand.' },
 };
 CORAL_SAMPLES.forEach((C, i) => { DECOR[C.k] = { name: C.name, price: 0, max: 1, hidden: true, art: C.art, fs: 6, block: true,
-  desc: `From the Reef Fund at ${[10000, 25000, 50000, 100000, 175000, 250000, 500000][i].toLocaleString('en-US')} given: a coral grown in the Reef Fund nursery. It sits on your Coral Nursery Stand while the stand is in your tank, or on a little rock of its own on the sand.` }; });
+  desc: `From the Reef Fund at ${[10000, 25000, 50000, 100000, 175000, 250000, 500000, 625000, 750000, 875000][i].toLocaleString('en-US')} given: a coral grown in the Reef Fund nursery. It sits on your Coral Nursery Stand while the stand is in your tank, or on a little rock of its own on the sand.` }; });
 DECOR.nursery.art = STAND_BASE;
 // v29: the trophy turns gold for a Reef Patron (every view reads DECOR[...].art, so this one getter covers them all)
 Object.defineProperty(DECOR.fundplaque, 'art', { get: () => reefGold() ? PLAQUE_GOLD : PLAQUE, enumerable: true });
@@ -1913,7 +1940,7 @@ function sanitize(s) {
   const capOf = t => DECOR[t].curio ? ((out.curios[DECOR[t].curio] || {}).n || 0) * 2 : DECOR[t].max;   // a curio can be placed once per copy found
   const nSets = Math.max(1, Math.min(5, Array.isArray(s.sets) ? s.sets.length : 1));                   // v19: each scene set can hold its own
   const sizeOf = v => { const x = num(v, 1, 0.6, 1.6); return Math.round(x * 10) / 10; };
-  const cleanHeld = v => { if (!Array.isArray(v)) return null; const seen = new Set(), r = Array.from({ length: 7 }, (_, i) => { const k = v[i]; if (typeof k === 'string' && k.startsWith('cs_') && DECOR[k] && !seen.has(k)) { seen.add(k); return k; } return null; }); return r.some(Boolean) ? r : null; };   // v29: the coral stand
+  const cleanHeld = v => { if (!Array.isArray(v)) return null; const seen = new Set(), r = Array.from({ length: 10 }, (_, i) => { const k = v[i]; if (typeof k === 'string' && k.startsWith('cs_') && DECOR[k] && !seen.has(k)) { seen.add(k); return k; } return null; }); return r.some(Boolean) ? r : null; };   // v29: the coral stand
   for (const d of (Array.isArray(s.decor) ? s.decor : [])) if (d && DECOR[d.type] && (d.type !== 'cave' || out.up.cave) && out.decor.filter(x => x.type === d.type).length < capOf(d.type))
     out.decor.push({ type: d.type, x: num(d.x, 0.5, 0.05, 0.95), z: zOf(d.z), t: rand(40, 100), open: 0, uid: Math.round(num(d.uid, 0, 0, 4e9)) || newUid(), s: sizeOf(d.s), on: curioOnOf(d), held: d.type === 'nursery' ? cleanHeld(d.held) : null });
   // put-away items; decorations still count toward their shop limit
@@ -5347,26 +5374,32 @@ document.addEventListener('toggle', e => { const d = e.target; if (!d || !d.data
    milestone every REEF_GROW more grows one more piece of coral on the Restored Reef background, with a line in the
    reef log. state.reef = { given, got: milestones already given out, grow: pieces grown, logT: when each one grew }. */
 const REEF_STEPS = [
-  { k: 'plaque', at: 10000, gives: 'A thank-you note, the Reef Fund trophy, the Coral Nursery Stand and a Pink Bush Coral' },
+  { k: 'plaque', at: 10000, gives: 'A thank-you note and a Pink Bush Coral' },
   { k: 'dawn', at: 25000, gives: 'The Reef Dawn lamp and a Staghorn Coral' },
-  { k: 'rubble', at: 50000, gives: 'Coral Rubble sand and a Brain Coral, and a Dugong starts visiting' },
+  { k: 'rubble', at: 50000, gives: 'The Coral Nursery Stand, Coral Rubble sand and a Brain Coral, and a Dugong starts visiting' },
   { k: 'restored', at: 100000, gives: 'The Restored Reef background and a Finger Coral' },
   { k: 'seadragon', at: 175000, gives: 'The Leafy Sea Dragon in the Shop, and a Table Coral' },
   { k: 'titles', at: 250000, gives: 'The Banggai Cardinalfish in the Shop, fish titles and a Purple Branch Coral' },
-  { k: 'patron', at: 500000, gives: 'Reef Patron on your cards, a golden trophy and a Cauliflower Coral' },
+  { k: 'patron', at: 500000, gives: 'Reef Patron on your cards, the gold Reef Fund Trophy and a Cauliflower Coral' },
+  { k: 'bubble', at: 625000, gives: 'A Bubble Coral' },
+  { k: 'shoal', at: 750000, gives: 'A Red Sea Fan, and a shoal of anthias starts visiting' },
+  { k: 'lettuce', at: 875000, gives: 'A Lettuce Coral' },
   { k: 'nursery', at: 1000000, gives: 'Coral spawning nights, and the Old Turtle starts visiting' },
 ];
 const reefAt = k => REEF_STEPS.find(s => s.k === k).at;
 const REEF_GROW = 150000, REEF_GROW_MAX = 40;
 const fullN = n => Math.round(n).toLocaleString('en-US');   // milestone amounts in full: 10,000 rather than 10.0k
 const REEF_PAGES = [
-  'Dear friend, your shells reached the Reef Fund today. Out past your glass the old reef is mostly rubble now, pale and quiet. We cleared a patch of sand and set down the first frame. It isn’t much yet, but it’s a start, and it’s yours. We’ve sent you a little stand like the ones in our nursery, with your first coral on it; there’ll be more.',
+  'Dear friend, your shells reached the Reef Fund today. Out past your glass the old reef is mostly rubble now, pale and quiet. We cleared a patch of sand, set down the first frame and tied on the first fragment of coral. We grew a second one just like it for you: a little pink bush coral of your own. It isn’t much yet, but it’s a start.',
   'The divers tied the first coral fragments onto the frame this morning, each one with a loop of soft string. At dawn the light comes down pink through the water and the little pieces almost glow. We named the light after them.',
-  'Something big came grazing along the seagrass at the reef’s edge today. It took its time, and nobody wanted to scare it off, so we just watched. We swept the bare patches clear of broken coral and kept the prettiest pieces for you.',
+  'Something big came grazing along the seagrass at the reef’s edge today. It took its time, and nobody wanted to scare it off, so we just watched. We swept the bare patches clear of broken coral and kept the prettiest pieces for you. Your corals were getting crowded on the sand, so we sent you a stand like the ones in our nursery to keep them on.',
   'The first fragments have grown into heads the size of a fist, and fish are moving in between them. From a distance it looks like a reef again. We drew you a picture of it, to hang behind your tank.',
   'Down at the reef’s edge, one of the divers spent an hour watching a clump of seaweed before it swam away. The leafy sea dragons are back! The nursery raised a few to share, and one is waiting for you in the Shop. Look closely: they’re easy to lose among your plants.',
   'The fish here have started putting on airs. A cardinalfish by the nursery refuses to answer to anything but “Sir”. We decided it was only fair that yours could have titles too.',
-  'The council of the Reef Fund met (three divers and a very old turtle) and voted you a Reef Patron. Your trophy has been gilded. The turtle abstained, but it abstains from everything.',
+  'The council of the Reef Fund met (three divers and a very old turtle) and voted you a Reef Patron. We had a trophy made. The turtle abstained, but it abstains from everything.',
+  'A new kind of coral settled in the nursery this week: round and pearly, like a handful of soap bubbles. The fish keep poking it to see if it will pop. It won’t. We sent you one to try.',
+  'Today a cloud of tiny orange fish swept over the reef, thousands of them, turning all at once like one animal. Anthias only come back when a reef is truly alive again, and some have started swimming out your way. We also found a red sea fan as wide as a door; yours is a little smaller.',
+  'Lettuce coral grows in ruffled teal sheets, and in the nursery it’s spreading faster than we can keep up. We saved you a piece before it covers everything.',
   'The nursery is full, and we’ve started planting it out on the reef by hand. Then, three nights after the full moon, every coral on the reef let go at once: millions of tiny pink and white eggs drifting up through the water like snow falling the wrong way. It will happen after every full moon now, and your corals will join in. And the old turtle from the council says it would like to see your tank for itself. From here on the reef will keep growing, a little at a time, for every gift.',
 ];
 const REEF_PIECES = ['A brain coral', 'A purple sea fan', 'A cluster of anemones', 'A staghorn coral', 'A table coral'];   // the same order the background draws them in
@@ -5422,22 +5455,22 @@ function giveAward(k) {                // an award decoration goes in the tank, 
   if (st && standPut(st, k)) return;
   if (state.decor.length < 40) addDecor(k); else state.stored.push({ kind: 'decor', type: k, z: 0, uid: newUid(), hikers: [] });
 }
-function reefReward(i) {                // the Dugong, the Old Turtle, both fish, the titles and the spawning nights need nothing given out: they check what's been given
+function reefReward(i) {                // the visitors, both fish, the titles and the spawning nights need nothing given out: they check what's been given
   const k = REEF_STEPS[i].k;
-  if (k === 'plaque') { giveAward('fundplaque'); giveAward('nursery'); }   // the stand first, so the first coral lands on it
-  if (CORAL_SAMPLES[i] && k !== 'nursery') giveAward(CORAL_SAMPLES[i].k);   // a coral with each milestone up to 500,000
+  if (k === 'rubble') { giveAward('nursery'); const st = standHere(); if (st) standGather(st); }   // the stand first: the corals on the sand hop onto it
+  if (CORAL_SAMPLES[i]) giveAward(CORAL_SAMPLES[i].k);   // a coral with each milestone up to 875,000
   if (k === 'dawn') { if (!state.lightOwned.includes('dawn')) state.lightOwned.push('dawn'); }
   else if (k === 'rubble') { if (!state.sandOwned.includes('rubble')) state.sandOwned.push('rubble'); }
   else if (k === 'restored') { if (!state.bgOwned.includes('restored')) state.bgOwned.push('restored'); }
-  else if (k === 'patron') { sprites.clear(); glyphs.clear(); }   // the trophy turns gold
-  else if (k === 'nursery') giveAward('nursery');   // in case an older tank never got its stand
+  else if (k === 'patron') { giveAward('fundplaque'); sprites.clear(); glyphs.clear(); }   // the trophy, gold
+
 }
 /* v29: the Coral Nursery Stand. Its corals live on it (d.held: seven pedestals, each a coral or empty), not as
    separate decorations. New corals go onto it while it's in the tank; putting it away sets them down on the sand;
    placing it again gathers them back up. */
 const isCoral = k => typeof k === 'string' && k.startsWith('cs_') && !!DECOR[k];
 const standHere = () => state.decor.find(d => d.type === 'nursery') || null;
-function standHeld(st) { if (!Array.isArray(st.held) || st.held.length !== 7) st.held = Array.from({ length: 7 }, (_, i) => (Array.isArray(st.held) && st.held[i]) || null); return st.held; }
+function standHeld(st) { if (!Array.isArray(st.held) || st.held.length !== STAND_N) st.held = Array.from({ length: STAND_N }, (_, i) => (Array.isArray(st.held) && st.held[i]) || null); return st.held; }
 function standFree(st) { if (!st) return -1; const h = standHeld(st), i = STAND_FILL.find(j => !h[j]); return i == null ? -1 : i; }
 function standPut(st, k) { const i = standFree(st); if (i < 0) return false; standHeld(st)[i] = k; return true; }
 function coralLift(d, st) {             // a loose coral leaves the sand for the stand (anything riding on it moves over too)
@@ -5474,12 +5507,12 @@ let standSel = null;
 function openStandSheet(st) {           // move corals between pedestals, or take one down onto the sand
   const h = standHeld(st), C = k => CORAL_SAMPLES.find(c => c.k === k);
   const slot = i => { const c = h[i] && C(h[i]), on = standSel === i;
-    return `<button data-slot="${i}" style="flex:1;min-width:0;padding:10px 4px;font-size:12px;${on ? 'background:rgba(255,209,102,.3);' : ''}${c ? '' : 'opacity:.55;'}">${c ? `<span style="color:${c.dot}">●</span> ${c.name.replace(' Coral', '')}` : '· empty ·'}</button>`; };
+    return `<button data-slot="${i}" style="flex:1;min-width:0;padding:9px 2px;font-size:11px;line-height:1.2;${on ? 'background:rgba(255,209,102,.3);' : ''}${c ? '' : 'opacity:.55;'}">${c ? `<span style="color:${c.dot}">●</span> ${c.name.replace(' Coral', '')}` : '· empty ·'}</button>`; };
   const sel = standSel != null && h[standSel] ? C(h[standSel]) : null;
   showModal(`<h2>🪸 Coral Nursery Stand</h2>
     <p class="sub">${sel ? `Moving the <b>${sel.name}</b>: tap another pedestal to swap, or take it down.` : 'Tap a coral, then tap another pedestal to move it there.'}</p>
-    <p class="sub" style="margin:10px 0 4px;opacity:.7">Back row</p><div class="btns">${[0, 1, 2].map(slot).join('')}</div>
-    <p class="sub" style="margin:10px 0 4px;opacity:.7">Front row</p><div class="btns">${[3, 4, 5, 6].map(slot).join('')}</div>
+    <p class="sub" style="margin:10px 0 4px;opacity:.7">Back row</p><div class="btns" style="gap:4px">${[0, 1, 2, 3, 4].map(slot).join('')}</div>
+    <p class="sub" style="margin:10px 0 4px;opacity:.7">Front row</p><div class="btns" style="gap:4px">${[5, 6, 7, 8, 9].map(slot).join('')}</div>
     ${sel ? '<div class="btns" style="margin-top:10px"><button data-down>⤓ Put it on the sand</button></div>' : ''}
     <button class="wide pri" data-ok style="margin-top:12px">Done</button>`);
   const card = $('#modalCard');
@@ -9807,14 +9840,22 @@ function pfDugong() {                   // v29: a dugong: a plump grey-brown bod
   };
   return M;
 }
-const PF_VIS = { turtle: pfTurtle, oldturtle: pfOldTurtle, ray: pfStingray, crab: () => pfCrab({ col: '#ff6b4a', tip: '#7a2414' }), octopus: pfOcto, jelly: pfMoonJelly, otter: pfOtter, duck: pfDuck,
+const PF_VIS = {
+  shoal: () => pfFish({ body: { H: .3, peak: .45, b: .85, ped: .09, kt: 1, kb: 1 }, tail: { type: 'fork', T: .6, TH: .34, amp: .32, flow: .05 },
+    top: [[-1, .09], [-.75, .15], [-.4, .24], [0, .29], [.35, .28], [.62, .22], [.84, .14], [.97, .06], [1, .02]],
+    bot: [[-1, .09], [-.75, .16], [-.4, .25], [0, .29], [.35, .27], [.62, .2], [.84, .12], [.97, .05], [1, .02]],
+    fins: [['dorsal', -.08, -.32, -1, [[-.4, -.3], [-.26, -.52], [-.14, -.48]]], ['anal', -.25, -.78, 1, [[-.84, .22], [-.62, .38], [-.3, .4]]]],
+    pect: { x: .38, y: .06, len: .22, wid: .07, ang: 2.5 }, eye: { x: .7, y: -.04, r: .11, iris: '#ffd0e0' }, gill: .48,
+    paint: (x, yn) => yn > .15 ? ['b', .8, '#ffd8c2'] : 'b',
+    fin: () => ['b', .85, '#ffb38a'] }),
+  turtle: pfTurtle, oldturtle: pfOldTurtle, ray: pfStingray, crab: () => pfCrab({ col: '#ff6b4a', tip: '#7a2414' }), octopus: pfOcto, jelly: pfMoonJelly, otter: pfOtter, duck: pfDuck,
   combjelly: pfCombJelly, anglerfish: pfAngler, manta: pfManta, diver: pfDiver, whale: pfWhale, dugong: pfDugong, gannet: pfGannet, boneworm: pfBoneworms, vampsquid: pfVampSquid,
   ghostcrab: () => pfCrab({ col: '#d8f3ff', tip: '#6c8a9a', y0: -1.25, front(x, y) {     // the captain's hat
     if (y > -.68 && y < -.58 && Math.abs(x) < .58 - Math.abs(y + .63) * 2) return { k: '#4a4f72', L: .8, ch: '=' };
     if (y <= -.68 && pfEl(x, y, 0, -.68, .34, .3) < 1) { const band = y > -.75; return { k: band ? '#ffd166' : '#4a4f72', L: band ? .95 : .6 + .35 * (1 - Math.abs(x) / .34), ch: band ? '-' : null, em: .3 }; }
     return null;
   } }) };
-const PF_VIS_COL = { octopus: '#ff7b72' };
+const PF_VIS_COL = { octopus: '#ff7b72', shoal: '#ff8a5b' };
 // the traveling merchant: a crab carrying its shop, a pack with a gold $ under a striped awning, a lantern on the corner
 const PF_MERCH = { merchant: () => pfCrab({ col: '#ff9b54', tip: '#a0461a', y0: -1.75, back(x, y, o) {
   const lamp = o.st.lamp || 0, lx = .68, ly = -1.1 + Math.sin(o.t * 1.4) * .02;
@@ -13381,7 +13422,7 @@ function showHelp() {
       'Ambient from the <b>follow cam</b> dims the screen too, and can <b>📍 stay on the fish</b> you\'re following or <b>🔀 wander</b> to others: tap the screen to switch.'])}
     ${sec('🪸', 'The Reef Fund', [
       'Give shells to restore the reef outside your tank, in <b>⋯ More → 🌊 Reef</b>. Shells you give are gone for good.',
-      'Milestones at 10,000, 25,000, 50,000, 100,000, 175,000, 250,000, 500,000 and 1,000,000 given each bring a page of the Reef’s story and a gift: a trophy and the Coral Nursery Stand, a lamp, a sand and a Dugong visitor, a background, the Leafy Sea Dragon, the Banggai Cardinalfish and fish titles, and the Reef Patron title. Every milestone up to 500,000 also sends a coral. At 1,000,000 the Old Turtle starts visiting, and the reef spawns on the three nights after every full moon.',
+      'Milestones at 10,000, 25,000, 50,000, 100,000, 175,000, 250,000, 500,000, 625,000, 750,000, 875,000 and 1,000,000 given each bring a page of the Reef’s story. Every one up to 875,000 sends a coral, ten in all. Along the way come a lamp, the Coral Nursery Stand, a sand and a Dugong visitor, a background, the Leafy Sea Dragon, the Banggai Cardinalfish and fish titles, the Reef Patron title and its gold trophy, and a shoal of anthias. At 1,000,000 the Old Turtle starts visiting, and the reef spawns on the three nights after every full moon.',
       'While the <b>Coral Nursery Stand</b> is in your tank, your corals sit on it: select it in Arrange and tap <b>🪸 Arrange corals</b> to move them around or take one down onto the sand. Put the stand away and they all go down onto the sand; place it again and they hop back on.',
       'After that, every 150,000 more grows a piece of coral on the <b>Restored Reef</b> background, and the reef log notes where it took root.',
       'From 250,000 given, any fish can wear a title: open its Details and tap <b>🎩 Title</b>. A title costs 2,500 (Lord, Lady, Duke and Duchess 10,000) the first time that fish gets it; after that it can switch back to it free, and taking a title off is free.',
