@@ -566,7 +566,10 @@ function drawArtLive(g, a, x0, y0, fs, rim) {
   g.font = font(fs);
   const ry = a.ry;                     // v28: a sprite can pull a row closer (the eel's fin tucks up under its body)
   if (rim) { g.strokeStyle = rim; g.lineWidth = Math.max(1.6, fs / 9); g.lineJoin = 'round'; for (const [r, c, t] of a.runs) g.strokeText(t, x0 + c * cw, y0 + (ry ? ry[r] ?? r : r) * lh); }
-  for (const [r, c, t, col] of a.runs) { g.fillStyle = col; g.fillText(t, x0 + c * cw, y0 + (ry ? ry[r] ?? r : r) * lh); }
+  for (const [r, c, t, col] of a.runs) {
+    g.fillStyle = col; const yy = y0 + (ry ? ry[r] ?? r : r) * lh; g.fillText(t, x0 + c * cw, yy);
+    if (a.block) g.fillText(t, x0 + c * cw, yy + lh * 0.06);   // v29: a block glyph is a hair shorter than its row: overlap them, so no seam shows between rows
+  }
 }
 /* Sprite cache: each piece of art is painted once (glow included) into a small offscreen canvas,
    then stamped with drawImage. Blurred text is one of the most expensive canvas operations, so
@@ -1278,7 +1281,7 @@ function genRock({ w, h, seed, inside, palette, moss, pits, rough = 0.25 }) {
     }
     lines.push(line); cols.push(crow);
   }
-  return compile(lines, (rr, cc) => cols[rr][cc] || '#888');
+  const A = compile(lines, (rr, cc) => cols[rr][cc] || '#888'); A.block = true; return A;   // v29: block-built (rows drawn overlapping, see drawArtLive)
 }
 const inEllipse = (x, y, cx, cy, rx, ry) => (((x - cx) * CH_AR) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1;
 const STONE = {
@@ -1334,7 +1337,7 @@ function blockArt(w, h, paint, pal, { seed = 1, rough = 0.15, glow = '', dull = 
     }
     lines.push(line); cols.push(crow);
   }
-  return compile(lines, (rr, cc) => cols[rr][cc] || '#888');
+  const A = compile(lines, (rr, cc) => cols[rr][cc] || '#888'); A.block = true; return A;   // v29: block-built (rows drawn overlapping, see drawArtLive)
 }
 const DPAL = {
   s: ['#3c4046', '#7b828a', '#b9bfc5'], d: ['#0a0d12', '#121822', '#1b2230'], p: ['#3a3f46', '#5a6068', '#7a8088'], f: ['#b5172f', '#e63946', '#ff6b6b'],
@@ -4548,7 +4551,7 @@ function updateBottle(dt) {
   else if (bottle.ph === 'sink') { bottle.y += 0.45 * k; bottle.x = clamp(bottle.x + Math.sin(T * 1.2) * 0.2 * k, 20, W - 20); const fl = duneY(bottle.x) - 4; if (bottle.y >= fl) { bottle.y = fl; bottle.ph = 'rest'; spawnBubble(bottle.x, fl - 6, 0.2); } }
   else if ((bottle.life -= dt) <= 0) bottle = null;
 }
-function drawBottle() { if (bottle) drawArt(BOTTLE_ART, bottle.x, bottle.y, 14, bottle.ph === 'rest' ? Math.min(1, bottle.life / 20) : 1); }
+function drawBottle() { if (bottle) drawArt(BOTTLE_ART, bottle.x, bottle.y, 14, bottle.ph === 'rest' ? Math.min(1, bottle.life / 20) : 1, null, 0, DECOR_EDGE); }
 function openBottle() {
   const all = BOTTLE_MSGS.map((_, i) => i), unseen = all.filter(i => !state.bottleSeen.includes(i));
   const i = pick(unseen.length ? unseen : all);
@@ -5341,7 +5344,7 @@ function drawFinds() {
   ctx.textAlign = 'center';
   for (const fd of state.finds) {
     const C = findInfo(fd.key), tw = 0.5 + 0.5 * Math.sin(T * 2.6 + fd.ph), known = fd.src !== 'sand';
-    if (known) drawArt(C.a, fd.x, fd.y - 4 * UK, 12 * UK, 1, C.glow || null, C.glow ? 6 : 0);   // gifts and visitor drops show what they are
+    if (known) drawArt(C.a, fd.x, fd.y - 4 * UK, 12 * UK, 1, C.glow || null, C.glow ? 6 : 0, DECOR_EDGE);   // gifts and visitor drops show what they are
     else { ctx.font = font(11 * UK); ctx.fillStyle = '#cdb68a'; ctx.globalAlpha = 0.9; ctx.fillText('.^.', fd.x, fd.y); }   // a little mound in the sand
     ctx.globalAlpha = 0.35 + 0.65 * tw;
     drawGlyph('✦', fd.src === 'gift' || fd.src === 'wish' ? '#ff9ec0' : '#ffe9a8', fd.x + 6 * UK, fd.y - 13 * UK, 11 * UK, 8);
@@ -7238,7 +7241,7 @@ function render() {
   }
   drawDrifters(false);
   // feeder
-  if (state.up.feeder) drawArt(FEEDER, feederX(), surfY - FEEDER.h * lhAt(FEEDER_FS) / 2 + 4, FEEDER_FS);
+  if (state.up.feeder) drawArt(FEEDER, feederX(), surfY - FEEDER.h * lhAt(FEEDER_FS) / 2 + 4, FEEDER_FS, 1, null, 0, DECOR_EDGE);
   drawAlgae();                       // v15: on the front glass, in front of everything in the tank
   if (!calmNow()) drawHikers('glass');   // v17: bladder snails grazing the glass
   // lamp color over the tank; the blacklight darkens and purples everything so glowing things pop
@@ -7274,7 +7277,7 @@ function render() {
   // v15: wish bubbles, and gifts being carried
   if (!follow) for (const f of state.fish) {
     if (!photo) drawWish(f);           // v21: photo mode hides wish bubbles
-    if (f.gift) { const dm = fishDims(f), C = findInfo(f.gift.key); drawArt(C.a, f.x + f.dir * (dm.w / 2 + 6 * UK), f.y + 2, 10 * UK, 1, C.glow || null, C.glow ? 5 : 0); }
+    if (f.gift) { const dm = fishDims(f), C = findInfo(f.gift.key); drawArt(C.a, f.x + f.dir * (dm.w / 2 + 6 * UK), f.y + 2, 10 * UK, 1, C.glow || null, C.glow ? 5 : 0, DECOR_EDGE); }
   }
   // mood emotes
   ctx.textAlign = 'center';
@@ -7433,7 +7436,7 @@ function drawDecor(d) {
   if (DECOR[d.type].rock || DECOR[d.type].block) {   // soft contact shadow on the sand
     ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(g.x, g.base + 4, g.art.w * cwAt(g.fs) * 0.44, 4, 0, 0, 7); ctx.fill();
   }
-  const D = DECOR[d.type]; drawArt(g.art, g.x, g.cy, g.fs, D.rock ? 0.9 : 1, D.glow || null, D.glow ? 6 : 0, isCoral(d.type) || d.type === 'fundplaque' ? DECOR_EDGE : decoEdge());   // v29: corals and the trophy always get an outline
+  const D = DECOR[d.type]; drawArt(g.art, g.x, g.cy, g.fs, D.rock ? 0.9 : 1, D.glow || null, D.glow ? 6 : 0, DECOR_EDGE);   // v29: every decoration has its outline
   if (d.type === 'nursery') drawStandCorals(d, g);
 }
 function drawStandCorals(d, g) {        // v29: each coral on the stand, back row first, each with its own outline so they don't run together
@@ -7441,9 +7444,10 @@ function drawStandCorals(d, g) {        // v29: each coral on the stand, back ro
   const cw = cwAt(g.fs), lh = lhAt(g.fs), left = g.x - g.art.w * cw / 2, top = g.cy - g.art.h * lh / 2;
   STAND_SLOTS.forEach(([sx, dy], i) => { const C = h[i] && CORAL_SAMPLES.find(c => c.k === h[i]); if (C) drawArt(C.standArt, left + sx * cw, top + (dy - 3.9 + 2) * lh, g.fs, 1, null, 0, DECOR_EDGE); });
 }
-// v21.3: with a project behind them, decor and plants get a soft dark outline so they don't melt into it
+// v21.3: with a project behind them, decor and plants get a soft dark outline so they don't melt into it.
+// v29 (Crim: all the glyphs alike): they always have it now, like the fish
 const DECOR_EDGE = 'rgba(3,14,22,0.6)';
-const decoEdge = () => { const k = state.projOn; return k && state.proj[k] && (state.proj[k].st || state.proj[k].end) ? DECOR_EDGE : null; };
+const decoEdge = () => DECOR_EDGE;
 // the cave's heart glows on top of the lamp shade and the night, so the cave always stands out
 const caveHeart = () => { const c = state.decor.find(d => d.type === 'cave'); if (!c) return null; const g = decorGeom(c); return [g.x, g.cy - g.art.h * lhAt(g.fs) / 2 - 9 + Math.sin(T * 1.6) * 1.5]; };
 function drawCaveHeart() {
@@ -7575,7 +7579,15 @@ function drawFish(f, alpha = 1) {
    The fins sway, lean back when it swims, and flip and squeeze with the body when it turns. Dyes and Rare colors color
    the drawn parts the way they color every fish's letters (the pearls and the eye stay as they are). A baby is a tiny
    two-stripe glyph; only its forked tail is drawn, its two roots close together, then fanning out. */
+/* v29 (Crim: outlined like all the glyphs): drawn twice, a thin dark outline round every drawn part first and the colours
+   over it, so one dot's outline never smudges into the next. The faint webbing dots get none (it went muddy), and
+   neither does a Banggai blending into its perch (tint), or the outline would give it away. */
 function drawBanggai(f, x, y, PZ, alpha, hue, tint = null) {   // tint(x, y): a color for every part (camouflage)
+  if (!tint) { ctx.save(); ctx.strokeStyle = 'rgba(3,14,22,0.35)'; ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(1, fishDims(f).fs * OCTO_EDGE_W); drawBanggaiPass(f, x, y, PZ, alpha, hue, null, true); ctx.restore(); }
+  drawBanggaiPass(f, x, y, PZ, alpha, hue, tint, false);
+}
+function drawBanggaiPass(f, x, y, PZ, alpha, hue, tint, edge) {
+  const put = (t, px, py) => edge ? ctx.strokeText(t, px, py) : ctx.fillText(t, px, py);
   const S = SPECIES[f.sp], dm = fishDims(f), cw = cwAt(dm.fs), lh = lhAt(dm.fs), baby = stageOf(f.xp) === 0;
   const bw = (baby ? S.tankFry : S.tank)[0][0].length, d = PZ.side * PZ.sx, dd = (d >= 0 ? 1 : -1) * Math.max(0.12, Math.abs(d));
   const V = f.var ? VARIANTS[f.var] : null, gradV = V && (V.grad || V.prism || V.aurora);
@@ -7588,7 +7600,7 @@ function drawBanggai(f, x, y, PZ, alpha, hue, tint = null) {   // tint(x, y): a 
     return dye ? dyeCell(base, dye, t, 1, Math.round(c), dph) : base;
   };
   const A = alpha * 0.95;
-  const dot = (px, py, key, s, ch = '•', a = 1) => { ctx.globalAlpha = A * a; ctx.fillStyle = col(key, px, py); ctx.font = font(Math.max(5, dm.fs * s)); ctx.fillText(ch, px, py); };
+  const dot = (px, py, key, s, ch = '•', a = 1) => { if (edge && a < 0.9) return; ctx.globalAlpha = A * a; ctx.fillStyle = col(key, px, py); ctx.font = font(Math.max(5, dm.fs * s)); put(ch, px, py); };
   ctx.save(); ctx.translate(x, y); ctx.rotate(PZ.ang); ctx.scale(1, PZ.sy);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   if (baby) {                                            // the baby's forked tail: two short strokes off the back stripe
@@ -7612,7 +7624,7 @@ function drawBanggai(f, x, y, PZ, alpha, hue, tint = null) {   // tint(x, y): a 
     for (let s = step * 0.5; s <= end; s += step) {
       const [px, py] = at(s), [xa, ya] = at(Math.max(0, s - step * 0.5)), [xb, yb] = at(Math.min(end, s + step * 0.5));
       let ang = Math.atan2(yb - ya, xb - xa); if (ang > Math.PI / 2) ang -= Math.PI; if (ang <= -Math.PI / 2) ang += Math.PI;
-      ctx.fillStyle = col('s', px, py); ctx.save(); ctx.translate(px, py); ctx.rotate(ang); ctx.fillText('-', 0, 0); ctx.restore();
+      ctx.fillStyle = col('s', px, py); ctx.save(); ctx.translate(px, py); ctx.rotate(ang); put('-', 0, 0); ctx.restore();
     }
   };
   const RX = 0.15, sx = X(8.9), ex = X(5.15);            // the tail stalk's end; the snout; where the head starts
@@ -7624,7 +7636,7 @@ function drawBanggai(f, x, y, PZ, alpha, hue, tint = null) {   // tint(x, y): a 
   const exx = X(7), eyy = -0.1 * lh;                     // the eye line, with a gap round the eye
   { const x0 = X(6.45), y0 = -1.05 * lh, x1 = X(7.55), y1 = 0.81 * lh;
     for (let i = 0; i <= 10; i++) { const t = i / 10, px = x0 + (x1 - x0) * t, py = y0 + (y1 - y0) * t; if (Math.hypot(px - exx, py - eyy) < cw * 0.95) continue; dot(px, py, 'k', 1.15); } }
-  ctx.globalAlpha = alpha; ctx.fillStyle = tint ? mixAny(tint(x + exx, y + eyy), '#f4efe2', 0.35) : '#16181d'; ctx.font = 'bold ' + font(dm.fs * 2.2); ctx.fillText('°', exx, eyy + dm.fs * 2.2 * 0.22);   // the bold black eye
+  ctx.globalAlpha = alpha; ctx.fillStyle = tint ? mixAny(tint(x + exx, y + eyy), '#f4efe2', 0.35) : '#16181d'; ctx.font = 'bold ' + font(dm.fs * 2.2); put('°', exx, eyy + dm.fs * 2.2 * 0.22);   // the bold black eye
   for (const c of [2, 5]) for (let i = 0; i <= 8; i++) dot(X(c), (-1.2 + 2.4 * i / 8) * lh, 'k', 1.42);   // the two lines through the body
   const fD = ray(2, -1.2, 1.4, 1.62, 0.8, 1.1, 0), fA = ray(2, 1.2, 1.05, -1.55, -0.85, 1.0, 2);   // the tall top fin, the long one below
   const fd = ray(5, -1.2, 0.35, 1.6, 1.25, 1.1, 1), fP = ray(5, 1.2, 0.75, -1.6, -1.15, 1.0, 3);   // the short front one, the one below it
@@ -7635,7 +7647,7 @@ function drawBanggai(f, x, y, PZ, alpha, hue, tint = null) {   // tint(x, y): a 
   wisp(fd, [[0.5, 0.7, 0.15]]);
   for (let i = 0; i <= 3; i++) for (const yy of [-0.3, 0.3]) dot(X(RX + 0.55 - i * 0.22), yy * lh, 'k', 1.15);   // the tail stalk's two dark lines
   ctx.globalAlpha = alpha; ctx.font = 'bold ' + font(dm.fs * 1.15);
-  for (const c of [RX + 0.6, RX + 0.1]) { ctx.fillStyle = col('s', X(c)); ctx.fillText('-', X(c), 0); }   // tan between them
+  for (const c of [RX + 0.6, RX + 0.1]) { ctx.fillStyle = col('s', X(c)); put('-', X(c), 0); }   // tan between them
   ray(RX - 0.2, -0.28, 1.5, 0.02, 0.62, 0.85, 5);        // the top streamer: carries on from the body's line, then curves up
   ray(RX - 0.2, 0.28, 1.35, -0.02, -0.24, 0.85, 6);      // the bottom one: only a slight curve down
   ctx.restore();
