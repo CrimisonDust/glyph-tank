@@ -681,8 +681,8 @@ const SPECIES = {
   // v28: a coconut octopus: a speckled reddish-brown dome, an eye up front, and arms that curl and walk along the sand.
   // More often than not it settles onto a rock, a decoration or a project and takes on its colors (see "camouflage").
   octo: { name: 'Coconut Octopus', price: 950, rate: 5.0, speed: 0.45, fs: 14, cm: 40, bottom: true, camo: true,
-    frames: [[' .-"""-. ', '(: ° ° :)', ' /(/|\\)\\ '], [' .-"""-. ', '(: ° ° :)', ' \\(\\|/)/ ']],   // v28: seen from the front (eyes set close, like a real one's); in the tank its arms are drawn live
-    mask: [' mmmmmmm ', 'msmEmEmsm', ' aaaaaaa '], pal: { m: '#b84d32', a: '#a3432a', s: '#f6e8dc' }, desc: 'Walks on its arms, and loves to hide on rocks and decorations by taking on their colors.' },
+    frames: [[' .-°-°-. ', '(: .:. :)', ' /(/|\\)\\ '], [' .-°-°-. ', '(: .:. :)', ' \\(\\|/)/ ']],   // v29: facing you, its two eyes raised up on the line along the top of its head (Crim's pick); in the tank its arms are drawn live
+    mask: [' mmEmEmm ', 'msmsssmsm', ' aaaaaaa '], pal: { m: '#b84d32', a: '#a3432a', s: '#f6e8dc' }, desc: 'Walks on its arms, and loves to hide on rocks and decorations by taking on their colors.' },
   // v29: from the Reef Fund at 250,000 given. Silvery, with three black bars (one through the eye), a tall first
   // dorsal fin, long trailing fins behind it, and white pearl spots. Hangs almost still near cover.
   banggai: { name: 'Banggai Cardinalfish', price: 1300, rate: 6.4, speed: 0.55, fs: 14, cm: 8, fund: 250000,
@@ -9070,7 +9070,11 @@ function pfOcto(striped) {
       const nz = Math.sqrt(Math.max(0, 1 - T.n * T.n)), lit = pfLit(T.nx, T.ny, nz);
       return skin(x, y, lit, ((T.u * 7) % 1) < .45);
     }
-    if (pfEl(x, y, .1, .16, .24, .1) < 1) return { k: ['c', .3, '#3a1410'], L: .7, ch: '~' };   // the web between the arm roots
+    { const dx = x - .1, dy = y - .1, rr = Math.hypot(dx, dy * 1.15), off = Math.abs(Math.atan2(dx, dy));   // the web: a scalloped skin
+      if (y > .04 && off < 1.5 && rr < .4 - .12 * Math.abs(Math.sin(off * 4.6))) {                        // between the arm roots, a dip between each pair
+        const edge = rr > .34 - .12 * Math.abs(Math.sin(off * 4.6));
+        return { k: edge ? ['c', .2, '#ffffff'] : ['c', .22, '#2a0e0a'], L: edge ? .95 : .62 + .25 * (1 - rr / .4), ch: edge ? '~' : null };
+      } }
     return null;
   };
   return M;
