@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Glyph Tank v27.0 -->
+<!-- Glyph Tank v29.0 -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -338,11 +338,11 @@ body.photo #hud,body.photo #bar,body.photo #feedPop,body.photo #banner,body.phot
 .cpImgW{flex:1 1 auto;min-height:0;display:flex;justify-content:center;align-items:center}
 #cpImg{max-width:100%;max-height:min(64vh,640px);object-fit:contain;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.5)}
 #cpStyles{display:flex;gap:6px}
-#cpStyles button{flex:1;border:1px solid rgba(140,220,255,.18);background:rgba(255,255,255,.05);color:inherit;border-radius:12px;padding:8px 4px;font:600 12.5px inherit;font-family:inherit}
+#cpStyles button{flex:1;border:1px solid rgba(140,220,255,.18);background:rgba(255,255,255,.05);color:inherit;border-radius:12px;padding:8px 4px;font-weight:600;font-size:12.5px;font-family:inherit;font-family:inherit}
 #cpStyles button.on{background:rgba(126,232,250,.22);border-color:rgba(126,232,250,.5)}
 #cpStyles button.lock{opacity:.55}
 .cpBtns{display:flex;gap:8px}
-.cpBtns button{flex:1;border:0;border-radius:14px;padding:11px 8px;font:700 14px inherit;font-family:inherit;color:inherit;background:rgba(255,255,255,.08)}
+.cpBtns button{flex:1;border:0;border-radius:14px;padding:11px 8px;font-weight:700;font-size:14px;font-family:inherit;color:inherit;background:rgba(255,255,255,.08)}
 .cpBtns button.pri{background:rgba(126,232,250,.85);color:#032029}
 @media (orientation: landscape) and (max-height: 520px) {   /* sideways: the picture on the left, the buttons in a column beside it */
   .cpBox{width:min(680px,100%);display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto 1fr auto auto;column-gap:14px;row-gap:8px}
@@ -511,7 +511,8 @@ function mulberry(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Ma
 
 const FONT = '"SF Mono", ui-monospace, Menlo, Monaco, "DejaVu Sans Mono", monospace';
 const fontCache = {};
-const font = fs => fontCache[fs] || (fontCache[fs] = `${fs}px ${FONT}`);
+let fontN = 0;
+const font = fs => fontCache[fs] || (++fontN > 400 && (fontN = 1, Object.keys(fontCache).forEach(k => delete fontCache[k])), fontCache[fs] = `${fs}px ${FONT}`);   // v29: emptied now and then, so it never keeps growing
 let CW14 = 8.4;                       // char width at 14px, measured at layout
 const cwAt = fs => CW14 * fs / 14;
 const lhAt = fs => fs * 1.12;
@@ -1815,8 +1816,12 @@ function serialize() {
     algae: state.algae.map(a => ({ x: Math.round(a.x * 1000) / 1000, y: Math.round(a.y * 1000) / 1000, s: Math.round(a.s * 1000) / 1000, seed: a.seed })),
   });
 }
+let saveWarned = false;
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(serialize())); } catch (e) { /* storage unavailable (e.g. some file:// viewers) */ }
+  try { localStorage.setItem(KEY, JSON.stringify(serialize())); saveWarned = false; }
+  catch (e) {   // storage unavailable (e.g. some file:// viewers); v29: if it's full, say so (once, until a save works again)
+    if (!saveWarned && (e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22))) { saveWarned = true; try { toast("Couldn't save: this phone's storage is full", 4000); } catch (e2) {} }
+  }
 }
 /* Layers: 0 = back, 1 = mid (both behind the fish, same as v5's two layers), 2 = front (in front of the fish) */
 const zOf = v => v === 3 || v === '3' ? 3 : v === 2 || v === '2' ? 2 : v ? 1 : 0;
@@ -7121,7 +7126,7 @@ function arriveFront(f) {
 }
 function moveFishTo(id, dest) {
   const src = findFishAnywhere(id); if (!src) return false;
-  const { f, from } = src, hib = from !== 'front' && from !== 'back';
+  const { f, from } = src;
   if (dest === 'front') {
     if (from === 'front') return false;
     if (from === 'back') return bringToFront(f);
@@ -7152,7 +7157,7 @@ function moveFishTo(id, dest) {
   else from.fish = from.fish.filter(x => x !== f);
   t.fish.push(Object.assign(fishOut(f), { mate: null }));
   buzz(); Snd.bubble(0.4); save(); toast(`${f.name} moved to ${t.name} 💤`, 1800);
-  return !hib || true;
+  return true;
 }
 function sellHib(t, f) {
   const v = sellValue(f); earn(v); fishGone(f);

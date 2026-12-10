@@ -39,6 +39,7 @@ The Reef Fund, corals for your tank, new animals and fish titles: somewhere to p
   - Its close-up is rebuilt from photos: a deep cream body shading to greyish-brown at the belly, with three black bars that flow straight on into thin black fins (a tall curved top fin, a long bottom fin, a short spike and a pelvic fin with grey webbing), an even V of black tail streamers edged with tiny pearls, a little tan webbing, scattered pearl spots that stay put, and a soft shine.
 - **🎩 Fish titles**, from 250,000 given. In a fish's Details, tap 🎩 Title to make it Sir, Madam, Captain, Professor, Doctor, Little Prince, Little Princess, Baron or Baroness (2,500 each), or Lord, Lady, Duke or Duchess (10,000 each). Any fish can wear any title. Each title is paid for once per fish; after that the fish can switch back to it free, and taking a title off is free. The title shows on the fish card, Details, the tank list, the follow cam and portrait cards: "Sir Zigzag".
 - Save format 14 (was 13). Older tanks start with nothing given and no titles.
+- **Fixes** (from a code review): the photo preview's buttons get the text size and weight they were meant to have (two style lines the browser ignored); a font list that kept growing while the tank was open now empties itself; if the phone's storage is full, the game says it couldn't save (once) instead of failing silently.
 
 ## v28.3 (2026-12-09)
 A first balance pass: shells were piling up with too little to spend them on.
