@@ -1533,32 +1533,36 @@ const SAMPLE_CORALS = {
     a.fn((x, y) => y < by && ((Math.sin(Math.floor(x * 2 / s + 40) * 127.1 + Math.floor(y * 2 / s + 40) * 311.7) * 43758.5453) % 1 + 1) % 1 > 0.82 && Math.abs(x - cx) < 3.4 * s && y > by - 3.6 * s, 'Q');
     a.rect(cx - 3.8 * s, by - 0.15 * s, cx + 3.8 * s, by + 0.05 * s, '');   // a clean line where it sits
   },
-  bubble(a, cx, by, s) {      // a bubble coral: a mound of pearly bubbles. At this size a bubble is half a cell, which
-    // comes out square, so they're set in a checker: every one gets its own outline
-    a.fn((x, y) => inEllipse(x, y, cx, by, 3.7 * s, 3.9 * s) && y < by && (Math.floor(x) + Math.floor(y * 2)) % 2 === 0, 'B');
-    a.fn((x, y) => inEllipse(x, y, cx, by, 3.7 * s, 3.9 * s) && y < by && (Math.floor(x) + Math.floor(y * 2)) % 4 === 0, 'Q');
+  bubble(a, cx, by, s) {      // a bubble coral (from Crim's photos): a round ball of pale sea-green oval bubbles. A bubble
+    // is one cell (cells are tall, so they come out oval), pale ones and shaded ones in a checker
+    a.fn((x, y) => inEllipse(x, y, cx, by - 0.2 * s, 3.6 * s, 3.7 * s) && y < by, 'E');
+    a.fn((x, y) => inEllipse(x, y, cx, by - 0.2 * s, 3.6 * s, 3.7 * s) && y < by && (Math.floor(x) + Math.floor(y)) % 2 === 0, 'B');
   },
-  fan(a, cx, by, s) {         // a red sea fan: a flat lacy fan on a short stem, with holes right through it
-    const fy = by - 0.7 * s, inFan = (x, y, k) => y < fy && ((x - cx) / (3.5 * s * k)) ** 2 + ((y - fy) / (3.6 * s * k)) ** 2 < 1;
-    a.rect(cx - 0.35 * s, by - 1.0 * s, cx + 0.35 * s, by, 'f');
-    a.fn((x, y) => inFan(x, y, 1), 'f');
-    a.fn((x, y) => inFan(x, y, 0.85) && Math.floor(x) % 2 === 1 && Math.floor(y * 2) % 2 === 1, '');   // the lace: a grid of little holes
+  fan(a, cx, by, s) {         // a red sea fan (from Crim's photos): an upright tree of thin magenta branches, wider than tall
+    const P = (dx, dy) => [cx + dx * s, by - dy * s];
+    const seg = [[0, 0, 0, 1.0], [0, 1.0, -2.0, 2.4], [-2.0, 2.4, -3.3, 3.3], [-2.0, 2.4, -2.1, 3.9], [0, 1.0, -0.8, 3.2], [-0.8, 3.2, -1.1, 4.2], [-0.8, 3.2, 0.1, 4.3],
+      [0, 1.0, 0.9, 3.1], [0.9, 3.1, 1.2, 4.2], [0, 1.0, 2.1, 2.3], [2.1, 2.3, 3.3, 3.2], [2.1, 2.3, 2.3, 3.8], [-3.0, 1.7, -1.4, 1.8], [3.0, 1.6, 1.4, 1.7]];
+    branches(a, seg.map(([x0, y0, x1, y1]) => [...P(x0, y0), ...P(x1, y1)]), 0.3 * s, 'M');
   },
-  lettuce(a, cx, by, s) {     // a lettuce coral: ruffled teal plates stacked up a short trunk
-    a.rect(cx - 0.4 * s, by - 3.0 * s, cx + 0.4 * s, by, 'j');
-    for (const [dy, hw] of [[0.7, 3.3], [1.6, 3.0], [2.5, 2.4], [3.3, 1.7]])
-      a.fn((x, y) => Math.abs(x - cx) < hw * s && Math.abs(y - (by - dy * s + Math.sin((x - cx) * 2.2 / s) * 0.25 * s)) < 0.28 * s, 'j');
+  lettuce(a, cx, by, s) {     // a lettuce coral (from Crim's photos): a wide low mound of ruffled lime frills, layer on layer,
+    // with shadow between them; the bands wave up and down so each frill looks folded
+    const inM = (x, y) => y < by && ((x - cx) / (3.9 * s)) ** 2 + ((y - by) / (2.9 * s)) ** 2 < 1;
+    a.fn(inM, 'H');
+    a.fn((x, y) => inM(x, y) && Math.floor((by - y + Math.sin((x - cx) * 2.0 / s) * 0.5 * s) / (0.7 * s)) % 2 === 0, 'L');
   },
 };
-const CPAL = Object.assign({}, NPAL, { B: ['#7f9a86', '#d9eadf', '#ffffff'] });   // v29: the bubble coral's pearly green-white
+const CPAL = Object.assign({}, NPAL, {   // v29: colors from Crim's photos
+  B: ['#5f8a68', '#b6e3b6', '#e8fbe4'], E: ['#2c5a38', '#5e9a6a', '#8cc496'],   // the bubble coral: pale sea-green bubbles, shaded ones between
+  M: ['#7a0e3a', '#d81b6a', '#ff5c9a'],                                         // the sea fan's magenta
+  L: ['#6b8a10', '#c2e23a', '#eefa86'], H: ['#223404', '#3f5a0c', '#5a7812'] });   // the lettuce coral's lime frills and the shadow between
 const CORAL_SAMPLES = [   // in the order the milestones give them; dot: its color in the stand's list
   { k: 'cs_pink', c: 'pink', name: 'Pink Bush Coral', dot: '#ff6fa3' }, { k: 'cs_stag', c: 'stag', name: 'Staghorn Coral', dot: '#ffb347' },
   { k: 'cs_brain', c: 'brain', name: 'Brain Coral', dot: '#6fb35f' }, { k: 'cs_finger', c: 'finger', name: 'Finger Coral', dot: '#ffd166' },
   { k: 'cs_table', c: 'table', name: 'Table Coral', dot: '#ff9f43' }, { k: 'cs_purple', c: 'purple', name: 'Purple Branch Coral', dot: '#9b5de5' },
-  { k: 'cs_cauli', c: 'cauli', name: 'Cauliflower Coral', dot: '#e8dcc4' }, { k: 'cs_bubble', c: 'bubble', name: 'Bubble Coral', dot: '#d9eadf' },
-  { k: 'cs_fan', c: 'fan', name: 'Red Sea Fan', dot: '#e63946' }, { k: 'cs_lettuce', c: 'lettuce', name: 'Lettuce Coral', dot: '#2ec4b6' },
+  { k: 'cs_cauli', c: 'cauli', name: 'Cauliflower Coral', dot: '#e8dcc4' }, { k: 'cs_bubble', c: 'bubble', name: 'Bubble Coral', dot: '#b6e3b6' },
+  { k: 'cs_fan', c: 'fan', name: 'Red Sea Fan', dot: '#d81b6a' }, { k: 'cs_lettuce', c: 'lettuce', name: 'Lettuce Coral', dot: '#b7d936' },
 ];
-const CORAL_GLOW = 'rtxvigolupxQBfj';
+const CORAL_GLOW = 'rtxvigolupxQBEMLH';
 for (const C of CORAL_SAMPLES) {
   C.art = blockArt(8, 6, a => { SAMPLE_CORALS[C.c](a, 4, 4.6, 1); a.ell(4, 4.95, 2.5, 0.65, 's'); }, CPAL, { seed: 40 + C.c.length, rough: 0.1, glow: CORAL_GLOW });   // on the sand, on its rock
   C.standArt = blockArt(7, 4, a => SAMPLE_CORALS[C.c](a, 3.5, 3.9, 0.8), CPAL, { seed: 40 + C.c.length, rough: 0.1, glow: CORAL_GLOW });   // on a pedestal
@@ -5397,9 +5401,9 @@ const REEF_PAGES = [
   'Down at the reef’s edge, one of the divers spent an hour watching a clump of seaweed before it swam away. The leafy sea dragons are back! The nursery raised a few to share, and one is waiting for you in the Shop. Look closely: they’re easy to lose among your plants.',
   'The fish here have started putting on airs. A cardinalfish by the nursery refuses to answer to anything but “Sir”. We decided it was only fair that yours could have titles too.',
   'The council of the Reef Fund met (three divers and a very old turtle) and voted you a Reef Patron. We had a trophy made. The turtle abstained, but it abstains from everything.',
-  'A new kind of coral settled in the nursery this week: round and pearly, like a handful of soap bubbles. The fish keep poking it to see if it will pop. It won’t. We sent you one to try.',
+  'A new kind of coral settled in the nursery this week: round and pale green, like a bunch of soap-bubble grapes. The fish keep poking it to see if it will pop. It won’t. We sent you one to try.',
   'Today a cloud of tiny orange fish swept over the reef, thousands of them, turning all at once like one animal. Anthias only come back when a reef is truly alive again, and some have started swimming out your way. We also found a red sea fan as wide as a door; yours is a little smaller.',
-  'Lettuce coral grows in ruffled teal sheets, and in the nursery it’s spreading faster than we can keep up. We saved you a piece before it covers everything.',
+  'Lettuce coral grows in ruffled lime-green frills, layer on layer, and in the nursery it’s spreading faster than we can keep up. We saved you a piece before it covers everything.',
   'The nursery is full, and we’ve started planting it out on the reef by hand. Then, three nights after the full moon, every coral on the reef let go at once: millions of tiny pink and white eggs drifting up through the water like snow falling the wrong way. It will happen after every full moon now, and your corals will join in. And the old turtle from the council says it would like to see your tank for itself. From here on the reef will keep growing, a little at a time, for every gift.',
 ];
 const REEF_PIECES = ['A brain coral', 'A purple sea fan', 'A cluster of anemones', 'A staghorn coral', 'A table coral'];   // the same order the background draws them in
@@ -7377,7 +7381,7 @@ function drawDecor(d) {
   if (DECOR[d.type].rock || DECOR[d.type].block) {   // soft contact shadow on the sand
     ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(g.x, g.base + 4, g.art.w * cwAt(g.fs) * 0.44, 4, 0, 0, 7); ctx.fill();
   }
-  const D = DECOR[d.type]; drawArt(g.art, g.x, g.cy, g.fs, D.rock ? 0.9 : 1, D.glow || null, D.glow ? 6 : 0, isCoral(d.type) ? DECOR_EDGE : decoEdge());   // v29: corals always get an outline
+  const D = DECOR[d.type]; drawArt(g.art, g.x, g.cy, g.fs, D.rock ? 0.9 : 1, D.glow || null, D.glow ? 6 : 0, isCoral(d.type) || d.type === 'fundplaque' ? DECOR_EDGE : decoEdge());   // v29: corals and the trophy always get an outline
   if (d.type === 'nursery') drawStandCorals(d, g);
 }
 function drawStandCorals(d, g) {        // v29: each coral on the stand, back row first, each with its own outline so they don't run together
