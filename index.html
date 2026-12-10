@@ -289,6 +289,14 @@ body.arranging.arrTools #toast{top:calc(env(safe-area-inset-top) + 206px)}
 #fishCard .btns{margin-top:8px;gap:6px}#fishCard .btns button{padding:8px 4px;font-size:13px}
 #modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,6,12,.45);z-index:10;transition:opacity .25s;padding:24px}
 #modal.hidden{opacity:0;pointer-events:none}
+/* v29: the rename box, above every panel and the follow cam */
+#nameBox{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,6,12,.45);z-index:55;padding:24px}
+#nameBox.hidden{display:none}
+#nameBox .card{border-radius:22px;padding:18px 18px 14px;max-width:320px;width:100%}
+#nameBox h2{margin:0 0 10px;font-size:18px;overflow-wrap:anywhere}
+#nbIn{width:100%;box-sizing:border-box;border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:11px 12px;font:600 16px -apple-system,system-ui,sans-serif;background:rgba(0,0,0,.25);color:inherit;outline:none}
+#nbIn:focus{border-color:rgba(126,232,250,.7)}
+#nameBox small{display:block;opacity:.6;font-size:12px;margin-top:6px}
 #modal .card{border-radius:22px;padding:20px 18px 16px;max-width:360px;width:100%;max-height:88vh;overflow-y:auto}
 #modal h2{margin:0 0 8px;font-size:19px}
 #modal p,#modal li{font-size:14px;line-height:1.45;opacity:.9}
@@ -487,6 +495,7 @@ body.following #modal{z-index:40}
   <div class="cpBtns"><button id="cpCancel">Discard</button><button class="pri" id="cpSave">💾 Save / Share</button></div>
 </div></div>
 <div id="modal" class="hidden"><div class="card glass" id="modalCard"></div></div>
+<div id="nameBox" class="hidden"><div class="card glass"><h2 id="nbTitle"></h2><input id="nbIn" type="text" maxlength="18" autocomplete="off" spellcheck="false" aria-label="New name"><small>Up to 18 letters</small><div class="btns"><button id="nbNo">Cancel</button><button id="nbOk" class="pri">💾 Save</button></div></div></div>
 <input type="file" id="importFile" accept=".json,application/json,text/plain" style="display:none">
 <label id="hapL"><input type="checkbox" switch id="hapI"></label>
 
@@ -6185,10 +6194,8 @@ function fishGone(f) {
   c.on = null; c.x = null; c.mom = null;
   setTimeout(() => toast(`${compName(c)} went back to 📦 Storage`, 2600), 900);
 }
-function renameComp(c) {
-  const n = prompt('Rename your companion', c.name);
-  if (n && n.trim()) { c.name = n.trim().slice(0, 18); save(); return true; }
-  return false;
+function renameComp(c, then) {
+  askName(`Rename ${c.name}`, c.name, n => { c.name = n; save(); if (then) then(); });
 }
 // petting a fish: a heart over its companion too (and the jockey waves)
 function compPet(f) {
@@ -7045,7 +7052,7 @@ function compCard(k) {
     <p style="opacity:.6;font-size:12.5px">You own ${mine.length} · first ${fmtDate(e.first)}${C.rare ? ' · Rare' : ''}</p>${rows}
     <button class="wide pri" data-ok>Close</button>`);
   $('#modalCard').querySelectorAll('[data-cas]').forEach(b => b.onclick = () => { buzz(); openFishPicker(compById(+b.dataset.cas)); });
-  $('#modalCard').querySelectorAll('[data-cren]').forEach(b => b.onclick = () => { if (renameComp(compById(+b.dataset.cren))) compCard(k); });
+  $('#modalCard').querySelectorAll('[data-cren]').forEach(b => b.onclick = () => renameComp(compById(+b.dataset.cren), () => compCard(k)));
   $('#modalCard').querySelectorAll('[data-cdye]').forEach(b => b.onclick = () => { buzz(); openCompDye(compById(+b.dataset.cdye)); });   // v21.4
   $('#modalCard').querySelectorAll('[data-csell]').forEach(b => b.onclick = () => {   // tap twice to sell
     if (tapTwice(b, 'Tap again')) { sellComp(compById(+b.dataset.csell)); compCard(k); } });
@@ -7098,11 +7105,9 @@ function expandTank(t) {
   const p = TANK_LVL_PRICE[t.lvl || 0]; if (state.shells < p) { toast(`That costs ${fmt(p)} 🐚`); return; }
   state.shells -= p; t.lvl = (t.lvl || 0) + 1; Snd.buy(); buzz(); save(); updateHUD(); toast(`${t.name} now holds ${tankCap(t)} fish`);
 }
-function renameTank(id) {
+function renameTank(id, then) {
   const t = id === 'back' ? null : tankById(id), cur = t ? t.name : backName();
-  const n = prompt('Rename this tank', cur); if (!n || !n.trim()) return false;
-  if (t) t.name = n.trim().slice(0, 18); else state.backName = n.trim().slice(0, 18);
-  save(); return true;
+  askName(`Rename ${cur}`, cur, n => { if (t) t.name = n; else state.backName = n; save(); if (then) then(); });
 }
 // put a tank on display: it becomes the front tank; the one that was showing hibernates with its fish
 function showTank(id) {
@@ -12899,8 +12904,7 @@ $('#fcPrev').onclick = () => fishCardStep(-1);
 $('#fcNext').onclick = () => fishCardStep(1);
 $('#fcRename').onclick = () => {
   const f = state.fish.find(x => x.id === fishCardId); if (!f) return;
-  const n = prompt('Rename your fish', f.name);
-  if (n && n.trim()) { f.name = n.trim().slice(0, 18); save(); refreshFishCard(); }
+  askName(`Rename ${f.name}`, f.name, n => { f.name = n; save(); refreshFishCard(); });
 };
 // v29 (Neji's review): selling a fish from the front tank, shared by the fish card and the Details sheet. Gives the shells back.
 function sellFish(f) {
@@ -13106,7 +13110,7 @@ function renderShop(keepScroll) {
   const st = b.scrollTop; b.innerHTML = html; b.dataset.dex = dexCount(); if (keepScroll) b.scrollTop = st;
   b.querySelectorAll('[data-tab]').forEach(t => t.onclick = () => { buzz(); sheetTab = t.dataset.tab; renderShop(); b.scrollTop = 0; });
   b.querySelectorAll('[data-useset]').forEach(t => t.onclick = () => { useSet(+t.dataset.useset); renderShop(true); });
-  b.querySelectorAll('[data-renset]').forEach(t => t.onclick = () => { const r = state.sets[+t.dataset.renset], n = r && prompt('Rename this scene set', r.name); if (n && n.trim()) { r.name = n.trim().slice(0, 18); save(); renderShop(true); } });
+  b.querySelectorAll('[data-renset]').forEach(t => t.onclick = () => { const r = state.sets[+t.dataset.renset]; if (r) askName(`Rename ${r.name}`, r.name, n => { r.name = n; save(); renderShop(true); }); });
   b.querySelectorAll('[data-buyset]').forEach(t => t.onclick = () => { buySet(); renderShop(true); });
   b.querySelectorAll('[data-sv]').forEach(t => t.onclick = () => { buzz(); shopFishView = t.dataset.sv; renderShop(); b.scrollTop = 0; });
   b.querySelectorAll('[data-arrange]').forEach(t => t.onclick = () => { buzz(); enterArrange(); });
@@ -13510,8 +13514,7 @@ function renderInspect(refresh) {
   $('#bFollowI').onclick = () => { buzz(); closeSheet(); openFollow(f.id); };        // v25.2: the follow cam, from the top row
   if ($('#bMove')) $('#bMove').onclick = () => { buzz(); openMovePicker(f.id, 'tank'); };
   $('#bRename').onclick = () => {
-    const n = prompt('Rename your fish', f.name);
-    if (n && n.trim()) { f.name = n.trim().slice(0, 18); $('#sheetTitle').textContent = tName(f); save(); }
+    askName(`Rename ${f.name}`, f.name, n => { f.name = n; if ($('#sheetTitle')) $('#sheetTitle').textContent = tName(f); save(); });
   };
   $('#bTreat').onclick = () => handFeed(f, 'worms');   // v18.1: straight into its mouth, no schoolmate can steal it
   $('#bWishFeed').onclick = () => { if (f.wish && f.wish.kind === 'food') { handFeed(f, f.wish.k); renderInspect(true); } };
@@ -13923,7 +13926,7 @@ function renderMore(keepScroll) {
     b.querySelectorAll('[data-look]').forEach(t => t.onclick = e => { e.stopPropagation(); buzz(); const f = state.fish.find(x => x.id === +t.dataset.look); if (f) { closeSheet(); openFishCard(f); } });
     b.querySelectorAll('[data-move]').forEach(t => t.onclick = e => { e.stopPropagation(); buzz(); openMovePicker(+t.dataset.move, 'tank'); });
     b.querySelectorAll('[data-show]').forEach(t => t.onclick = e => { e.stopPropagation(); buzz(); showTank(+t.dataset.show); tankView = 'front'; renderMore(); b.scrollTop = 0; });
-    b.querySelectorAll('[data-tren]').forEach(t => t.onclick = e => { e.stopPropagation(); const v = t.dataset.tren; if (renameTank(v === 'back' ? 'back' : +v)) renderMore(true); });
+    b.querySelectorAll('[data-tren]').forEach(t => t.onclick = e => { e.stopPropagation(); const v = t.dataset.tren; renameTank(v === 'back' ? 'back' : +v, () => renderMore(true)); });
     b.querySelectorAll('[data-tstar]').forEach(t => t.onclick = e => { e.stopPropagation(); const tk = tankById(+t.dataset.tstar); if (tk) { tk.star = !tk.star; buzz(); save(); renderMore(true); } });
     b.querySelectorAll('[data-texp]').forEach(t => t.onclick = () => { expandTank(tankById(+t.dataset.texp)); renderMore(true); });
     b.querySelectorAll('[data-tset]').forEach(t => t.onclick = () => { const tk = tankById(+t.dataset.tset); if (!tk) return; buzz(); tk.set = tk.set == null ? 0 : tk.set + 1 < state.sets.length ? tk.set + 1 : null; save(); renderMore(true); });
@@ -14040,6 +14043,22 @@ function tapTwice(b, label) {
   b.dataset.armed = Date.now(); b.textContent = label; b.style.background = 'rgba(255,90,110,.25)'; buzz(); return false;
 }
 function hideModal() { $('#modal').classList.add('hidden'); cardAnim = null; }   // v29: closes the pop-up card and stops its little animation
+/* v29 (Neji's review): the game's own rename box, in place of the browser's pop-up. done(name) runs only on Save
+   with a name that isn't blank (trimmed, at most 18 letters). */
+let nameDone = null;
+function askName(title, cur, done) {
+  nameDone = done; $('#nbTitle').textContent = title; const i = $('#nbIn'); i.value = cur || '';
+  $('#nameBox').classList.remove('hidden'); buzz(); setTimeout(() => { i.focus(); i.select(); }, 30);
+}
+function nameClose(ok) {
+  const d = nameDone, v = $('#nbIn').value.trim().slice(0, 18); nameDone = null;
+  $('#nameBox').classList.add('hidden'); $('#nbIn').blur();
+  if (ok && d && v) { buzz(); d(v); }
+}
+$('#nbOk').onclick = () => nameClose(true);
+$('#nbNo').onclick = () => nameClose(false);
+$('#nbIn').onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') nameClose(true); else if (e.key === 'Escape') nameClose(false); };
+$('#nameBox').onclick = e => { if (e.target.id === 'nameBox') nameClose(false); };   // a tap outside the card cancels
 function showModal(html) { cardAnim = null; $('#modalCard').innerHTML = html; $('#modal').classList.remove('hidden'); $('#modalCard').querySelector('[data-ok]').onclick = () => { buzz(); Snd.unlock(); hideModal(); }; }
 function showHelp() {
   // v15: a short getting-started list, then topics that open when you tap them
