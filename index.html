@@ -4719,7 +4719,7 @@ function merchInfo(it) {
   if (it.type === 'dye') { const D = DYES[it.k]; return { name: D.name + ' dye', desc: D.desc, pre: `<span style="color:${D.col};text-shadow:0 0 8px ${D.glow || D.col}">▓▓</span>` }; }
   if (it.type === 'sand') { const S = SANDS[it.k]; return { name: S.name, desc: S.desc, pre: `<span style="color:${S.grad[0]}">.:,·:.</span>\n<span style="color:${S.grad[1]}">,·<b style="color:${S.glint}">✦</b>',:</span>` }; }
   if (it.type === 'curio') { const C = CURIOS[it.k]; return { name: C.name, desc: C.desc, pre: `<span style="color:${C.col}${C.glow ? `;text-shadow:0 0 6px ${C.glow}` : ''}">${esc(C.art.join('\n'))}</span>` }; }
-  const C = COMPANIONS[it.k]; return { name: C.name, desc: C.desc, pre: `<span style="color:${C.col}${C.glow ? `;text-shadow:0 0 6px ${C.glow}` : ''}">${esc(C.frames[0].join('\n'))}</span>` };
+  const C = COMPANIONS[it.k]; return { name: C.name, desc: C.desc, pre: `<span style="color:${C.col}${C.glow ? `;text-shadow:0 0 6px ${C.glow}` : ''}">${compTxt(it.k)}</span>` };
 }
 // "Owned" tags, and restock deals once you own one of everything it sells (state.merchGot remembers dyes bought)
 function merchOwned(it) {
@@ -5963,7 +5963,8 @@ const COMPANIONS = {
   squid: { name: 'Firefly Squid', frames: [['=<(°'], ['~<(°']], col: '#8fd8ff', glow: '#4fc3ff', dayGlow: true, blink: true, style: 'orbit', price: 24000, sellAt: 12000, rare: true, merchant: true, move: 'eight', ebb: 11,
     desc: 'Circles its fish in tight loops and wide ones, blinking blue in little patterns, brightest at night.',
     lore: 'It talks in flashes of light. Mostly it says “this fish is mine.”' },
-  octopus: { name: 'Mimic Octopus', frames: [['(°°)', '/)(\\'], ['(°°)', '\\)(/']], col: '#c9a0ff', style: 'trail', price: 40000, sellAt: 20000, rare: true, merchant: true, mimic: true, ink: true, move: 'bob', ebb: 10,
+  octopus: { name: 'Mimic Octopus', frames: [[' ,-.', '( °°)']], icon: '( °°)', col: '#c9a0ff',   // v29: only its head; its arms are drawn live (drawMimic)
+    style: 'trail', price: 40000, sellAt: 20000, rare: true, merchant: true, mimic: true, ink: true, move: 'bob', ebb: 10,
     desc: 'Jets along behind its fish in little pulses and changes color to match it, dye and all. Settles on the sand beside it when it rests down low. Puffs a tiny ink cloud when startled.',
     lore: 'A master of disguise who has decided, after careful thought, to be your fish.' },
   jockey: { name: 'Copepod Jockey', frames: [['°']], col: '#e9ff70', glow: '#e9ff70', style: 'ride', egg: true, move: 'bob',
@@ -6521,7 +6522,7 @@ function fishMainCol(f) {
 }
 function mimicArt(c) {
   const C = COMPANIONS[c.key], f = c.on != null ? anyFish(c.on) : null, col = f ? fishMainCol(f) : C.col;
-  if (c._mk !== col) { c._mk = col; const mk = lines => compile(lines, () => col); c._ma = { R: C.frames.map(mk), L: C.frames.map(fr => mk(mirror(fr))) }; }
+  if (c._mk !== col) { c._mk = col; const mk = lines => compile(lines, (r, cc) => lines[r][cc] === '°' ? '#fff8ec' : col); c._ma = { R: C.frames.map(mk), L: C.frames.map(fr => mk(mirror(fr))) }; }
   return c._ma;
 }
 /* v21.4: companion dyes. Same dyes, strengths and picker as fish, stored per companion as c.dye = {k, s}.
@@ -6562,7 +6563,7 @@ function compGlow(c, dye) {
 // a little colored preview of a companion's first frame, as HTML
 function compPreHTML(c, dye, size = 14) {
   const g = compGlow(c, dye);
-  return `<pre style="font-size:${size}px;line-height:1.1${g ? `;text-shadow:0 0 6px ${g}` : ''}">${artHTML(compSet(c, dye).R[0])}</pre>`;
+  return `<pre style="font-size:${size}px;line-height:1.1${g ? `;text-shadow:0 0 6px ${g}` : ''}">${c.key === 'octopus' ? compTxt(c.key, compCol(c, dye)) : artHTML(compSet(c, dye).R[0])}</pre>`;
 }
 // v21.3: the firefly squid blinks in little bursts of three
 const blinkOn = c => { const p = (T + (c.ph || 0) * 2) % 3.2; return p < 0.18 || (p > 0.38 && p < 0.56) || (p > 0.76 && p < 0.94); };
@@ -6584,37 +6585,55 @@ function drawComp(c, alpha = 1, glowPass = false) {
 }
 /* v29: the Mimic Octopus plays too (Crim). Settled on the sand it slowly fades into it; jetting along it turns head
    first with its arms streaming behind; and now and then it flicks an arm out at its fish, which flinches a little. */
+/* v29: the Mimic Octopus redrawn (Crim): a real mimic's small head with its eyes raised, and long, thin arms drawn
+   live like the other octopuses', banded in its fish's color and cream. It swims like one: on each jet push its arms
+   close up and stream out behind it, and between pushes they open out round it. Now and then it flicks one arm out
+   at its fish (rarer now), which flinches a little. */
+const MIMIC = { L: 2.6, armK: 0.62, ay: 1.05, ax: 0.1, hw: 0.8, cream: '#f2e4cc', bands: 7 };
+const mimicJet = c => Math.sin(T * 1.2 + c.ph * 5) > 0.72;   // the same pulses as its 'trail' following
+const mimicArms = () => Array.from({ length: OCTO_ARMS }, () => ({ c: 0, tgt: 0, t: rand(1, 8), ph: rand(0, 6), L: MIMIC.L * rand(0.88, 1.08), j: rand(-0.12, 0.12), w: rand(0.8, 1.2) }));
 function mimicPlay(c, f, dm, fy, dt, asleep, special) {
   c._fade = lerp(c._fade || 0, c._low && !special && !asleep ? 1 : 0, Math.min(1, dt * 0.5));
-  const v = Math.hypot(c.vx || 0, c.vy || 0);
-  c._swk = lerp(c._swk || 0, v > 0.9 && !c._low && !c.mom ? 1 : 0, Math.min(1, dt * (v > 0.9 ? 6 : 3)));
-  if (v > 0.3) { const ta = Math.atan2(c.vy, c.vx) + Math.PI / 2; c._sa = (c._sa || 0) + angWrap(ta - (c._sa || 0)) * Math.min(1, dt * 5); }
-  if (c.bat) {
-    c.bat.t += dt;
-    if (!c.bat.hit && c.bat.t > c.bat.dur * 0.5) { c.bat.hit = true; const dx = f.x - c.x, dy = fy - c.y, d = Math.hypot(dx, dy) || 1; f.vx += dx / d * 0.7; f.vy += dy / d * 0.35; }
-    if (c.bat.t >= c.bat.dur) c.bat = null;
-  }
-  c.batT = (c.batT ?? rand(8, 20)) - dt;
+  if (!c._arms) c._arms = mimicArms();
+  const jet = !c._low && mimicJet(c);
+  c._sw = lerp(c._sw || 0, c._low ? 0 : jet ? 0.85 : 0.04, Math.min(1, dt * (jet ? 7 : 3.5))); c._jk = jet ? 1 : 0;
+  c._avx = (c.vx || 0) * (jet ? 0.9 : 0.45); c._avy = (c.vy || 0) * (jet ? 0.9 : 0.45);   // its arms read its swim (gentler between pushes)
+  c._calmT = c._low ? 0.6 : 0;
+  c.batT = (c.batT ?? rand(15, 30)) - dt;
   if (c.batT <= 0) {
-    c.batT = rand(10, 24);
-    if (!asleep && !special && !f._eat && !c.mom && !c.travel && Math.hypot(f.x - c.x, fy - c.y) < dm.w * 0.6 + 40 * UK) c.bat = { t: 0, dur: 0.7, hit: false };
+    c.batT = rand(20, 45);
+    // (Crim) three times in four it bothers its own fish; otherwise another fish near it, and if none is near, it lets it be
+    const busy = q => isAsleep(q) || q._eat || q.hide || q.burrow || q.climb || q.jump || q.hold, reach = q => fishDims(q).w * 0.6 + 40 * UK;
+    let q = f, qy = fy;
+    if (Math.random() < 0.25) { q = null;
+      for (const z of state.fish) { if (z === f || busy(z)) continue; const zy = z.y + fishBob(z), dz = Math.hypot(z.x - c.x, zy - c.y); if (dz < reach(z) && (!q || dz < Math.hypot(q.x - c.x, qy - c.y))) { q = z; qy = zy; } } }
+    const dx = q ? q.x - c.x : 0, dy = q ? qy - c.y : 0, d = Math.hypot(dx, dy);
+    if (q && !(q === f && (asleep || special || f._eat)) && !c.mom && !c.travel && !c._reach && d < reach(q)) c._reach = { i: dx > 0 ? 4 : 3, ang: Math.atan2(dy, dx), len: d * 0.85, t: 0, dur: 0.7, id: q.id };
   }
+  octoArmTick(c, dt);
+  for (const a of c._arms) if (a.tgt > 3) a.tgt = 3;   // only gentle curls: long thin arms tangle
 }
 function drawMimic(c, a, fs, alpha, glow, blur, rim) {
-  const al = alpha * (1 - 0.55 * (c._fade || 0)), sw = c._swk || 0;
-  if (c.bat) {
-    const f = c.on != null ? anyFish(c.on) : null;
-    if (f) {
-      const e = Math.sin(Math.PI * Math.min(1, c.bat.t / c.bat.dur)), ang = Math.atan2(f.y - c.y, f.x - c.x), col = compCol(c), BEADS = ['o', 'o', '∘', '◦', '·'];
-      const reach = Math.min(Math.hypot(f.x - c.x, f.y - c.y) * 0.85, fs * 4) * e;   // right out to its fish
-      ctx.globalAlpha = al;
-      for (let i = 0; i < 5; i++) { const r = fs * 0.35 + reach * (i + 1) / 5; drawGlyph(BEADS[i], col, c.x + Math.cos(ang) * r, c.y + fs * 0.25 + Math.sin(ang) * r, Math.max(7, fs * (1.15 - i * 0.12)), 0); }
-      ctx.globalAlpha = 1;
-    }
-  }
-  if (sw > 0.02) { ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(angWrap(c._sa || 0) * sw); drawArt(a, 0, 0, fs, al, glow, blur, rim); ctx.restore(); }
-  else drawArt(a, c.x, c.y, fs, al, glow, blur, rim);
+  const al = alpha * (1 - 0.55 * (c._fade || 0)), lh = lhAt(fs), hx = c.x, hy = c.y - lh * 0.5;
+  if (!c._arms || !rim) { drawArt(a, hx, hy, fs, al, glow, blur, rim); return; }   // (the night glow pass: just its head)
+  const col = c._col || compCol(c), dir = c.dir || 1, hw = a.w * cwAt(fs), afs = fs * MIMIC.armK, cream = MIMIC.cream;
+  const band = (cc, x, y, s) => Math.floor(s * MIMIC.bands) % 2 ? mixAny(cream, cc, 0.18) : mixAny(cc, '#24140a', 0.22);   // cream bands, and its color a shade darker between them
+  const arms = octoArms(c, hx + dir * hw * MIMIC.ax, hy + lh * MIMIC.ay - afs * 0.5, hw * MIMIC.hw, afs);
+  drawOctoArms(arms, true, mixAny(col, '#140c08', 0.35), mixAny(cream, '#140c08', 0.3), afs, al, OCTO_STYLE, band, OCTO_EDGE_BACK);
+  drawArt(a, hx, hy, fs, al, glow, blur, rim);
+  drawOctoArms(arms, false, col, cream, afs, al, OCTO_STYLE, band, 1);
 }
+/* its picture for the menus, drawn the tank's way, drifting with its arms open round it (in a color: its own, its
+   fish's or its dye's) */
+function mimicModel(col) {
+  return { key: 'octopus', x: 0, y: -1000, dir: 1, ph: 0, vx: 0, vy: 0, _sw: 0, _jk: 0, _calm: 0, _aph: 1.2, _col: col,
+    _arms: Array.from({ length: OCTO_ARMS }, (_, i) => ({ c: 0, tgt: 0, t: 1e9, ph: i * 0.8, L: MIMIC.L, j: 0, w: 0.9 })) };
+}
+const mimicHeadArt = col => { const H = COMPANIONS.octopus.frames[0]; return compile(H, (r, cc) => H[r][cc] === '°' ? '#fff8ec' : col); };
+const drawMimicModel = (m, x, y) => { m.x = x; m.y = y; drawMimic(m, mimicHeadArt(m._col), COMP_FS * UK, 1, null, 0, FISH_EDGE); };
+function mimicPic(col) { const k = 'mimic|' + col; let p = livePics.get(k); if (!p) livePics.set(k, p = drawnPic(COMP_FS * UK, () => drawMimicModel(mimicModel(col), 0, -1000))); return p; }
+// a companion as menus show it: its letters, or (the Mimic Octopus) its picture, sized in em of the text round it
+const compTxt = (k, col) => { const C = COMPANIONS[k]; if (k !== 'octopus') return esc(C.frames[0].join('\n')); const p = mimicPic(col || C.col); return `<img class="livepic" src="${p.url}" alt="" style="width:${p.wem}em;height:${p.hem}em">`; };
 function drawComps() {
   for (const c of state.comps) if (c.x != null && c.key !== 'jockey') drawComp(c);
 }
@@ -6898,7 +6917,7 @@ function openCompShop() {
 }
 function compBought(c) {
   const C = COMPANIONS[c.key];
-  showModal(`<pre style="color:${C.col};font-size:30px;line-height:1.1">${esc(C.frames[0].join('\n'))}</pre><h2>Meet ${esc(c.name)}!</h2>
+  showModal(`<pre style="color:${C.col};font-size:30px;line-height:1.1">${compTxt(c.key, compCol(c))}</pre><h2>Meet ${esc(c.name)}!</h2>
     <p>Your new ${C.name} is waiting in 📦 Storage. Give it a fish to follow.</p>
     <div class="btns"><button data-ok>Later</button><button class="pri" id="bAssignNow">Assign now</button></div>`);
   $('#bAssignNow').onclick = () => { buzz(); openFishPicker(c); };
@@ -6914,7 +6933,7 @@ function compFindCollected(fd) {
   const giver = fd.from ? state.fish.find(f => f.name === fd.from) : null, who = esc(fd.from || 'Your best friend');
   const btn = key === 'jockey' ? (state.comps.some(o => o.key !== 'jockey') ? `<button class="pri" id="bGiftAssign">Choose a ride</button>` : '')
     : giver ? `<button class="pri" id="bGiftAssign">Assign to ${esc(giver.name)}</button>` : `<button class="pri" id="bGiftAssign">Assign</button>`;
-  showModal(`<pre style="color:${C.col};font-size:30px;line-height:1.1">${esc(C.frames[0].join('\n'))}</pre><h2>${who} brought you ${aOr(C.name)}!</h2>
+  showModal(`<pre style="color:${C.col};font-size:30px;line-height:1.1">${compTxt(c.key, compCol(c))}</pre><h2>${who} brought you ${aOr(C.name)}!</h2>
     <p>${key === 'jockey' ? 'The one and only Copepod Jockey. It rides on another companion.' : C.rare ? 'A rare companion!' : ''} It’s waiting in 📦 Storage as <b>${esc(c.name)}</b>.</p><p style="opacity:.75">${C.desc}</p>
     <div class="btns"><button data-ok>Later</button>${btn}</div>`);
   if ($('#bGiftAssign')) $('#bGiftAssign').onclick = () => { buzz(); if (key === 'jockey') openRidePicker(c); else if (giver && state.fish.includes(giver)) { $('#modal').classList.add('hidden'); assignComp(c, giver); } else openFishPicker(c); };
@@ -6931,7 +6950,7 @@ function giftKey() {
 function withCompHTML(f, fishPre) {
   const c = compOn(f); if (!c) return fishPre;
   const C = COMPANIONS[c.key], j = jockeyOf(c), st = C.style;
-  const cg = compGlow(c), cp = `<span class="cprev" style="color:${compCol(c)}${cg ? `;text-shadow:0 0 6px ${cg}` : ''}">${j ? `<span style="color:#e9ff70;text-shadow:0 0 6px #e9ff70">°</span>\n` : ''}${esc(C.frames[0].join('\n'))}</span>`;
+  const cg = compGlow(c), cp = `<span class="cprev" style="color:${compCol(c)}${cg ? `;text-shadow:0 0 6px ${cg}` : ''}">${j ? `<span style="color:#e9ff70;text-shadow:0 0 6px #e9ff70">°</span>\n` : ''}${compTxt(c.key, compCol(c))}</span>`;
   const top = st === 'above' || st === 'back', col = top || st === 'under' || st === 'sand';
   return `<div class="fwc${col ? ' col' : ''}">${top ? cp + fishPre : col || st === 'ahead' ? fishPre + cp : cp + fishPre}</div>`;
 }
@@ -6942,7 +6961,7 @@ function miniDexHTML() {
   const cell = (k, isComp) => {
     const D = isComp ? COMPANIONS[k] : HIKERS[k], e = isComp ? state.compDex[k] : state.hikerDex[k];
     if (e) { const own = isComp ? state.comps.filter(c => c.key === k).length : state.hikers.filter(h => h.key === k).length;
-      return `<div class="vc on" ${isComp ? 'data-ccard' : 'data-hcard'}="${k}"><pre style="font-size:15px;line-height:1.1;color:${D.col}${D.glow ? `;text-shadow:0 0 6px ${D.glow}` : ''}">${esc(D.frames[0].join('\n'))}</pre><b>${D.name}</b><small>${isComp ? `Own ${own}` : `Seen ${e.n}×`}</small></div>`; }
+      return `<div class="vc on" ${isComp ? 'data-ccard' : 'data-hcard'}="${k}"><pre style="font-size:15px;line-height:1.1;color:${D.col}${D.glow ? `;text-shadow:0 0 6px ${D.glow}` : ''}">${isComp ? compTxt(k) : esc(D.frames[0].join('\n'))}</pre><b>${D.name}</b><small>${isComp ? `Own ${own}` : `Seen ${e.n}×`}</small></div>`; }
     const hint = isComp ? (D.egg ? 'A secret gift from a best friend' : D.merchant ? 'Sold by the traveling merchant' : D.rare ? 'Rare: in the shop, or a gift from a best friend' : 'Sold in the shop') : `Rides in on ${D.likes.replace(/^Any plant/, 'any plant')}`;
     return `<div class="vc"><span class="q">?</span><small>${hint}</small></div>`;
   };
@@ -6951,9 +6970,10 @@ function miniDexHTML() {
 }
 function compCard(k) {
   const C = COMPANIONS[k], set = compArt(k), a = set.R[0], e = state.compDex[k]; if (!e) return;
-  const mine = state.comps.filter(c => c.key === k), fs = cardFs(a, 0.3, 40);
-  const rows = mine.map(c => `<div class="row"><span><span style="color:${compCol(c)};font:700 12px ui-monospace,Menlo,monospace">${esc(C.frames[0][0].trim())}</span> ${esc(c.name)} <small style="opacity:.6">${compWhere(c)}${compDye(c) ? ' · 🎨 ' + esc(dyeLabel(c.dye)) : ''}</small></span><span style="display:flex;gap:5px"><button class="mini" data-cas="${c.id}">${k === 'jockey' ? 'Ride' : c.on == null ? 'Assign' : 'Move'}</button>${compDyeable(c) ? `<button class="mini" data-cdye="${c.id}" aria-label="Dye">🎨</button>` : ''}${k === 'jockey' ? '' : `<button class="mini" data-csell="${c.id}">Sell ${fmt(compSellValue(c))}</button>`}<button class="mini" data-cren="${c.id}">✏️</button></span></div>`).join('');
-  showModal(`${cardCanvas(a, fs)}<h2>${C.name}</h2><p>${C.lore}</p><p style="opacity:.8">${C.desc}</p>
+  const lp = k === 'octopus' ? mimicPic(C.col) : null;   // v29: the Mimic Octopus, drawn the tank's way
+  const mine = state.comps.filter(c => c.key === k), fs = lp ? Math.min(30, CARD_W * 0.6 / lp.wem) : cardFs(a, 0.3, 40);
+  const rows = mine.map(c => `<div class="row"><span><span style="color:${compCol(c)};font:700 12px ui-monospace,Menlo,monospace">${esc((C.icon || C.frames[0][0]).trim())}</span> ${esc(c.name)} <small style="opacity:.6">${compWhere(c)}${compDye(c) ? ' · 🎨 ' + esc(dyeLabel(c.dye)) : ''}</small></span><span style="display:flex;gap:5px"><button class="mini" data-cas="${c.id}">${k === 'jockey' ? 'Ride' : c.on == null ? 'Assign' : 'Move'}</button>${compDyeable(c) ? `<button class="mini" data-cdye="${c.id}" aria-label="Dye">🎨</button>` : ''}${k === 'jockey' ? '' : `<button class="mini" data-csell="${c.id}">Sell ${fmt(compSellValue(c))}</button>`}<button class="mini" data-cren="${c.id}">✏️</button></span></div>`).join('');
+  showModal(`${cardCanvas(lp ? { h: (lp.hem * fs + 28) / lhAt(fs) } : a, fs)}<h2>${C.name}</h2><p>${C.lore}</p><p style="opacity:.8">${C.desc}</p>
     <p style="opacity:.6;font-size:12.5px">You own ${mine.length} · first ${fmtDate(e.first)}${C.rare ? ' · Rare' : ''}</p>${rows}
     <button class="wide pri" data-ok>Close</button>`);
   $('#modalCard').querySelectorAll('[data-cas]').forEach(b => b.onclick = () => { buzz(); openFishPicker(compById(+b.dataset.cas)); });
@@ -6963,7 +6983,7 @@ function compCard(k) {
     if (b.dataset.armed && Date.now() - +b.dataset.armed < 3000) { sellComp(compById(+b.dataset.csell)); compCard(k); return; }
     b.dataset.armed = Date.now(); b.textContent = 'Tap again'; b.style.background = 'rgba(255,90,110,.25)'; buzz(); });
   const fc0 = { key: k, ph: 0, on: null };                          // v24.4: the close-up, undyed
-  startCardAnim({ kind: 'mini', V: { R: set.R, L: set.L, emissive: C.glow }, alt: set.alt, move: C.move, fs, a,
+  startCardAnim({ kind: 'mini', V: { R: set.R, L: set.L, emissive: C.glow }, alt: set.alt, move: lp ? null : C.move, fs, a, lp, lvm: lp ? mimicModel(C.col) : null,
     cu: { M: pfModel('c', k), ctx: () => pfCompCtx(fc0), lit: () => !C.blink || blinkOn(fc0), dir: 1 } });
 }
 function hikerCard(k) {
@@ -7948,7 +7968,7 @@ function drawOctoArms(arms, back, col, sucker, fs, alpha, style0 = OCTO_STYLE, t
     for (const arm of arms) {
       if (arm.back !== back) continue;
       for (let k = 1; k < arm.pts.length; k++) {
-        const [x, y, s, ang] = arm.pts[k], sz = Math.max(6, Math.round(fs * (1.4 - 0.85 * s))), cC = tint ? tint(col, x, y) : col, sC = tint ? tint(sucker, x, y) : sucker;
+        const [x, y, s, ang] = arm.pts[k], sz = Math.max(6, Math.round(fs * (1.4 - 0.85 * s))), cC = tint ? tint(col, x, y, s) : col, sC = tint ? tint(sucker, x, y, s) : sucker;
         ctx.globalAlpha = alpha * (back ? 0.78 : 1);
         // v28 'mix': round 'o' joints every third segment, '=' tube between them, and fading beads at the tip
         const style = style0 !== 'mix' ? style0 : s > 0.82 ? 'bead' : k % 3 === 0 ? 'ring' : 'tube';
@@ -9471,6 +9491,7 @@ function pfCoconut(C = {}) {   // v29: C, another octopus's look (OCTO_COMMON_CU
     const eh = pfEye(x, y, ex, ey, .09, o, C.eye || '#d9c58a'); if (eh) return eh;
     if (pfEl(x, y, ex - .02, ey, .16, .14) < 1) { const nx = (x - ex + .02) / .16, ny = (y - ey) / .14; return { k: ['m', .6, C.sock || '#cfe8e2'], L: Math.max(.6, pfLit(nx, ny, Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)))) }; }   // the raised eye socket
     const skin = (nx, ny, base, lit) => {                              // pale greenish mottling, a fine pale net and a few white flecks
+      if (C.stripes) { const st = Math.sin((x * .9 - y * .45) * 17 + Math.sin(y * 5) * .8); return st > .3 ? { k: [base, .85, C.cream], L: Math.max(.6, lit === undefined ? .85 : lit) } : { k: [base, .3, C.dark], L: lit === undefined ? .8 : lit }; }   // v29: the Mimic's cream stripes
       if (C.common) {                                                  // v29: the Common Octopus: darker red mottling, pale bumps all over, a few white flecks
         const gx = x * 13, gy = y * 13, cx = Math.floor(gx), cy = Math.floor(gy), hb = pfHash(cx, cy), bx = gx - cx - .5, by = gy - cy - .5;
         if (hb < .2 && bx * bx + by * by < .14) return { k: [base, .5, C.bump], L: Math.max(.72, lit === undefined ? .85 : lit), ch: hb < .07 ? 'o' : '°' };
@@ -9494,7 +9515,9 @@ function pfCoconut(C = {}) {   // v29: C, another octopus's look (OCTO_COMMON_CU
     for (let i = 0; i < 8; i++) {                                       // the near arms, in front of the body
       if (arms[i].back) continue;
       const T = pfTube(arms[i], ax, ay, rm); if (!T) continue;
-      if (T.ny > .3 && T.u > .06) { const ph = (T.u * 30) % 1; return ph < .62 ? { k: 's', L: 1, ch: 'o' } : { k: ['a', .3, C.web || '#3a1810'], L: .7, ch: '.' }; }   // the sucker row underneath
+      if (T.ny > .3 && T.u > .06) { const ph = (T.u * 30) % 1; return ph < .62 ? { k: C.suck || 's', L: 1, ch: 'o' } : { k: ['a', .3, C.web || '#3a1810'], L: .7, ch: '.' }; }   // the sucker row underneath
+      if (C.band && ((T.u * C.band) % 1) < .5) { const nz = Math.sqrt(Math.max(0, 1 - T.n * T.n)); return { k: ['a', .85, C.cream], L: Math.max(.5, pfLit(T.nx, T.ny, nz)) }; }   // v29: the Mimic's cream bands
+      if (C.band) { const nz = Math.sqrt(Math.max(0, 1 - T.n * T.n)); return { k: ['a', .3, C.dark], L: Math.max(.38, pfLit(T.nx, T.ny, nz)) }; }
       if (T.ny < -.45 && ((T.u * 22) % 1) < .3) return { k: ['a', .5, C.flk || '#d6dcc4'], L: .9, ch: '.' };
       const nz = Math.sqrt(Math.max(0, 1 - T.n * T.n)); return { k: 'a', L: Math.max(.38, pfLit(T.nx, T.ny, nz) * (1 - .15 * Math.max(0, T.ny))) };
     }
@@ -9510,7 +9533,8 @@ function pfCoconut(C = {}) {   // v29: C, another octopus's look (OCTO_COMMON_CU
     for (let i = 0; i < 8; i++) {                                       // the far arms, behind the body and in shadow
       if (!arms[i].back) continue;
       const T = pfTube(arms[i], ax, ay, rm); if (!T) continue;
-      if (T.ny > .4 && ((T.u * 26) % 1) < .5) return { k: ['s', .4, C.bSuck || '#86301f'], L: .6, ch: 'o' };
+      if (T.ny > .4 && ((T.u * 26) % 1) < .5) return { k: C.suck ? ['a', .45, C.cream] : ['s', .4, C.bSuck || '#86301f'], L: .6, ch: 'o' };
+      if (C.band && ((T.u * C.band) % 1) < .5) { const nz = Math.sqrt(Math.max(0, 1 - T.n * T.n)); return { k: ['a', .55, C.cream], L: pfLit(T.nx, T.ny, nz) * .7 }; }
       const nz = Math.sqrt(Math.max(0, 1 - T.n * T.n)); return { k: ['a', .35, C.bArm || '#1c0a06'], L: pfLit(T.nx, T.ny, nz) * .75 };
     }
     return null;
@@ -9533,7 +9557,7 @@ const PF_COMPS = {
   slug: () => pfSlug(),
   balloon: () => pfJelly(),
   squid: () => pfSquid(),
-  octopus: () => pfOcto(true),   // v29: the Mimic Octopus, banded
+  octopus: () => pfCoconut(OCTO_MIMIC_CU),   // v29: the Mimic Octopus: the octopus model, slim arms banded in cream, cream stripes
   copepod: () => pfSwarm(14, .55),
   jockey: () => pfSwarm(1, 0),
 };
@@ -9963,7 +9987,7 @@ function fwPlace(it, isComp, Z, dt) {
   const key = (isComp ? 'c' : 'f') + it.id, A = follow.anim[key] || (follow.anim[key] = { face: it.dir || 1, tp: Math.random() * 6, fl: 0, puff: 0 });
   const M = isComp ? pfModel('c', it.key) : pfModel('f', it.sp);
   const sp = isComp ? Math.hypot(it.vx || 0, it.vy || 0) : Math.hypot(it.vx, it.vy);
-  A.tp += dt * (!isComp && it.sp === 'octo' ? 2.5 + Math.min(2, sp * 1.5) : 4 + Math.min(10, sp * 6)); A.fl += dt * 7;   // v28: the octopus's arm wave stays slow, even when it bolts
+  A.tp += dt * ((!isComp && it.sp === 'octo') || (isComp && it.key === 'octopus') ? 2.5 + Math.min(2, sp * 1.5) : 4 + Math.min(10, sp * 6)); A.fl += dt * 7;   // v28: the octopus's arm wave stays slow, even when it bolts
   /* v22: turning. The fish swings round like a card turning on its edge: an angle on a critically damped
      spring (eases in, swings through, settles with no bounce), its width the cosine of that angle. */
   if (A.ang == null) { A.ang = (it.dir || 1) > 0 ? 0 : Math.PI; A.av = 0; }
@@ -9975,7 +9999,7 @@ function fwPlace(it, isComp, Z, dt) {
   let sw = dmw;
   if (!isComp && M.tall) sw = fishDims(it).h * (M.x1 - M.x0) / (M.y1 - M.y0);
   if (isComp && M.tall) sw = compH(it) * (M.x1 - M.x0) / (M.y1 - M.y0) * 1.4;
-  const k = sw * Z / (M.bodyW || (M.x1 - M.x0)) * (isComp ? 1.35 : 1);     // screen px per model unit (v28: a model with long arms is sized by its body)
+  const k = sw * Z / (M.bodyW || (M.x1 - M.x0)) * (isComp ? (it.key === 'octopus' ? 0.75 : 1.35) : 1);   // (v29: the Mimic smaller, so its long arms fit)     // screen px per model unit (v28: a model with long arms is sized by its body)
   const bob = !isComp && S.hover ? Math.sin(T * 1.1 + it.ph) * 5 : !isComp ? Math.sin(T * 2 + it.ph) * 1.2 : 0;
   let sx = (it.x - (follow.dcx ?? follow.cx)) * Z + W / 2, sy = (it.y + bob - (follow.dcy ?? follow.cy)) * Z + H / 2;   // v24.2: the snapped camera
   if (isComp) { const sh = fwCompShift(it, Z, k, M, A, dt); sx += sh[0]; sy += sh[1]; }   // v21.4: room to breathe
@@ -10004,12 +10028,12 @@ function fwPlace(it, isComp, Z, dt) {
     const want = it.hold ? 1 : A.open ? 0.08 : 0.92;
     A.curl += (want - A.curl) * Math.min(1, dt * (it.hold ? 3 : 1.6));
   }
-  if (!isComp && it.sp === 'octo') rot = 0;                         // v29: level, so its arms lie on the same sand and ledges as in the tank
+  if ((!isComp && it.sp === 'octo') || (isComp && it.key === 'octopus')) rot = 0;                         // v29: level, so its arms lie on the same sand and ledges as in the tank
   const ext =Math.max(M.x1 - M.x0, M.y1 - M.y0) * k * .62 + 4;
   const ctxC = isComp ? pfCompCtx(it) : pfFishCtx(it);
   const o = { t: T + (it.ph || 0), tp: A.tp, fl: A.fl, puff: A.puff, fry: !isComp && stageOf(it.xp) === 0, blink: ((T + (it.ph || 0) * 1.7) % 4.3) < .13,
     eyeCol: ctxC.eyeCol, px: follow.cw / k, curl: A.curl, drape: !isComp && camoOn(it) ? it.camo.k : 0, drapeW: it._drapeR || 1.4, eyes: new Map(), shell: isComp && !!it.shell, lit: isComp && (!COMPANIONS[it.key].blink || blinkOn(it)) };
-  if (!isComp && it.sp === 'octo' && stageOf(it.xp) > 0) o.oc = octoPoseModel(it, Z, k, fc, fy, bob);   // v29
+  if ((!isComp && it.sp === 'octo' && stageOf(it.xp) > 0) || (isComp && it.key === 'octopus')) o.oc = octoPoseModel(it, Z, k, fc, fy, bob);   // v29 (the Mimic too)
   return { it, isComp, M, k, sx, sy, fc, fy, rot, cr: Math.cos(-rot), sr: Math.sin(-rot), x0: sx - ext, x1: sx + ext, y0: sy - ext, y1: sy + ext, o, F: ctxC,
     burrow: !isComp && it.burrow, hide: !isComp && it.hide && it.hide.ph !== 'peek', buried: isComp && it.buried };
 }
@@ -10492,6 +10516,7 @@ const PF_VIS = {
 const PF_VIS_COL = { octopus: '#ff7b72', shoal: '#ff8a5b' };
 /* v29: the visitor Octopus up close is the Coconut's model (the same arms, copying what it's doing in the tank) in the
    big red Common Octopus's colors: red skin with darker mottling and pale bumps, pale suckers, a golden eye. */
+const OCTO_MIMIC_CU = { stripes: true, band: 9, cream: '#f6ead6', dark: '#24140a', suck: ['a', .7, '#fff4e6'], eye: '#e9d9a8', sock: '#f6ead6', flk: '#f6ead6', web: '#2a1a12', warm: '#f6ead6', bArm: '#1a120c', armL: 1.25, armW: 0.7, swimCurl: 0.5 };
 const PF_VIS_PAL = { octopus: { c: '#ff7b72', m: '#ff6455', a: '#ff5e50', s: '#ffe2d8' } };
 const OCTO_COMMON_CU = { common: true, eye: '#f2c14e', sock: '#ffc9b8', bump: '#ffd9cc', mot: '#a8261e', flk: '#ffd9cc', web: '#5a120e', warm: '#ffa184', bSuck: '#c04a3e', bArm: '#3a0806',
   lk: 1.2, armL: 1.2, armW: 0.85, swimCurl: 0.45 };   // brighter, with longer, slimmer arms that stream out behind it when it swims (as in the tank)
@@ -12992,7 +13017,7 @@ function renderShop(keepScroll) {
       const C = COMPANIONS[k], own = state.comps.filter(c => c.key === k).length, big = `font-size:${C.frames[0].length > 1 ? 16 : 20}px;line-height:1.1`;
       if (C.merchant) continue;          // v21.3: only the traveling merchant sells these
       if (C.egg && !own) { html += `<div class="item"><pre style="${big};color:rgba(223,246,255,.3)">?</pre><div><h3>???</h3><p>A secret. Keep your best friends happy and see what they bring.</p></div><button class="buy" disabled>Secret</button></div>`; continue; }
-      const pre = `<span style="color:${C.col}${C.glow && C.egg ? `;text-shadow:0 0 6px ${C.glow}` : ''}">${esc(C.frames[0].join('\n'))}</span>`;
+      const pre = `<span style="color:${C.col}${C.glow && C.egg ? `;text-shadow:0 0 6px ${C.glow}` : ''}">${compTxt(k)}</span>`;
       html += row('comp:' + k, pre, C.name + (own ? ` <small style="opacity:.6">· own ${own}</small>` : ''), C.desc + (C.rare ? ' <b>Rare</b>: also a gift from a best friend.' : C.egg ? ' The only one in the game.' : ''), big);
     }
     html += `<div class="btns" style="margin-top:4px"><button data-storage>📦 Storage${storedN() ? ' (' + storedN() + ')' : ''}</button></div>`;
@@ -13834,8 +13859,13 @@ function drawCardAnim(dt) {
   withCtx(g, () => {
     for (const q of A.parts) { g.globalAlpha = Math.min(1, 1 - q.t / q.life); drawGlyph(q.ch, q.color, q.x, q.y, 13, 6); }
     g.globalAlpha = 1;
-    if (A.lv || A.lvis) { let k, draw;   // v29: drawn the tank's way, its whole picture centered
+    if (A.lv || A.lvis || A.lvm) { let k, draw;   // v29: drawn the tank's way, its whole picture centered
       if (A.lv) { const f = A.lv; k = A.fs / liveRef(f); f.dir = dir; f.vx = busy ? dir * 0.6 : 0; f._aph = T * 1.1; draw = () => drawLiveFish(f, 0, -1000, glow, blur); }
+      else if (A.lvm) {              // the Mimic Octopus: drifting with its arms open; tapped, it jets its loop, arms streaming, and opens out again
+        const m = A.lvm, e = Math.min(1, dt * 5); k = A.fs / (COMP_FS * UK); m.dir = dir;
+        m._sw = lerp(m._sw, busy ? 0.85 : 0, e); m.vx = busy ? dir * 0.8 : 0; m.vy = 0; m._aph += dt * (busy ? 2.2 : 0.8);
+        draw = () => drawMimicModel(m, 0, -1000);
+      }
       else {                         // the visitor Octopus: resting in its star; tapped, it swims its loop, arms trailing, and sits back down
         const v = A.lvis, e = Math.min(1, dt * 4); k = A.fs / visFs(A.V); v.dir = dir;
         v._sw = lerp(v._sw, busy ? 1 : 0, e); v._calm = lerp(v._calm, busy ? 0 : OCTO_REST_LIMP, e); v.vx = busy ? dir * 0.7 : 0; v.vy = 0; v._aph += dt * (busy ? 2.2 : 0.5);
