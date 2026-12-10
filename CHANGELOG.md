@@ -3,17 +3,20 @@
 Newest first. Small tweaks bump the second number (22.1, 22.2…); bigger feature passes bump the first.
 
 ## v29.0 (2026-12-09)
-The Reef Fund, two new animals and fish titles: somewhere to put all those shells.
+The Reef Fund, corals for your tank, new animals and fish titles: somewhere to put all those shells.
 - **🌊 Reef**, a new tab in ⋯ More. Give shells to restore the reef outside your tank: +1,000, +10,000, half your shells (tap twice), or any amount you type. Shells you give are gone for good, and nothing from the Fund raises your income.
-- **Milestones**, each with a page of the Reef's story. Every milestone up to 500,000 also sends a **coral sample** on its own white nursery pot, in this order: Pink Bush, Staghorn, Brain, Finger, Table, Purple Branch and Cauliflower coral. Each goes in your tank (or Storage if it's full), and you can put any of them away.
-  - **10,000:** a thank-you note and the **Reef Fund Plaque**, a small stone tablet with a branching coral sprig
-  - **25,000:** the **Reef Dawn** lamp, soft coral-pink light over clear turquoise
-  - **50,000:** **Coral Rubble** sand, pale broken coral and bits of shell, and the Dugong starts visiting
-  - **100,000:** the **Restored Reef** background, a living reef wall with the nursery frames far behind
-  - **175,000:** the Leafy Sea Dragon in the Shop
-  - **250,000:** the Banggai Cardinalfish in the Shop, and fish titles
-  - **500,000:** **Reef Patron** on your portrait cards, and the plaque turns gold
-  - **1,000,000:** the **Coral Nursery Stand**, a tree of pedestals in two staggered rows, like a real coral nursery, with a pot of every coral sample on it
+- **Milestones**, each with a page of the Reef's story:
+  - **10,000:** a thank-you note, the **Reef Fund Trophy** (a coral-pink cup on brick steps), the **Coral Nursery Stand** and a **Pink Bush Coral**
+  - **25,000:** the **Reef Dawn** lamp, soft coral-pink light over clear turquoise, and a **Staghorn Coral**
+  - **50,000:** **Coral Rubble** sand, pale broken coral and bits of shell, and a **Brain Coral**; the Dugong starts visiting
+  - **100,000:** the **Restored Reef** background, a living reef wall with the nursery frames far behind, and a **Finger Coral**
+  - **175,000:** the Leafy Sea Dragon in the Shop, and a **Table Coral**
+  - **250,000:** the Banggai Cardinalfish in the Shop, fish titles and a **Purple Branch Coral**
+  - **500,000:** **Reef Patron** on your portrait cards, the trophy turns gold, and a **Cauliflower Coral**
+  - **1,000,000:** **coral spawning nights**, and the **Old Turtle** starts visiting
+- **🪸 Corals and the Coral Nursery Stand.** While the stand is in your tank, your corals sit on its seven pedestals (three behind, four in front) and new ones go straight onto it. Select it in Arrange and tap **🪸 Arrange corals** to swap them around or put one on the sand; a coral on the sand has a **🪸 Put on the stand** button. Put the stand away and every coral goes down onto the sand on a little rock of its own; place it again and they hop back on. Every coral has a dark outline so they don't run together.
+- **🌕 Coral spawning nights**, from 1,000,000 given. Like a real reef, yours spawns on the three nights right after each full moon, from dusk to dawn: tiny pink and white eggs drift up through the whole tank. The Reef tab says when the next one is, and **🌕 Watch a spawning** plays one any time.
+- **Old Turtle**, a new visitor, from 1,000,000 given: the very old turtle from the Fund's council, mossy and crusted with barnacles. Rarer than the Sea Turtle, more often with the Restored Reef background, with its own close-up.
 - **The reef keeps growing.** After the last milestone, every 150,000 more grows a brain coral, sea fan, anemones, staghorn or table coral on the Restored Reef background (up to 40). The **🪸 Reef log** notes where each one took root.
 - **📖 Reef story:** every page you've unlocked stays in the Reef tab; the ones still to come show when they unlock.
 - The Fund's lamp, sand and background show in Shop → Scenes once you have them.
