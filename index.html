@@ -609,6 +609,23 @@ function artHTML(a) {
   return rows.map(r => r.map(x => x === null ? '' : x).join('')).join('\n');
 }
 
+/* The Reef Fund's milestones (v29: up here so the descriptions and help can read the amounts) */
+const REEF_STEPS = [
+  { k: 'plaque', at: 10000, gives: 'A thank-you note and a Pink Bush Coral' },
+  { k: 'dawn', at: 25000, gives: 'The Reef Dawn lamp and a Staghorn Coral' },
+  { k: 'rubble', at: 50000, gives: 'The Coral Nursery Stand, Coral Rubble sand and a Brain Coral, and a Dugong starts visiting' },
+  { k: 'restored', at: 100000, gives: 'The Restored Reef background and a Finger Coral' },
+  { k: 'seadragon', at: 175000, gives: 'The Leafy Sea Dragon in the Shop, and a Table Coral' },
+  { k: 'titles', at: 250000, gives: 'The Banggai Cardinalfish in the Shop, fish titles and a Purple Branch Coral' },
+  { k: 'patron', at: 500000, gives: 'Reef Patron on your cards, the gold Reef Fund Trophy and a Cauliflower Coral' },
+  { k: 'bubble', at: 625000, gives: 'A Bubble Coral' },
+  { k: 'shoal', at: 750000, gives: 'A Red Sea Fan, and a shoal of anthias starts visiting' },
+  { k: 'lettuce', at: 875000, gives: 'A Lettuce Coral' },
+  { k: 'nursery', at: 1000000, gives: 'Coral spawning nights, and the Old Turtle starts visiting' },
+];
+const reefAt = k => REEF_STEPS.find(s => s.k === k).at;
+const fullN = n => Math.round(n).toLocaleString('en-US');   // milestone amounts in full: 10,000 rather than 10.0k
+
 /* ---------------- species ---------------- */
 const SPECIES = {
   tetra: { name: 'Neon Tetra', price: 15, rate: 0.4, speed: 1.5, fs: 16, cm: 3.5, school: true,
@@ -1179,21 +1196,21 @@ const VIS = {
     ["      _.-~~~~~-._     ", "/_.-~'::::::::::`-._  ", " >=::::::::::::::°:`. ", "\\  `~-._\\\\_.-~~~-._.,)"]],
     { '°': '#ffffff', ':': '#877b72', ',': '#e3d5c0', ')': '#c9b9a4' }, null, '#a39686',
     { speed: 0.26, fs: 13, zone: 'low', bob: 4, bg: 'restored', fund: 50000, name: 'Dugong', w: [3, 1],
-      hint: 'Starts visiting once the Reef Fund reaches 50,000. Grazes low, mostly by day.' }),
+      hint: `Starts visiting once the Reef Fund reaches ${fullN(reefAt('rubble'))}. Grazes low, mostly by day.` }),
   // v29: from the Reef Fund at 1,000,000 given: the very old turtle from the Fund's council. Mossy, barnacled and slow.
   oldturtle: mkVis([
     ['   _o____o_    ', '  /_|_o_|_|\\_  ', ' (~_~_~_~_~_)°>', "   `'   `'     "],
     ['   _o____o_    ', '  /_|_o_|_|\\_  ', ' (~_~_~_~_~_)°>', "    '`   '`    "]],
     { '°': '#fff', 'o': '#d6d1c4', '~': '#8fae5a', '>': '#a3a77a', '`': '#a3a77a', "'": '#a3a77a' }, null, '#5d6b48',
     { speed: 0.3, fs: 15, zone: 'mid', bg: 'restored', fund: 1000000, name: 'Old Turtle', w: [2, 0.5],
-      hint: 'Starts visiting once the Reef Fund reaches 1,000,000. Very slow, and very old.' }),
+      hint: `Starts visiting once the Reef Fund reaches ${fullN(reefAt('nursery'))}. Very slow, and very old.` }),
   // v29: from the Reef Fund at 750,000 given: a shoal of anthias, tiny orange and pink reef fish that only come back to a living reef
   shoal: mkVis([
     ['  ><>   >=>  ', '>=>  ><>   ><', '   ><>  >=>  ', ' ><>   ><>   '],
     ['   ><>  >=>  ', ' >=>  ><>  ><', '  ><>   >=>  ', '><>   ><>    ']],
     { '=': '#ff6fa3' }, null, '#ff8a5b',
     { speed: 0.9, fs: 11, zone: 'mid', bob: 6, bg: 'restored', fund: 750000, name: 'Reef Shoal', w: [3, 0.6],
-      hint: 'Starts visiting once the Reef Fund reaches 750,000. A whole school of tiny reef fish.' }),
+      hint: `Starts visiting once the Reef Fund reaches ${fullN(reefAt('shoal'))}. A whole school of tiny reef fish.` }),
   // v21.3: project visitors, only while that finished project is on display
   ghostcrab: mkVis([
     ['  _n_  ', 'Y(°_°)Y', " /' '\\ "],
@@ -1609,8 +1626,8 @@ const DECOR = {
   cave: { name: 'Spawning Cave', price: 0, max: 1, hidden: true, art: CAVE, fs: 9, block: true },
   trophy: { name: "Collector's Trophy", price: 0, max: 1, hidden: true, art: TROPHY, fs: 10, block: true },
   rosette: { name: 'Pedigree Rosette', price: 0, max: 1, hidden: true, art: ROSETTE, fs: 10, block: true },   // v28: for your first Pedigree ★ fish
-  fundplaque: { name: 'Reef Fund Trophy', price: 0, max: 1, hidden: true, art: PLAQUE, fs: 8, block: true, desc: 'From the Reef Fund at 500,000 given, with the Reef Patron title: a gold trophy on brick steps, with a coral sprig in its cup.' },
-  nursery: { name: 'Coral Nursery Stand', price: 0, max: 1, hidden: true, art: null, fs: 7, block: true, desc: 'From the Reef Fund at 50,000 given: ten pedestals like the ones in a real coral nursery. Your corals sit on it while it’s in your tank (select it in Arrange to move them around); put it away and they go down onto the sand.' },
+  fundplaque: { name: 'Reef Fund Trophy', price: 0, max: 1, hidden: true, art: PLAQUE, fs: 8, block: true, desc: `From the Reef Fund at ${fullN(reefAt('patron'))} given, with the Reef Patron title: a gold trophy on brick steps, with a coral sprig in its cup.` },
+  nursery: { name: 'Coral Nursery Stand', price: 0, max: 1, hidden: true, art: null, fs: 7, block: true, desc: `From the Reef Fund at ${fullN(reefAt('rubble'))} given: ten pedestals like the ones in a real coral nursery. Your corals sit on it while it’s in your tank (select it in Arrange to move them around); put it away and they go down onto the sand.` },
 };
 CORAL_SAMPLES.forEach((C, i) => { DECOR[C.k] = { name: C.name, price: 0, max: 1, hidden: true, art: C.art, fs: 6, block: true,
   desc: `From the Reef Fund at ${[10000, 25000, 50000, 100000, 175000, 250000, 500000, 625000, 750000, 875000][i].toLocaleString('en-US')} given: a coral grown in the Reef Fund nursery. It sits on your Coral Nursery Stand while the stand is in your tank, or on a little rock of its own on the sand.` }; });
@@ -2118,7 +2135,7 @@ const dexBonus = () => Math.min(DEX_CAP, dexCount() * DEX_EACH);
 // plants, castle and Fishdex bonus only change on purchase / discovery / load, so cache it
 let bonusDirty = true, bonusCache = 1;
 function bonusMult() {
-  if (bonusDirty) { bonusDirty = false; bonusCache = Math.min(BONUS_CAP, 1 + Math.min(0.3, state.plants.length * 0.02) + (state.decor.some(d => d.type === 'castle') ? 0.1 : 0) + dexBonus() + visitorsMet() * VISITOR_BONUS + miniBonus()); }
+  if (bonusDirty) { bonusDirty = false; bonusCache = Math.min(BONUS_CAP, 1 + plantBonus() + castleBonus() + dexBonus() + visitorsMet() * VISITOR_BONUS + miniBonus()); }
   return bonusCache;
 }
 function fishRate(f, night) { return SPECIES[f.sp].rate / 60 * STAGES[stageOf(f.xp)].earn * moodMult(f.hunger) * (night ? 0.6 : 1) * (1 + 0.1 * (f.bond || 0) / 100) * geneVal(f, 'fortune'); }   // v28: the Fortune gene
@@ -2128,6 +2145,8 @@ const sellValue = f => Math.floor(SPECIES[f.sp].price * TIER_SELL[tierOf(f.var)]
 function incomePerSec(night) { let s = 0; for (const f of state.fish) s += fishRate(f, night); return s * bonusMult(); }
 function earn(n) { state.shells += n; state.totalEarned += n; }
 // v21.3: tap the shell counter to see where your income (and every bonus %) comes from
+// v29 (Neji's review): two of the income bonuses, shared by the income and the sheet that explains it
+const plantBonus = () => Math.min(0.3, state.plants.length * 0.02), castleBonus = () => state.decor.some(d => d.type === 'castle') ? 0.1 : 0;
 function showIncome() {
   buzz();
   const pm = n => { const v = n * 60; return v < 100 ? (Math.round(v * 10) / 10).toFixed(1) : fmt(v); }, pct = n => '+' + (Math.round(n * 1000) / 10) + '%';
@@ -2135,7 +2154,7 @@ function showIncome() {
   const ideal = fish.reduce((a, f) => a + SPECIES[f.sp].rate * STAGES[stageOf(f.xp)].earn, 0);
   const hungry = fish.filter(f => f.hunger >= 0.5).length, young = fish.filter(f => !isAdult(f)).length;
   const bondAvg = fish.length ? fish.reduce((a, f) => a + (f.bond || 0), 0) / fish.length : 0;
-  const plantB = Math.min(0.3, state.plants.length * 0.02), castle = state.decor.some(d => d.type === 'castle') ? 0.1 : 0;
+  const plantB = plantBonus(), castle = castleBonus();
   const rows = [
     ['🌿 Plants', `${state.plants.length} × 2% (max 30%)`, plantB],
     ['🏰 Castle', castle ? 'in your tank' : 'not in your tank', castle],
@@ -2234,7 +2253,7 @@ function giveTreat(f, opt = {}) {
       tierUp: tierOf(v) > ptier, ox: rand(-1, 1), genes: G.genes, luck: G.luck, trait: T.t, gen, lin: Object.assign({}, lin, { wild: T.wild, charm: !!opt.charm }) });
   }
   // hearts over the parents, eggs bubble out of the cave
-  for (const p of [f, m]) for (let k = 0; k < 3; k++) parts.push({ x: p.x + rand(-8, 8), y: p.y - 14, vy: -0.35 - k * 0.1, ch: '♥', color: '#ff8fab', t: -k * 0.25, life: 1.8 });
+  for (const p of [f, m]) for (let k = 0; k < 3; k++) heart(p.x + rand(-8, 8), p.y - 14, -0.35 - k * 0.1, 1.8, -k * 0.25);
   const cx = caveX(), cy = duneY(cx) - 20;
   for (let k = 0; k < 8; k++) spawnBubble(cx + rand(-14, 14), cy + rand(-6, 6), 0.2);
   addRings(cx, cy, false);
@@ -2883,6 +2902,8 @@ function nextToast() {
   toastBusy = true; t.textContent = n[0]; t.classList.add('show');
   clearTimeout(toastT); toastT = setTimeout(() => { t.classList.remove('show'); setTimeout(nextToast, 280); }, toastQ.length ? Math.min(n[1], 2000) : n[1]);
 }
+// v29 (Neji's review): a little pink heart floating up
+function heart(x, y, vy, life, t = 0) { parts.push({ x, y, vy, ch: '♥', color: '#ff8fab', t, life }); }
 function floatText(x, y, text, color = '#ffd166') { floats.push({ x, y, text, color, t: 0 }); }
 // write to the DOM only when the text actually changes (each write costs a style/layout pass)
 const hudEls = {};
@@ -3212,7 +3233,7 @@ function updateBug(dt) {
     if (bug.y >= surfY) {             // splash! the nearest archerfish gets its snack
       disturb(bug.x, surfY + 3, 1.2, 3);
       const a = state.fish.filter(f => f.sp === 'archer').sort((p, q) => Math.abs(p.x - bug.x) - Math.abs(q.x - bug.x))[0];
-      if (a) { a.hunger = Math.max(0, a.hunger - 0.12); a.xp += 2; floatText(a.x, a.y - 20, 'nice shot!', '#d4e157'); parts.push({ x: a.x, y: a.y - 14, vy: -0.35, ch: '♥', color: '#ff8fab', t: 0, life: 1.4 }); Snd.nom(); }
+      if (a) { a.hunger = Math.max(0, a.hunger - 0.12); a.xp += 2; floatText(a.x, a.y - 20, 'nice shot!', '#d4e157'); heart(a.x, a.y - 14, -0.35, 1.4); Snd.nom(); }
       bug = null;
     }
   }
@@ -3782,7 +3803,7 @@ function updateFish(f, dt, i) {
     const star = state.fish.find(o => o.id === f.admire.id);
     f.admire.t -= dt;
     if (!star || f.admire.t <= 0 || asleep) { f.admire = null; f.tt = 0; }
-    else { tx = star.x - star.dir * 45; ty = star.y + 12; maxS *= 1.15; f.tt = 0.3; if (Math.random() < dt * 0.6) parts.push({ x: f.x, y: f.y - 12, vy: -0.3, ch: '♥', color: '#ff8fab', t: 0, life: 1.2 }); }
+    else { tx = star.x - star.dir * 45; ty = star.y + 12; maxS *= 1.15; f.tt = 0.3; if (Math.random() < dt * 0.6) heart(f.x, f.y - 12, -0.3, 1.2); }
   }
   else if (f.gift) {                   // v15: a best friend bringing you a present swims to the middle and lets it go
     const g = f.gift; g.t -= dt;
@@ -3898,7 +3919,7 @@ function finishFish(f, S, dm, dt, asleep, food) {
       if (F.bond) wormBond(f, mxp, f.y);
       Snd.nom(); grantWish(f, 'food', food.type);
       parts.push({ x: mxp, y: f.y - 4, vy: -0.4, ch: '°', color: '#bff4ff', t: 0, life: 0.6 });
-      if (f.hunger < 0.05) parts.push({ x: f.x, y: f.y - dm.h / 2 - 6, vy: -0.35, ch: '♥', color: '#ff8fab', t: 0, life: 1.4 });
+      if (f.hunger < 0.05) heart(f.x, f.y - dm.h / 2 - 6, -0.35, 1.4);
     }
   }
   // Rare (tier 3) colors shed a few sparkles; Prism has its own trail below
@@ -3989,7 +4010,7 @@ function prismTick(f, dm, dt, asleep) {
   if (f.admireT <= 0 && !asleep) {
     f.admireT = rand(20, 40);
     const fan = state.fish.filter(o => o !== f && o.var !== 'prism' && !SPECIES[o.sp].crawl && !o.admire && Math.hypot(o.x - f.x, o.y - f.y) < 220).sort(() => Math.random() - 0.5)[0];
-    if (fan) { fan.admire = { id: f.id, t: rand(5, 8) }; fan.hold = null; parts.push({ x: fan.x, y: fan.y - 14, vy: -0.35, ch: '♥', color: '#ff8fab', t: 0, life: 1.6 }); }
+    if (fan) { fan.admire = { id: f.id, t: rand(5, 8) }; fan.hold = null; heart(fan.x, fan.y - 14, -0.35, 1.6); }
   }
 }
 function prismArrival(f) {
@@ -4677,12 +4698,12 @@ function updateFinds(dt) {
    dye, sand, curio or companion, going round a fixed loop so anything you miss comes back.
    Dyes: up to 3 per visit (they go in your dye stash); everything else: one. Sold out → it walks off. */
 const MERCH_ITEMS = [
-  { type: 'dye', k: 'stardust', price: 24000, max: 3 },
+  { type: 'dye', k: 'stardust', price: DYES.stardust.price, max: 3 },
   { type: 'curio', k: 'compass', price: 12000, sellAt: 6000 },
   { type: 'sand', k: 'moonstone', price: 16000 },
   { type: 'comp', k: 'squid', price: 24000 },
   { type: 'curio', k: 'msgbottle', price: 10000, sellAt: 5000 },
-  { type: 'dye', k: 'opal', price: 30000, max: 3 },
+  { type: 'dye', k: 'opal', price: DYES.opal.price, max: 3 },
   { type: 'curio', k: 'bell', price: 14000, sellAt: 7000 },
   { type: 'sand', k: 'starfall', price: 20000 },
   { type: 'curio', k: 'float', price: 10000, sellAt: 5000 },
@@ -5404,22 +5425,7 @@ document.addEventListener('toggle', e => { const d = e.target; if (!d || !d.data
    collect or read (scenery, a trophy, corals, a page of the Reef's story); nothing it gives raises income. Past the last
    milestone every REEF_GROW more grows one more piece of coral on the Restored Reef background, with a line in the
    reef log. state.reef = { given, got: milestones already given out, grow: pieces grown, logT: when each one grew }. */
-const REEF_STEPS = [
-  { k: 'plaque', at: 10000, gives: 'A thank-you note and a Pink Bush Coral' },
-  { k: 'dawn', at: 25000, gives: 'The Reef Dawn lamp and a Staghorn Coral' },
-  { k: 'rubble', at: 50000, gives: 'The Coral Nursery Stand, Coral Rubble sand and a Brain Coral, and a Dugong starts visiting' },
-  { k: 'restored', at: 100000, gives: 'The Restored Reef background and a Finger Coral' },
-  { k: 'seadragon', at: 175000, gives: 'The Leafy Sea Dragon in the Shop, and a Table Coral' },
-  { k: 'titles', at: 250000, gives: 'The Banggai Cardinalfish in the Shop, fish titles and a Purple Branch Coral' },
-  { k: 'patron', at: 500000, gives: 'Reef Patron on your cards, the gold Reef Fund Trophy and a Cauliflower Coral' },
-  { k: 'bubble', at: 625000, gives: 'A Bubble Coral' },
-  { k: 'shoal', at: 750000, gives: 'A Red Sea Fan, and a shoal of anthias starts visiting' },
-  { k: 'lettuce', at: 875000, gives: 'A Lettuce Coral' },
-  { k: 'nursery', at: 1000000, gives: 'Coral spawning nights, and the Old Turtle starts visiting' },
-];
-const reefAt = k => REEF_STEPS.find(s => s.k === k).at;
 const REEF_GROW = 150000, REEF_GROW_MAX = 40;
-const fullN = n => Math.round(n).toLocaleString('en-US');   // milestone amounts in full: 10,000 rather than 10.0k
 const REEF_PAGES = [
   'Dear friend, your shells reached the Reef Fund today. Out past your glass the old reef is mostly rubble now, pale and quiet. We cleared a patch of sand, set down the first frame and tied on the first fragment of coral. We grew a second one just like it for you: a little pink bush coral of your own. It isn’t much yet, but it’s a start.',
   'The divers tied the first coral fragments onto the frame this morning, each one with a loop of soft string. At dawn the light comes down pink through the water and the little pieces almost glow. We named the light after them.',
@@ -5708,7 +5714,7 @@ function placeCurio(k) {
   if (curioSpare(k) <= 0) return;
   const d = { type: 'c_' + k, x: findSpot(true), z: 2, t: 0, open: 0, uid: newUid() };   // front layer, so a tiny thing isn't lost behind plants
   state.decor.push(d); bonusDirty = true; save();
-  $('#modal').classList.add('hidden'); cardAnim = null; closeSheet(); buzz();
+  hideModal(); closeSheet(); buzz();
   startCurioPlace(d, 'shelf');         // v28: straight into placing: every tap puts it somewhere
 }
 
@@ -5727,7 +5733,7 @@ function dropGift(f, dm) {
   const g = f.gift; f.gift = null; f.tt = 0;
   if (!spawnFind(g.key, f.x + f.dir * dm.w * 0.5, f.y, { src: 'gift', from: f.name })) { f.giftAt = Date.now() - GIFT_GAP + 30 * 60e3; return; }   // sand is full: try again in half an hour
   f.giftAt = Date.now();
-  for (let i = 0; i < 3; i++) parts.push({ x: f.x + rand(-6, 6), y: f.y - dm.h / 2 - 6, vy: -0.35 - i * 0.1, ch: '♥', color: '#ff8fab', t: -i * 0.2, life: 1.6 });
+  for (let i = 0; i < 3; i++) heart(f.x + rand(-6, 6), f.y - dm.h / 2 - 6, -0.35 - i * 0.1, 1.6, -i * 0.2);
   toast(`💞 ${f.name} brought you a gift! Tap it on the sand.`, 3400); Snd.chime();
 }
 
@@ -5797,7 +5803,7 @@ function handFeed(f, type) {
   const chars = FOOD[type].chars, col = FOOD[type].colors;
   for (let i = 0; i < 4; i++) parts.push({ x: mx + rand(-6, 6), y: my - 16 - i * 4, vy: 0.35, ch: pick(chars), color: pick(col), t: -i * 0.08, life: 0.5 });   // a pinch drops into its mouth
   parts.push({ x: mx, y: my - 4, vy: -0.4, ch: '°', color: '#bff4ff', t: 0, life: 0.6 });
-  if (f.hunger < 0.05) parts.push({ x: f.x, y: f.y - dm.h / 2 - 6, vy: -0.35, ch: '♥', color: '#ff8fab', t: 0, life: 1.4 });
+  if (f.hunger < 0.05) heart(f.x, f.y - dm.h / 2 - 6, -0.35, 1.4);
   disturb(mx, my, 1, 1.5); Snd.nom(); buzz();
   if (!grantWish(f, 'food', type)) floatText(f.x, f.y - dm.h / 2 - 14 * UK, `${FOOD_LABEL[type]} for ${f.name}`, '#ff8fab');
   updateHUD(); save();
@@ -6187,7 +6193,7 @@ function renameComp(c) {
 // petting a fish: a heart over its companion too (and the jockey waves)
 function compPet(f) {
   const c = compOn(f); if (!c || c.x == null) return;
-  parts.push({ x: c.x + rand(-3, 3), y: c.y - compH(c) / 2 - 6, vy: -0.32, ch: '♥', color: '#ff8fab', t: 0, life: 1.3 });
+  heart(c.x + rand(-3, 3), c.y - compH(c) / 2 - 6, -0.32, 1.3);
   const j = jockeyOf(c); if (j) j.wave = 1.4;
 }
 
@@ -6465,7 +6471,7 @@ function compStep(c, f, dt, k) {
     else if (m.kind === 'dart') { if (m.t < m.dur - 1.2) { tx = f.x - d * (dm.w + cw * 2); ty = fy + dm.h * 0.4; K = 0.03; } else { K = 0.2; maxS = 7; } }
     else if (m.kind === 'circle') { m.a += dt * 2.4; const R = dm.w * 0.6 + 14 * UK; tx = f.x + Math.cos(m.a) * R; ty = fy + Math.sin(m.a) * R * 0.55; K = 0.08; maxS = 4.5; }
     else if (m.kind === 'clean') { tx = f.x - d * dm.w * 0.3; ty = fy - dm.h * 0.15; K = 0.3; D = 0.6; if ((m.sp = (m.sp || 0) - dt) <= 0) { m.sp = 0.45; parts.push({ x: c.x + rand(-4, 4), y: c.y - 5, vy: -0.25, ch: pick(['✦', '·']), color: '#ffffff', t: 0, life: 0.7, glow: 1 }); }
-      if (moCl && Math.random() < dt * 0.5) parts.push({ x: f.x + rand(-8, 8), y: f.y - dm.h / 2 - 6, vy: -0.3, ch: '♥', color: '#ff8fab', t: 0, life: 1.4 }); }   // v25.1: the sunfish loves it right back
+      if (moCl && Math.random() < dt * 0.5) heart(f.x + rand(-8, 8), f.y - dm.h / 2 - 6, -0.3, 1.4); }   // v25.1: the sunfish loves it right back
     else if (m.kind === 'shell') { tx = c.x; ty = c.y; c.shell = true; }
     else if (m.kind === 'float') { tx = f.x - d * cw * 0.4; ty = m.t < m.dur / 2 ? surfY + ch / 2 + 6 : ty; K = 0.025; maxS = 1.6; }
     else if (m.kind === 'burrow') {    // dig into the sand, only the top showing, then pop out and hurry back
@@ -6898,7 +6904,7 @@ function tapHiker(h) {
     state.hikerDex[h.key] = { first: Date.now(), n: 1 }; bonusDirty = true;
     floatText(h.x, h.y - 18, H.name, '#ffe9a8'); Snd.chime();
     toast(`🪸 New hitchhiker in the Fishdex: ${H.name}! +${MINI_BONUS * 100}% shell income`, 3200); save();
-  } else { e.n++; parts.push({ x: h.x, y: h.y - 12, vy: -0.3, ch: '♥', color: '#ff8fab', t: 0, life: 1.2 }); Snd.nom(); }
+  } else { e.n++; heart(h.x, h.y - 12, -0.3, 1.2); Snd.nom(); }
   // its little move
   if (H.home === 'stem' || H.home === 'glass') h.pull = 3;
   else if (H.home === 'sand') { h.hid = 0; h.dash = clamp(h.x + (Math.random() < 0.5 ? -1 : 1) * rand(40, 80) * UK, 16, W - 16); h.toMoss = false; }
@@ -6923,7 +6929,7 @@ function compRow(c, attr, extra = '') {
 // v21.4: the dye picker for a companion, opened from its Fishdex card or Storage
 function openCompDye(c) {
   if (!compDyeable(c)) return;
-  $('#modal').classList.add('hidden'); cardAnim = null; closeFishCard(); $('#feedPop').classList.add('hidden');
+  hideModal(); closeFishCard(); $('#feedPop').classList.add('hidden');
   openSheet(`Dye ${c.name}`, 'dye'); setBarOn(null);
   const f = c.on != null ? state.fish.find(o => o.id === c.on) || null : null;
   renderDyePicker(f, null, null, c);
@@ -6948,7 +6954,7 @@ function renderCompPicker(f, back) {
 function openFishPicker(c) {
   if (!c) return;
   if (c.key === 'jockey') { openRidePicker(c); return; }
-  $('#modal').classList.add('hidden'); cardAnim = null; closeFishCard(); $('#feedPop').classList.add('hidden');
+  hideModal(); closeFishCard(); $('#feedPop').classList.add('hidden');
   openSheet(`Who gets ${c.name}?`, 'fpick'); setBarOn(null);
   const list = sortFish(state.fish);
   let h = '';
@@ -6963,7 +6969,7 @@ function openFishPicker(c) {
   $('#bFpBack').onclick = () => { buzz(); closeSheet(); };
 }
 function openRidePicker(j) {
-  $('#modal').classList.add('hidden'); cardAnim = null; closeFishCard();
+  hideModal(); closeFishCard();
   openSheet(`A ride for ${j.name}`, 'fpick'); setBarOn(null);
   const rides = state.comps.filter(c => c.key !== 'jockey');
   let h = '';
@@ -6974,7 +6980,7 @@ function openRidePicker(j) {
   $('#bRpBack').onclick = () => { buzz(); closeSheet(); };
 }
 function openCompShop() {
-  $('#modal').classList.add('hidden'); cardAnim = null;
+  hideModal();
   sheetTab = 'fish'; shopFishView = 'comps'; openSheet('Shop', 'shop'); renderShop(); setBarOn('shop'); $('#sheetBody').scrollTop = 0;
 }
 function compBought(c) {
@@ -7042,8 +7048,7 @@ function compCard(k) {
   $('#modalCard').querySelectorAll('[data-cren]').forEach(b => b.onclick = () => { if (renameComp(compById(+b.dataset.cren))) compCard(k); });
   $('#modalCard').querySelectorAll('[data-cdye]').forEach(b => b.onclick = () => { buzz(); openCompDye(compById(+b.dataset.cdye)); });   // v21.4
   $('#modalCard').querySelectorAll('[data-csell]').forEach(b => b.onclick = () => {   // tap twice to sell
-    if (b.dataset.armed && Date.now() - +b.dataset.armed < 3000) { sellComp(compById(+b.dataset.csell)); compCard(k); return; }
-    b.dataset.armed = Date.now(); b.textContent = 'Tap again'; b.style.background = 'rgba(255,90,110,.25)'; buzz(); });
+    if (tapTwice(b, 'Tap again')) { sellComp(compById(+b.dataset.csell)); compCard(k); } });
   const fc0 = { key: k, ph: 0, on: null };                          // v24.4: the close-up, undyed
   startCardAnim({ kind: 'mini', V: { R: set.R, L: set.L, emissive: C.glow }, alt: set.alt, move: lp ? null : C.move, fs, a, lp, lvm: lp ? mimicModel(C.col) : null,
     cu: { M: pfModel('c', k), ctx: () => pfCompCtx(fc0), lit: () => !C.blink || blinkOn(fc0), dir: 1 } });
@@ -7168,7 +7173,7 @@ function sellHib(t, f) {
 // pick where a fish goes
 function openMovePicker(id, after) {
   const src = findFishAnywhere(id); if (!src) return;
-  closeFishCard(); $('#modal').classList.add('hidden'); cardAnim = null;
+  closeFishCard(); hideModal();
   openSheet(`Move ${src.f.name}`, 'mpick'); setBarOn(null);
   const dests = [];
   if (src.from !== 'front') dests.push(['front', `▶ ${dispTank().name}`, `on display · ${state.fish.length}/${fishCap()}`, roomFront()]);
@@ -12670,7 +12675,7 @@ function renderStorage() {
   b.querySelectorAll('[data-cassign]').forEach(t => t.onclick = () => { buzz(); openFishPicker(compById(+t.dataset.cassign)); });
   b.querySelectorAll('[data-cdye]').forEach(t => t.onclick = () => { buzz(); openCompDye(compById(+t.dataset.cdye)); });   // v21.4
   b.querySelectorAll('[data-hplace]').forEach(t => t.onclick = () => { placeStoredHiker(+t.dataset.hplace); renderStorage(); });
-  const armed = (t, fn) => { if (t.dataset.armed && Date.now() - +t.dataset.armed < 3000) { fn(); renderStorage(); return; } t.dataset.armed = Date.now(); t.textContent = 'Tap again'; t.style.background = 'rgba(255,90,110,.25)'; buzz(); };
+  const armed = (t, fn) => { if (tapTwice(t, 'Tap again')) { fn(); renderStorage(); } };
   b.querySelectorAll('[data-csell]').forEach(t => t.onclick = () => armed(t, () => sellComp(compById(+t.dataset.csell))));
   b.querySelectorAll('[data-hrel]').forEach(t => t.onclick = () => armed(t, () => releaseStoredHiker(+t.dataset.hrel)));
 }
@@ -12897,12 +12902,17 @@ $('#fcRename').onclick = () => {
   const n = prompt('Rename your fish', f.name);
   if (n && n.trim()) { f.name = n.trim().slice(0, 18); save(); refreshFishCard(); }
 };
+// v29 (Neji's review): selling a fish from the front tank, shared by the fish card and the Details sheet. Gives the shells back.
+function sellFish(f) {
+  const refund = sellValue(f); earn(refund);
+  unpair(f); fishGone(f); state.fish = state.fish.filter(x => x.id !== f.id); floatText(f.x, f.y, `sold ${f.name} +${refund} 🐚`, '#ffd166'); Snd.chime();
+  return refund;
+}
 $('#fcSell').onclick = e => {
   const f = state.fish.find(x => x.id === fishCardId); if (!f) return;
   const btn = e.currentTarget;
   if (Date.now() - fcSellArmed > 3000) { fcSellArmed = Date.now(); btn.textContent = `Tap again to sell`; btn.style.background = 'rgba(255,90,110,.25)'; setTimeout(() => { btn.style.background = ''; refreshFishCard(); }, 3050); return; }
-  const refund = sellValue(f); earn(refund);
-  unpair(f); fishGone(f); state.fish = state.fish.filter(x => x.id !== f.id); floatText(f.x, f.y, `sold ${f.name} +${refund} 🐚`, '#ffd166'); Snd.chime();
+  const refund = sellFish(f);
   closeFishCard(); save(); updateHUD(); toast(`Sold ${f.name} for ${refund} 🐚`);
 };
 function closePanels() {
@@ -13213,7 +13223,7 @@ function renderCave(refresh) {
     if (!f || !o || !setPair(f, o)) { toast('Only adults of the same kind can pair'); return; }
     buzz(); save(); Snd.chime();
     toast(`${f.name} and ${o.name} are now a pair (${pairOdds(f, o)})`, 3000);
-    for (const p of [f, o]) parts.push({ x: p.x, y: p.y - 16, vy: -0.35, ch: '♥', color: '#ff8fab', t: 0, life: 1.6 });
+    for (const p of [f, o]) heart(p.x, p.y - 16, -0.35, 1.6);
     renderCave();
   });
   b.querySelectorAll('[data-cpmore]').forEach(btn => btn.onclick = () => { buzz(); caveOpenSp[btn.dataset.cpmore] = !caveOpenSp[btn.dataset.cpmore]; renderCave(); });
@@ -13286,7 +13296,7 @@ function renderPartnerPicker(f, fromCave) {
     if (!setPair(f, o)) { toast('Only adults can pair'); return; }
     buzz(); save(); Snd.chime();
     toast(`${f.name} and ${o.name} are now a pair (${pairOdds(f, o)})`, 3000);
-    for (const p of [f, o]) parts.push({ x: p.x, y: p.y - 16, vy: -0.35, ch: '♥', color: '#ff8fab', t: 0, life: 1.6 });
+    for (const p of [f, o]) heart(p.x, p.y - 16, -0.35, 1.6);
     back();
   });
   $('#bPickBack').onclick = () => { buzz(); back(); };
@@ -13422,7 +13432,7 @@ function renderInspect(refresh) {
   const S = SPECIES[f.sp], st = stageOf(f.xp), next = STAGES[st + 1];
   const prog = next ? (f.xp - STAGES[st].min) / (next.min - STAGES[st].min) : 1;
   const full = 1 - f.hunger, asleep = isAsleep(f);
-  const mood = asleep ? 'Sleeping 💤' : f.hunger < 0.3 ? 'Content ♥' : f.hunger < 0.6 ? 'Peckish' : f.hunger < 0.85 ? 'Hungry' : 'Starving!';
+  const hw = hungerWord(f), mood = asleep ? 'Sleeping 💤' : hw === 'Content' ? 'Content ♥' : hw === 'Starving' ? 'Starving!' : hw;
   const isig = st + ':' + (f.mate || '') + ':' + (compOn(f) ? compOn(f).id + (compDye(compOn(f)) ? compOn(f).dye.k + compOn(f).dye.s : '') : '') + ':' + (dyeOf(f) ? f.dye.k + f.dye.s : '');   // v19: grew up, paired or got a companion: redraw (so Choose partner unlocks right away)
   if (refresh && $('#sheetBody').dataset.isig !== isig) refresh = false;
   if (refresh) {
@@ -13513,8 +13523,7 @@ function renderInspect(refresh) {
       setTimeout(() => { if (btn.isConnected && Date.now() - sellArmed >= 3000) { btn.textContent = `Sell for ${sellValue(f)} 🐚`; btn.style.background = 'rgba(255,255,255,.06)'; } }, 3050);
       return;
     }
-    const refund = sellValue(f); earn(refund);
-    unpair(f); fishGone(f); state.fish = state.fish.filter(x => x.id !== f.id); floatText(f.x, f.y, `sold ${f.name} +${refund} 🐚`, '#ffd166'); Snd.chime();
+    const refund = sellFish(f);
     closeSheet(); save(); toast(`Sold ${f.name} for ${refund} 🐚`);
   };
 }
@@ -13547,9 +13556,11 @@ function familyTreeHTML(f) {
 }
 /* more / settings */
 let moreTab = 'tank';
+// v29 (Neji's review): one set of hunger words for every screen
+const hungerWord = f => f.hunger < 0.3 ? 'Content' : f.hunger < 0.6 ? 'Peckish' : f.hunger < 0.85 ? 'Hungry' : 'Starving';
 function moodOf(f) {
   if (isAsleep(f)) return ['💤', 'Sleeping'];
-  return f.hunger < 0.3 ? ['♥', 'Content'] : f.hunger < 0.6 ? ['·', 'Peckish'] : f.hunger < 0.85 ? ['!', 'Hungry'] : ['!!', 'Starving'];
+  const w = hungerWord(f); return [{ Content: '♥', Peckish: '·', Hungry: '!', Starving: '!!' }[w], w];
 }
 let tankView = 'front';
 /* v14: sorting for the Tank lists (front and back). Tap the active sort again to flip it. */
@@ -13574,7 +13585,7 @@ function backListHTML() {
   if (!state.back.length) h += `<p class="sub" style="opacity:.9">The back tank is empty.</p>`;
   else if (state.back.length > 1) h += sortBarHTML();
   for (const f of sortFish(state.back)) {
-    const S = SPECIES[f.sp], hungry = f.hunger > 0.6 ? 'Hungry' : f.hunger > 0.3 ? 'Peckish' : 'Content';
+    const S = SPECIES[f.sp], hungry = hungerWord(f);
     h += `<div class="frow${tierOf(f.var) >= 3 ? ' rare' : ''}" style="grid-template-columns:92px 1fr auto"><pre>${fishArtHTML(S, f.var, stageOf(f.xp) ? 'frames' : 'fry', dyeOf(f))}</pre>
       <div><b>${colorIcon(f.var) ? colorIcon(f.var) + ' ' : ''}${esc(tName(f))}${compTag(f)}</b><small>${fullName(f)} · T${tierOf(f.var)} · ${STAGES[stageOf(f.xp)].name}</small><small class="bmood" data-bm="${f.id}">${hungry} · ${ageStr(Date.now() - f.born)}</small></div>
       <div class="pbtn"><button class="buy" data-bfront="${f.id}" ${roomFront() > 0 ? '' : 'disabled'}>↥ Front</button>${state.tanks.length > 1 ? `<button class="mini" data-move="${f.id}">Move…</button>` : ''}<button class="mini" data-bsell="${f.id}">Sell ${fmt(sellValue(f))} 🐚</button></div></div>`;
@@ -13677,7 +13688,7 @@ function refreshMore() {
   const b = $('#sheetBody');
   if (b.dataset.sig !== tankSig()) { renderMore(true); return; }
   const r = b.querySelector('#tkRate'), rate = (incomePerSec(NIGHT) * 60).toFixed(1); if (r && r.textContent !== rate) r.textContent = rate;
-  b.querySelectorAll('[data-bm]').forEach(el => { const f = state.back.find(x => x.id === +el.dataset.bm); if (f) { const t = `${f.hunger > 0.6 ? 'Hungry' : f.hunger > 0.3 ? 'Peckish' : 'Content'} · ${ageStr(Date.now() - f.born)}`; if (el.textContent !== t) el.textContent = t; } });
+  b.querySelectorAll('[data-bm]').forEach(el => { const f = state.back.find(x => x.id === +el.dataset.bm); if (f) { const t = `${hungerWord(f)} · ${ageStr(Date.now() - f.born)}`; if (el.textContent !== t) el.textContent = t; } });
   b.querySelectorAll('[data-bfront]').forEach(t => { const d = roomFront() <= 0; if (t.disabled !== d) t.disabled = d; });
   b.querySelectorAll('[data-fid]').forEach(row => {
     const f = state.fish.find(x => x.id === +row.dataset.fid); if (!f) return;
@@ -13919,16 +13930,14 @@ function renderMore(keepScroll) {
     b.querySelectorAll('[data-tbuy]').forEach(t => t.onclick = () => { const tk = buyTank(); if (tk) { tankView = tk.id; renderMore(); b.scrollTop = 0; } });
     b.querySelectorAll('[data-hsell]').forEach(t => t.onclick = () => {
       const [tid, fid] = t.dataset.hsell.split(':').map(Number), tk = tankById(tid), f = tk && tk.fish.find(x => x.id === fid); if (!f) return;
-      if (t.dataset.armed && Date.now() - +t.dataset.armed < 3000) { sellHib(tk, f); renderMore(true); return; }
-      t.dataset.armed = Date.now(); t.textContent = 'Tap again to sell'; t.style.background = 'rgba(255,90,110,.25)'; buzz(); });
+      if (tapTwice(t, 'Tap again to sell')) { sellHib(tk, f); renderMore(true); } });
     b.querySelectorAll('[data-toback]').forEach(t => t.onclick = e => { e.stopPropagation(); const f = state.fish.find(x => x.id === +t.dataset.toback); if (f && moveToBack(f)) renderMore(true); });
     b.querySelectorAll('[data-sort]').forEach(t => t.onclick = () => { buzz(); const k = t.dataset.sort; if (tankSort === k) tankSortDir = -tankSortDir; else { tankSort = k; tankSortDir = 1; } renderMore(true); });
     b.querySelectorAll('[data-tv]').forEach(t => t.onclick = e => { if (e.target.closest('button') && e.target.closest('button') !== t) return; buzz(); const v = t.dataset.tv; tankView = /^\d+$/.test(v) ? +v : v; if (tankView === state.disp) tankView = 'front'; renderMore(); b.scrollTop = 0; });
     b.querySelectorAll('[data-bfront]').forEach(t => t.onclick = () => { const f = state.back.find(x => x.id === +t.dataset.bfront); if (f && bringToFront(f)) renderMore(true); });
     b.querySelectorAll('[data-bsell]').forEach(t => t.onclick = () => {
       const f = state.back.find(x => x.id === +t.dataset.bsell); if (!f) return;
-      if (t.dataset.armed && Date.now() - +t.dataset.armed < 3000) { sellBack(f); renderMore(true); return; }
-      t.dataset.armed = Date.now(); t.textContent = 'Tap again to sell'; t.style.background = 'rgba(255,90,110,.25)'; buzz();
+      if (tapTwice(t, 'Tap again to sell')) { sellBack(f); renderMore(true); }
     });
     b.querySelectorAll('[data-arrange]').forEach(t => t.onclick = () => { buzz(); enterArrange(); });
     b.querySelectorAll('[data-storage]').forEach(t => t.onclick = () => { buzz(); openStorage(); });
@@ -14025,7 +14034,13 @@ function renderMore(keepScroll) {
     const le = state.lastExport; state = newState(); state.lastExport = le; nextId = 1; seedTank(); foods = []; pearls = []; visitors = []; bottle = null; applyScene(); closeSheet(); save(); toast('New tank started. Your exported save files are untouched.');
   };
 }
-function showModal(html) { cardAnim = null; $('#modalCard').innerHTML = html; $('#modal').classList.remove('hidden'); $('#modalCard').querySelector('[data-ok]').onclick = () => { buzz(); Snd.unlock(); $('#modal').classList.add('hidden'); cardAnim = null; }; }
+// v29 (Neji's review): a button that needs a second tap within 3 seconds. The first tap shows the label in red; returns true on the second.
+function tapTwice(b, label) {
+  if (b.dataset.armed && Date.now() - +b.dataset.armed < 3000) return true;
+  b.dataset.armed = Date.now(); b.textContent = label; b.style.background = 'rgba(255,90,110,.25)'; buzz(); return false;
+}
+function hideModal() { $('#modal').classList.add('hidden'); cardAnim = null; }   // v29: closes the pop-up card and stops its little animation
+function showModal(html) { cardAnim = null; $('#modalCard').innerHTML = html; $('#modal').classList.remove('hidden'); $('#modalCard').querySelector('[data-ok]').onclick = () => { buzz(); Snd.unlock(); hideModal(); }; }
 function showHelp() {
   // v15: a short getting-started list, then topics that open when you tap them
   const sec = (icon, title, items) => `<details class="hsec"><summary><span>${icon} ${title}</span></summary><ul>${items.map(t => `<li>${t}</li>`).join('')}</ul></details>`;
@@ -14129,10 +14144,10 @@ function showHelp() {
       'Ambient from the <b>follow cam</b> dims the screen too, and can <b>📍 stay on the fish</b> you\'re following or <b>🔀 wander</b> to others: tap the screen to switch.'])}
     ${sec('🪸', 'The Reef Fund', [
       'Give shells to restore the reef outside your tank, in <b>⋯ More → 🌊 Reef</b>. Shells you give are gone for good.',
-      'Milestones at 10,000, 25,000, 50,000, 100,000, 175,000, 250,000, 500,000, 625,000, 750,000, 875,000 and 1,000,000 given each bring a page of the Reef’s story. Every one up to 875,000 sends a coral, ten in all. Along the way come a lamp, the Coral Nursery Stand, a sand and a Dugong visitor, a background, the Leafy Sea Dragon, the Banggai Cardinalfish and fish titles, the Reef Patron title and its gold trophy, and a shoal of anthias. At 1,000,000 the Old Turtle starts visiting, and the reef spawns on the three nights after every full moon.',
+      `Milestones at ${REEF_STEPS.slice(0, -1).map(s => fullN(s.at)).join(', ')} and ${fullN(REEF_STEPS[REEF_STEPS.length - 1].at)} given each bring a page of the Reef’s story. Every one up to ${fullN(reefAt('lettuce'))} sends a coral, ten in all. Along the way come a lamp, the Coral Nursery Stand, a sand and a Dugong visitor, a background, the Leafy Sea Dragon, the Banggai Cardinalfish and fish titles, the Reef Patron title and its gold trophy, and a shoal of anthias. At 1,000,000 the Old Turtle starts visiting, and the reef spawns on the three nights after every full moon.`,
       'While the <b>Coral Nursery Stand</b> is in your tank, your corals sit on it: select it in Arrange and tap <b>🪸 Arrange corals</b> to move them around or take one down onto the sand. Put the stand away and they all go down onto the sand; place it again and they hop back on.',
-      'After that, every 150,000 more grows a piece of coral on the <b>Restored Reef</b> background, and the reef log notes where it took root.',
-      'From 250,000 given, any fish can wear a title: open its Details and tap <b>🎩 Title</b>. A title costs 2,500 (Lord, Lady, Duke and Duchess 10,000) the first time that fish gets it; after that it can switch back to it free, and taking a title off is free.',
+      `After that, every ${fullN(REEF_GROW)} more grows a piece of coral on the <b>Restored Reef</b> background, and the reef log notes where it took root.`,
+      `From ${fullN(reefAt('titles'))} given, any fish can wear a title: open its Details and tap <b>🎩 Title</b>. A title costs 2,500 (Lord, Lady, Duke and Duchess 10,000) the first time that fish gets it; after that it can switch back to it free, and taking a title off is free.`,
       'Nothing from the Fund raises your income.'])}
     ${sec('💾', 'Saving and backups', [
       'Your tank saves on this device automatically.',
