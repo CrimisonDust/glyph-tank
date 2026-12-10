@@ -135,6 +135,7 @@ body.arranging.arrTools #toast{top:calc(env(safe-area-inset-top) + 206px)}
 .frow{width:100%;display:grid;grid-template-columns:92px 1fr auto;gap:10px;align-items:center;padding:9px 10px;border:0;border-radius:14px;
   background:rgba(255,255,255,.045);margin-bottom:6px;color:inherit;font-family:inherit;text-align:left}
 .frow:active{background:rgba(126,232,250,.15)}
+.livepic{display:inline-block;vertical-align:middle;max-width:100%;object-fit:contain}
 .frow pre{margin:0;font:600 11px/1.1 ui-monospace,Menlo,monospace;text-align:center;overflow:hidden}
 .frow .fr .mini{margin-top:5px;font-size:11.5px;padding:5px 8px}
 .sortbar{display:flex;align-items:center;gap:6px;margin:0 0 8px;font-size:12px}.sortbar span{opacity:.65;margin-right:2px}
@@ -687,8 +688,13 @@ const SPECIES = {
   // dorsal fin, long trailing fins behind it, and white pearl spots. Hangs almost still near cover.
   banggai: { name: 'Banggai Cardinalfish', price: 1300, rate: 6.4, speed: 0.55, fs: 14, cm: 8, fund: 250000,
     frames: [['   /|  /|  ', '<=|:.|.:|°>', '   \\|  \\|  '], ['   /|  /|  ', '{=|:.|.:|°>', '   \\|  \\|  ']],
-    mask: ['   kk  kk  ', 'kskwwkwwkEs', '   kk  kw  '], pal: { s: '#e3e7ec', k: '#24272e', w: '#ffffff' },
-    desc: 'A Reef Fund rescue: silver with bold black bars, long trailing fins and white pearl spots. Hangs almost still near cover.' },
+    mask: ['   kk  kk  ', 'kskwwkwwkks', '   kk  kk  '], pal: { s: '#cfb48e', k: '#24272e', w: '#ffffff' },
+    // v29: in the tank it's drawn live (drawBanggai): its tank glyph holds only the body's pearls, and the baby's is a tiny
+    // two-stripe fish. The menus still show `frames`. tankK shrinks it to its real size (an 8 cm fish, about a betta's
+    // size) below the usual letter floor, which is fine since it's mostly drawn; reach widens its tap box to its fins.
+    tank: [['   ·      ', ' · .· .   ', '    ·     ']], tankMask: ['   w      ', ' w sw s   ', '    w     '],
+    tankFry: [[' | .  ', ' |·|°>', ' | |  ']], tankFryMask: [' k k  ', ' kwkks', ' k k  '], tankK: [0.75, 0.6], reach: [1.5, 2.3],
+    desc: 'A Reef Fund rescue: pale cream with three bold black bars (one through its eye), long trailing fins and white pearl spots. Hangs almost still near cover.' },
   // v29: from the Reef Fund at 175,000 given. A slim golden body, a long tube snout and leafy green flaps; small, so it
   // fits a busy tank on a phone held upright. Tucks itself in among plants like a seahorse and sways like seaweed.
   seadragon: { name: 'Leafy Sea Dragon', price: 1300, rate: 6.4, speed: 0.24, fs: 15, cm: 35, hover: true, fund: 175000,
@@ -722,7 +728,7 @@ const FRY_ART = {
   eel: [['-=====°)', ' ~~~~   '], ['ddddddEo', ' ffff   ']],
   mola: [[' \\ ', '{(°)', ' / '], [' f ', 'fbEb', ' f ']],
   octo: [['(:°)', '/)\\)'], ['msEm', 'aaaa']],
-  banggai: [[' /| ', '<|°>'], [' kk ', 'skEs']],
+  banggai: [[' /| ', '<|°>'], [' kk ', 'skks']],   // v29: a dark eye, like the drawn one
   seadragon: [[',~,~', '=:°='], ['glgl', 'ylEy']],
 };
 SPECIES.octo.head = SPECIES.octo.frames.map(fr => fr.slice(0, 2));   // v28: the tank draws its arms live, under this
@@ -947,7 +953,7 @@ function artFor0(S, v, key = 'frames', hue = 0, dye = null, ph = 0) {
   const DY = dye && DYES[dye.k];
   const ck = key + ':' + (v || 'n') + (LIVE_VARS.includes(v) ? ':' + hue : '') + (DY ? '|' + dye.k + dye.s + (DY.anim ? ':' + ph : '') : '');
   if (S.cache[ck]) return S.cache[ck];
-  const frames = S[key], mask = key === 'puff' ? S.puffMask : key === 'fry' ? S.fryMask : S.mask;
+  const frames = S[key], mask = key === 'puff' ? S.puffMask : key === 'fry' ? S.fryMask : key === 'tank' ? S.tankMask : key === 'tankFry' ? S.tankFryMask : S.mask;
   const V = v && VARIANTS[v];
   if (DY) {                            // dyed: work out each cell's own color, then tint it
     const gradV = V && (V.grad || V.prism || V.aurora);
@@ -2934,7 +2940,8 @@ function updateFood(dt) {
 }
 
 /* ---------------- fish behaviour ---------------- */
-function poseOf(f) { const S = SPECIES[f.sp], st = stageOf(f.xp); return st === 0 ? 'fry' : (f.puff > 0 && S.puff ? 'puff' : 'frames'); }
+function poseOf(f) { const S = SPECIES[f.sp], st = stageOf(f.xp); if (S.tank) return st === 0 ? 'tankFry' : 'tank';   // v29: the Banggai's own tank glyphs
+  return st === 0 ? 'fry' : (f.puff > 0 && S.puff ? 'puff' : 'frames'); }
 // size of a fish on screen; only changes with growth stage, puffing or a relayout, so it's memoized
 let dimsGen = 0;
 function fishDims(f) {
@@ -2947,6 +2954,7 @@ function fishDims(f) {
   // (young fish get a floor scaled to their stage, so they still look younger)
   fs = clamp(fs, 10 * UK * STAGES[st].scale / STAGES[2].scale, 26 * UK);
   if (a.w * cwAt(fs) > W * 0.55) fs *= W * 0.55 / (a.w * cwAt(fs));
+  if (S.tankK) fs *= S.tankK[st === 0 ? 0 : 1];   // v29: the Banggai, drawn live, goes below the letter floor to its real size
   f._dmk = dk;
   return (f._dm = { fs, w: a.w * cwAt(fs), h: a.h * lhAt(fs) });
 }
@@ -3515,7 +3523,7 @@ function camoArt(f) {
   if (octo) {                          // sized to the perch
     const pw = (P.sw || P.a.w) * P.cw, dw = clamp(pw * 0.62, dm.w * 1.05, dm.w * 1.9), hang = clamp(Math.round((P.sh || P.a.h) * P.lh / lh * 0.22), 1, 4);   // v28: a project ledge gives its own width (sw, sh)
     lines = drapeLines(clamp(Math.round(dw / cw), 8, 30), hang, f.dir < 0); f._drapeR = dw / dm.w;
-  } else lines = f.dir < 0 ? mirror(S.frames[0]) : S.frames[0];
+  } else { const L0 = S.tank ? (stageOf(f.xp) ? S.tank[0] : S.tankFry[0]) : S.frames[0]; lines = f.dir < 0 ? mirror(L0) : L0; }   // v29: the Banggai's own tank glyph
   const w = Math.max(...lines.map(l => l.length)), x0 = f.x - w * cw / 2, y0 = f.y - (octo ? 1.5 : lines.length / 2) * lh;   // the octopus's body row sits on the top; its arms hang below
   let sr = 0, sg = 0, sb = 0, n = 0;
   const a = compile(lines, (r, cc, ch) => {
@@ -3598,7 +3606,9 @@ function camoPoke(f, px, py) {
 function drawCamo(f) {
   const c = f.camo, k = clamp(c.k * (1 - 0.55 * c.flash), 0, 1), jx = c.jolt ? Math.sin(T * 47) * 2 * c.jolt : 0, jy = -3 * c.jolt;
   if (k < 0.98) { const x = f.x, y = f.y; f.x += jx; f.y += jy; drawFish(f, 1 - k); f.x = x; f.y = y; }
-  const A = k > 0.02 && camoArt(f); if (A) drawArt(A.a, f.x + jx, f.y + jy + A.oy, A.fs, k);
+  const A = k > 0.02 && camoArt(f);
+  if (A && SPECIES[f.sp].tank) { const P = perchGeo(c.key); if (P) drawBanggai(f, f.x + jx, f.y + jy, { side: f.dir, sx: 1, ang: 0, sy: 1 }, k, 0, (px, py) => camoMute(perchColAt(P, px, py))); }   // v29: drawn, in the rock's colors
+  if (A) drawArt(A.a, f.x + jx, f.y + jy + A.oy, A.fs, k);
   if (A && c.spots && c.spots.length && c.ph === 'on') {             // the tapped patches, in its own colors
     const N = f.sp === 'octo' ? camoNatArt(f, A) : null;
     for (const s of c.spots) {
@@ -4453,12 +4463,14 @@ function drawBack() {
   const day = LIGHT > 0.4;
   for (const f of state.back) {
     const v = f._bv; if (!v || v.a <= 0) continue;
-    const S = SPECIES[f.sp], st = stageOf(f.xp), set = artFor(S, f.var, st ? 'frames' : 'fry', 2), fr = v.dir > 0 ? set.R : set.L;
-    const a = fr[Math.floor(T * 1.6 + v.ph) % fr.length], fs = S.fs * STAGES[st].scale * 0.55 * UK;
-    const by = v.lane + Math.sin(T * 0.6 + v.ph) * 6;
-    drawArt(a, v.x, by, fs, v.a * (day ? 0.36 : 0.5));   // brighter at night, since the night darkening is laid over them
+    const S = SPECIES[f.sp], st = stageOf(f.xp), fs = S.fs * STAGES[st].scale * 0.55 * UK, al = v.a * (day ? 0.36 : 0.5);   // brighter at night, since the night darkening is laid over them
+    const by = v.lane + Math.sin(T * 0.6 + v.ph) * 6; let aw;
+    if (isLiveDrawn(S, st ? 'frames' : 'fry')) {   // v29: the Banggai and octopus, as their picture
+      const p = livePic(S, f.var, !st, null), k = fs * (S.tankK ? S.tankK[st ? 1 : 0] : 1); aw = p.rw * k;
+      ctx.save(); ctx.globalAlpha = al; ctx.translate(v.x + p.cx * k * v.dir, by + p.cy * k); ctx.scale(v.dir, 1); ctx.drawImage(p.raw, -aw / 2, -p.rh * k / 2, aw, p.rh * k); ctx.restore(); ctx.globalAlpha = 1;
+    } else { const set = artFor(S, f.var, st ? 'frames' : 'fry', 2), fr = v.dir > 0 ? set.R : set.L, a = fr[Math.floor(T * 1.6 + v.ph) % fr.length]; aw = a.w * cwAt(fs); drawArt(a, v.x, by, fs, al); }
     const c = compOn(f);              // v17: its companion, faded beside it (no behaviors back here)
-    if (c) { const cs = compArt(c.key), ca = (v.dir > 0 ? cs.R : cs.L)[0]; drawArt(ca, v.x - v.dir * (a.w * cwAt(fs) / 2 + 8), by + 4, COMP_FS * 0.6 * UK, v.a * (day ? 0.3 : 0.42)); }
+    if (c) { const cs = compArt(c.key), ca = (v.dir > 0 ? cs.R : cs.L)[0]; drawArt(ca, v.x - v.dir * (aw / 2 + 8), by + 4, COMP_FS * 0.6 * UK, v.a * (day ? 0.3 : 0.42)); }
   }
 }
 function updateFar(dt) {
@@ -5801,7 +5813,7 @@ function wishArt(f) {
   let a;
   if (w.kind === 'food') { const pal = { flakes: ["*'·,", '#ffb347'], pellets: ['o•o', '#c08552'], worms: ['~S~', '#ff5d73'] }[w.k]; a = compileMap([pal[0]], {}, pal[1]); }
   else if (w.kind === 'item') a = compileMap([itemName2(w.k)], {}, '#1d3a48');
-  else if (w.kind === 'company') a = artFor(SPECIES[f.sp], f.var, 'fry').R[0];
+  else if (w.kind === 'company') a = isLiveDrawn(SPECIES[f.sp], 'fry') ? { pic: livePic(SPECIES[f.sp], f.var, true, null) } : artFor(SPECIES[f.sp], f.var, 'fry').R[0];   // v29: a Banggai baby, drawn
   else a = compileMap(['♥?'], {}, '#e0457b');
   return (wishArts[key] = a);
 }
@@ -5809,13 +5821,13 @@ function wishArt(f) {
 function drawWish(f) {
   if (!f.wish || f.hide || f.burrow || f.climb) return;
   const dm = fishDims(f), a = wishArt(f), fs = (f.wish.kind === 'item' ? 10 : 11) * UK;
-  const aw = a.w * cwAt(fs), ah = a.h * lhAt(fs), bw = aw + 12 * UK, bh = ah + 8 * UK;
+  const aw = a.pic ? a.pic.rw * fs : a.w * cwAt(fs), ah = a.pic ? a.pic.rh * fs : a.h * lhAt(fs), bw = aw + 12 * UK, bh = ah + 8 * UK;
   const bx = clamp(f.x + f.dir * dm.w * 0.2, bw / 2 + 4, W - bw / 2 - 4), by = Math.max(surfY + bh / 2 + 4, f.y - dm.h / 2 - bh / 2 - (f.id === selectedId ? 30 : 14) * UK + Math.sin(T * 1.6 + f.ph) * 2);   // above the name marker when selected
   ctx.globalAlpha = isAsleep(f) ? 0.45 : 0.95; ctx.fillStyle = 'rgba(236,248,255,.92)';
   ctx.beginPath(); ctx.arc(f.x + f.dir * 3, f.y - dm.h / 2 - 3 * UK, 1.8 * UK, 0, 7); ctx.fill();
   ctx.beginPath(); ctx.arc((f.x + bx) / 2, (f.y - dm.h / 2 + by + bh / 2) / 2, 2.8 * UK, 0, 7); ctx.fill();
   ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(bx - bw / 2, by - bh / 2, bw, bh, bh / 2); else ctx.rect(bx - bw / 2, by - bh / 2, bw, bh); ctx.fill();
-  drawArt(a, bx, by, fs, ctx.globalAlpha);
+  if (a.pic) ctx.drawImage(a.pic.raw, bx - aw / 2, by - ah / 2, aw, ah); else drawArt(a, bx, by, fs, ctx.globalAlpha);
   ctx.globalAlpha = 1;
 }
 
@@ -6854,7 +6866,7 @@ function openFishPicker(c) {
   if (!list.length) h += `<p class="sub" style="opacity:.9">No fish in the front tank yet.</p>`;
   for (const f of list) {
     const S = SPECIES[f.sp], o = compOn(f);
-    h += `<button class="frow" data-pickf="${f.id}"><pre>${artHTML(artFor(S, f.var, stageOf(f.xp) ? 'frames' : 'fry', 2, dyeOf(f)).R[0])}</pre><div><b>${esc(f.name)}</b><small>${fullName(f)}</small><small>${o === c ? '🫧 already here' : o ? `has ${esc(o.name)} (swaps)` : 'no companion'}</small></div><div class="fr"></div></button>`;
+    h += `<button class="frow" data-pickf="${f.id}"><pre>${fishArtHTML(S, f.var, stageOf(f.xp) ? 'frames' : 'fry', dyeOf(f))}</pre><div><b>${esc(f.name)}</b><small>${fullName(f)}</small><small>${o === c ? '🫧 already here' : o ? `has ${esc(o.name)} (swaps)` : 'no companion'}</small></div><div class="fr"></div></button>`;
   }
   h += `<button class="wide" id="bFpBack">Keep it in Storage</button>`;
   $('#sheetBody').innerHTML = h; $('#sheetBody').scrollTop = 0;
@@ -7522,6 +7534,7 @@ function drawFish(f, alpha = 1) {
     drawArt(set2[0], 0, 0, dm.fs, alpha, glow, blur, FISH_EDGE); ctx.restore(); return;
   }
   if (f.sp === 'octo' && stageOf(f.xp) > 0) { drawOcto(f, alpha, glow, blur, live); return; }   // v28: live arms
+  if (SPECIES[f.sp].tank) drawBanggai(f, x, y, PZ, alpha, hue);   // v29: its lines, fins and outline go under its glyph
   const posed = PZ.sx < 0.995 || Math.abs(PZ.ang) > 0.01 || PZ.sy < 0.995;
   const BD = BEND[f.sp];
   if (BD) {                            // v28: long bodies bend in a travelling wave instead of sliding along as a straight line
@@ -7543,6 +7556,135 @@ function drawFish(f, alpha = 1) {
   drawArtLive(ctx, a, ox - a.w * cw / 2, oy - a.h * lh / 2 + lh / 2, dm.fs, FISH_EDGE);
   ctx.shadowBlur = 0; ctx.globalAlpha = 1;
   if (posed) ctx.restore();
+}
+/* v29: the Banggai Cardinalfish, drawn live (Crim's design, from her photos). Its tank glyph holds only the body's pearls;
+   everything else is drawn here, under it:
+   - two black lines, each one unbroken stroke from the tip of a top fin, through the body, to the tip of the fin below:
+     the long middle line (tall top fin, long bottom fin) and the short front one (short on top, longer below);
+   - an outline of single tan dashes, each tilted to follow the curve: the deep body narrowing into the tail stalk, and
+     the rounded head to the snout; the chin, from where the eye line ends to the mouth, is black;
+   - the eye line, slanting from the forehead to the chin with a gap of body before the front line, and a gap round the
+     bold black eye;
+   - the tail stalk (two dark lines, tan between, level with the mouth) and its two streamers, the top one carrying on
+     from the body's line and curving up, the bottom one bending only slightly down;
+   - a few faint tan dots behind each fin, for the see-through webbing.
+   The fins sway, lean back when it swims, and flip and squeeze with the body when it turns. Dyes and Rare colors color
+   the drawn parts the way they color every fish's letters (the pearls and the eye stay as they are). A baby is a tiny
+   two-stripe glyph; only its forked tail is drawn, its two roots close together, then fanning out. */
+function drawBanggai(f, x, y, PZ, alpha, hue, tint = null) {   // tint(x, y): a color for every part (camouflage)
+  const S = SPECIES[f.sp], dm = fishDims(f), cw = cwAt(dm.fs), lh = lhAt(dm.fs), baby = stageOf(f.xp) === 0;
+  const bw = (baby ? S.tankFry : S.tank)[0][0].length, d = PZ.side * PZ.sx, dd = (d >= 0 ? 1 : -1) * Math.max(0.12, Math.abs(d));
+  const V = f.var ? VARIANTS[f.var] : null, gradV = V && (V.grad || V.prism || V.aurora);
+  const pal = V && !gradV ? variantPal(S.pal, f.var, hue) : S.pal, dye = dyeOf(f), DY = dye && DYES[dye.k], dph = DY && DY.anim ? dyePhase(DY) : 0;
+  const X = c => d * (c + 0.5 - bw / 2) * cw;            // a column of the glyph (0 = tail end) to x, around the fish's center
+  const col = (key, px, py = 0) => {
+    if (tint) { const c = tint(x + px, y + py); return key === 'w' ? mixAny(c, '#f4efe2', 0.35) : c; }                             // a drawn part's color where it is along the body, like that column's letters
+    if (key === 'w') return pal.w;
+    const c = clamp(px / (dd * cw) + bw / 2 - 0.5, 0, bw - 1), t = c / (bw - 1), base = gradV ? bodyColor(V, t, hue) : pal[key];
+    return dye ? dyeCell(base, dye, t, 1, Math.round(c), dph) : base;
+  };
+  const A = alpha * 0.95;
+  const dot = (px, py, key, s, ch = '•', a = 1) => { ctx.globalAlpha = A * a; ctx.fillStyle = col(key, px, py); ctx.font = font(Math.max(5, dm.fs * s)); ctx.fillText(ch, px, py); };
+  ctx.save(); ctx.translate(x, y); ctx.rotate(PZ.ang); ctx.scale(1, PZ.sy);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  if (baby) {                                            // the baby's forked tail: two short strokes off the back stripe
+    for (const s of [-1, 1]) for (let i = 0; i <= 6; i++) { const t = i / 6; dot(X(0.9 - 1.7 * t), s * (0.2 + 0.75 * Math.pow(t, 1.3)) * lh, 'k', 1.25 - 0.45 * t); }
+    ctx.restore(); return;
+  }
+  const sp = Math.hypot(f.vx, f.vy), Hh = 3 * lh, lean = Math.min(0.35, sp * 0.25), FK = 0.67;
+  const ray = (c, y0, L, a0, a1, th, k) => {             // a fin: a chain of dark dots from the body edge, swept back, swaying, pearls along it
+    let px = X(c), py = y0 * lh; const n = Math.round(10 * L) + 4, ds = L * FK * Hh / n, pts = [];
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, a = (a0 + (a1 - a0) * Math.pow(t, 0.8)) * (1 - lean) + Math.sin(T * 1.3 + k * 1.7 - t * 4) * 0.05 * t;
+      if (i) { px += -d * Math.cos(a) * ds; py += -Math.sin(a) * ds; }
+      const pearl = t > 0.2 && i % 3 === 0; dot(px, py, pearl ? 'w' : 'k', pearl ? 1 : (1.35 - 0.6 * t) * th, pearl ? '·' : '•'); pts.push([px, py]);
+    }
+    return pts;
+  };
+  const dashes = pts => {                                // single tan dashes along a curve, each tilted to follow it
+    const L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
+    const end = L[L.length - 1], step = cw * 0.95, at = s => { let i = 1; while (i < pts.length - 1 && L[i] < s) i++; const u = (s - L[i - 1]) / Math.max(1e-6, L[i] - L[i - 1]); return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * u, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * u]; };
+    ctx.globalAlpha = A; ctx.font = 'bold ' + font(dm.fs * 1.1);
+    for (let s = step * 0.5; s <= end; s += step) {
+      const [px, py] = at(s), [xa, ya] = at(Math.max(0, s - step * 0.5)), [xb, yb] = at(Math.min(end, s + step * 0.5));
+      let ang = Math.atan2(yb - ya, xb - xa); if (ang > Math.PI / 2) ang -= Math.PI; if (ang <= -Math.PI / 2) ang += Math.PI;
+      ctx.fillStyle = col('s', px, py); ctx.save(); ctx.translate(px, py); ctx.rotate(ang); ctx.fillText('-', 0, 0); ctx.restore();
+    }
+  };
+  const RX = 0.15, sx = X(8.9), ex = X(5.15);            // the tail stalk's end; the snout; where the head starts
+  const bodyEdge = s => { const P = []; for (let t = 0; t <= 1.001; t += 0.05) P.push([X(RX + (5 - RX) * t), s * (0.3 + (1 - Math.pow(Math.max(0, 1 - t), 3.2))) * lh]); return P; };   // deep almost to the tail
+  const headEdge = (s, t1) => { const P = []; for (let t = 0; t <= t1 + 1e-6; t += 0.05) P.push([ex + (sx - ex) * t, s * 1.3 * lh * (1 - Math.pow(t, 2.2))]); return P; };
+  dashes(bodyEdge(-1).concat(headEdge(-1, 1)));
+  dashes(bodyEdge(1).concat(headEdge(1, 0.6)));
+  for (let t = 0.64; t <= 1.001; t += 0.06) dot(ex + (sx - ex) * t, 1.3 * lh * (1 - Math.pow(t, 2.2)), 'k', 1.05);   // the black chin
+  const exx = X(7), eyy = -0.1 * lh;                     // the eye line, with a gap round the eye
+  { const x0 = X(6.45), y0 = -1.05 * lh, x1 = X(7.55), y1 = 0.81 * lh;
+    for (let i = 0; i <= 10; i++) { const t = i / 10, px = x0 + (x1 - x0) * t, py = y0 + (y1 - y0) * t; if (Math.hypot(px - exx, py - eyy) < cw * 0.95) continue; dot(px, py, 'k', 1.15); } }
+  ctx.globalAlpha = alpha; ctx.fillStyle = tint ? mixAny(tint(x + exx, y + eyy), '#f4efe2', 0.35) : '#16181d'; ctx.font = 'bold ' + font(dm.fs * 2.2); ctx.fillText('°', exx, eyy + dm.fs * 2.2 * 0.22);   // the bold black eye
+  for (const c of [2, 5]) for (let i = 0; i <= 8; i++) dot(X(c), (-1.2 + 2.4 * i / 8) * lh, 'k', 1.42);   // the two lines through the body
+  const fD = ray(2, -1.2, 1.4, 1.62, 0.8, 1.1, 0), fA = ray(2, 1.2, 1.05, -1.55, -0.85, 1.0, 2);   // the tall top fin, the long one below
+  const fd = ray(5, -1.2, 0.35, 1.6, 1.25, 1.1, 1), fP = ray(5, 1.2, 0.75, -1.6, -1.15, 1.0, 3);   // the short front one, the one below it
+  const wisp = (P, spots) => { for (const [t, back, drop] of spots) { const [px, py] = P[Math.min(P.length - 1, Math.round(t * (P.length - 1)))]; dot(px - d * back * cw, py + drop * lh, 's', 1 - 0.3 * t, '•', 0.63 * (1 - 0.45 * t)); } };
+  wisp(fD, [[0.18, 0.9, 0.15], [0.3, 1.6, 0.45], [0.42, 0.8, 0.1], [0.55, 1.3, 0.35], [0.72, 0.7, 0.2]]);
+  wisp(fA, [[0.22, 0.9, -0.1], [0.38, 1.5, -0.35], [0.55, 0.8, -0.15], [0.75, 0.6, -0.1]]);
+  wisp(fP, [[0.3, 0.8, -0.1], [0.55, 1.2, -0.25], [0.8, 0.6, -0.05]]);
+  wisp(fd, [[0.5, 0.7, 0.15]]);
+  for (let i = 0; i <= 3; i++) for (const yy of [-0.3, 0.3]) dot(X(RX + 0.55 - i * 0.22), yy * lh, 'k', 1.15);   // the tail stalk's two dark lines
+  ctx.globalAlpha = alpha; ctx.font = 'bold ' + font(dm.fs * 1.15);
+  for (const c of [RX + 0.6, RX + 0.1]) { ctx.fillStyle = col('s', X(c)); ctx.fillText('-', X(c), 0); }   // tan between them
+  ray(RX - 0.2, -0.28, 1.5, 0.02, 0.62, 0.85, 5);        // the top streamer: carries on from the body's line, then curves up
+  ray(RX - 0.2, 0.28, 1.35, -0.02, -0.24, 0.85, 6);      // the bottom one: only a slight curve down
+  ctx.restore();
+}
+/* v29: menu pictures for the fish the tank draws live (the Banggai, and the grown Coconut Octopus). Every other fish shows
+   as its letters in the shop, the Fishdex, the cards and the lists; these two get a picture drawn by the tank's own code
+   (so dyes, Rare colors and the baby match), once, at rest (the octopus with its arms relaxed), and kept. It's sized in em
+   from the fish's own letter size, so in every menu it sits about as big as the letter fish beside it. */
+const isLiveDrawn = (S, pose) => !!(S.tank || (S.head && pose !== 'fry'));
+const livePics = new Map();
+const spKey = S => S._k || (S._k = Object.keys(SPECIES).find(k => SPECIES[k] === S));
+function liveModel(S, v, baby, dye) {   // a stand-in fish for the drawing code: still, facing right, its arms calm
+  const sp = spKey(S);
+  const f = { sp, var: v || null, xp: baby ? 0 : 1e9, dye: dye || undefined, dir: 1, vx: 0, vy: 0, ph: 0, depth: 0, x: 0, y: -1000, _calm: 0.6, _aph: 1.2 };
+  if (S.head) f._arms = Array.from({ length: OCTO_ARMS }, (_, i) => ({ c: [3, 5, 4, 6][i % 4], tgt: 0, t: 1e9, ph: i * 0.8, L: 2.2, j: 0, w: 0.9 }));
+  return f;
+}
+const liveRef = f => { const S = SPECIES[f.sp]; return fishDims(f).fs / (S.tankK ? S.tankK[stageOf(f.xp) === 0 ? 0 : 1] : 1); };   // its letter size, before the Banggai's shrink
+function drawLiveFish(f, x, y, glow = null, blur = 0) {   // draws f at its tank size, centered on x, y
+  const S = SPECIES[f.sp]; f.x = x; f.y = y;
+  if (S.head && stageOf(f.xp) > 0) { drawOcto(f, 1, glow, blur, false); return; }
+  const dye = dyeOf(f), PZ = { side: f.dir, sx: 1, ang: 0, sy: 1 };
+  ctx.shadowBlur = 0; drawBanggai(f, x, y, PZ, 1, 2);   // (like the tank: only its glyph glows)
+  const set = artFor(S, f.var, poseOf(f), 2, dye, dye ? dyePhase(DYES[dye.k]) : 0);
+  drawArt((f.dir < 0 ? set.L : set.R)[0], x, y, fishDims(f).fs, 1, glow, blur, FISH_EDGE);
+}
+/* a faint pale edge round a picture, so its black lines still show on the menus' dark backgrounds (menus only) */
+function outlined(src, r, C = {}) {
+  const w = src.width + 2 * r, h = src.height + 2 * r, mk = k => { const c = C[k] || (C[k] = document.createElement('canvas')); if (c.width !== w || c.height !== h) { c.width = w; c.height = h; } const g = c.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, w, h); return [c, g]; };
+  const [sil, sg] = mk('sil'); sg.drawImage(src, r, r); sg.globalCompositeOperation = 'source-in'; sg.fillStyle = '#e6f1f5'; sg.fillRect(0, 0, w, h);
+  const [ring, rg] = mk('ring'); for (let i = 0; i < 12; i++) rg.drawImage(sil, Math.cos(i * Math.PI / 6) * r, Math.sin(i * Math.PI / 6) * r);
+  const [out, og] = mk('out'); og.globalAlpha = 0.38; og.drawImage(ring, 0, 0); og.globalAlpha = 1; og.drawImage(src, r, r);
+  return out;
+}
+function livePic(S, v, baby, dye) {
+  const key = spKey(S) + '|' + (v || '') + '|' + (baby ? 1 : 0) + '|' + (dye ? dye.k + ':' + dye.s : '');
+  let p = livePics.get(key); if (p) return p;
+  const f = liveModel(S, v, baby, dye), ref = liveRef(f), K = 3, n = Math.ceil(ref * 20 * K);
+  const c = document.createElement('canvas'); c.width = c.height = n;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.translate(n / 2, n / 2); g.scale(K, K); g.translate(0, 1000);
+  withCtx(g, () => drawLiveFish(f, 0, -1000));
+  const d = new Uint32Array(g.getImageData(0, 0, n, n).data.buffer); let x0 = n, y0 = n, x1 = 0, y1 = 0;   // crop to what was drawn
+  for (let y = 0; y < n; y++) for (let x = 0, i = y * n; x < n; x++, i++) if (d[i] > 0x08ffffff) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  const w = Math.max(1, x1 - x0 + 3), h = Math.max(1, y1 - y0 + 3), o = document.createElement('canvas'); o.width = w; o.height = h;
+  o.getContext('2d').drawImage(c, x0 - 1, y0 - 1, w, h, 0, 0, w, h);
+  const ol = outlined(o, Math.max(2, Math.round(K * ref / 11))), cv = document.createElement('canvas'); cv.width = ol.width; cv.height = ol.height; cv.getContext('2d').drawImage(ol, 0, 0);
+  p = { raw: o, rw: o.width / K / ref, rh: o.height / K / ref, cv, url: cv.toDataURL(), wem: +(cv.width / K / ref).toFixed(2), hem: +(cv.height / K / ref).toFixed(2), cx: ((x0 + x1) / 2 - n / 2) / K / ref, cy: ((y0 + y1) / 2 - n / 2) / K / ref };   // cx, cy: its middle, from the fish's own center
+  livePics.set(key, p); return p;
+}
+function fishArtHTML(S, v, pose, dye) {   // what the menus show for a fish: its letters, or its picture
+  if (!isLiveDrawn(S, pose)) return artHTML(artFor(S, v, pose, 2, dye).R[0]);
+  const p = livePic(S, v, pose === 'fry', dye);
+  return `<img class="livepic" src="${p.url}" alt="" style="width:${p.wem}em;height:${p.hem}em">`;
 }
 /* v28: the octopus in the tank. Only its head is sprite art (the dome and the face); its eight arms are drawn live,
    each a chain of glyph segments that tapers to the tip. They spread out from under the head, lie along the sand,
@@ -8145,8 +8287,8 @@ function fishAt(px, py, zs = 1) {        // v23: zs = zoom (the follow cam), so 
   for (const f of state.fish) {
     if (f.hide && f.hide.ph !== 'peek') continue;
     if (f.petAway > T) continue;         // v20: just petted: taps go to the fish behind it
-    const dm = fishDims(f);
-    if (Math.abs(px - f.x) < dm.w / 2 + 18 * pad && Math.abs(py - f.y) < dm.h / 2 + 20 * pad) { const d = Math.hypot(px - f.x, py - f.y); if (d < bd) { bd = d; best = f; } }
+    const dm = fishDims(f), R = SPECIES[f.sp].reach || [1, 1];   // v29: reach: a fish drawn past its glyph (the Banggai's fins)
+    if (Math.abs(px - f.x) < dm.w * R[0] / 2 + 18 * pad && Math.abs(py - f.y) < dm.h * R[1] / 2 + 20 * pad) { const d = Math.hypot(px - f.x, py - f.y); if (d < bd) { bd = d; best = f; } }
   }
   return best;
 }
@@ -8701,32 +8843,82 @@ const PF_SPECIES = {
     back(x, yp, o) { for (const s of [0, 1]) { const T = pfTube(pfCurve([.42 - s * .05, .66], [.36, .9], [.2 - s * .06, 1.08 + .03 * Math.sin(o.fl + s)], .022, .01, 6), x, yp, o.px * .5); if (T) return { k: ['r', .3, '#ff8a5c'], L: .8, ch: pfStroke(T.dx, T.dy), fin: true }; } return null; },
     paint: (x, yn) => Math.abs(Math.sin(yn * 8 + Math.sin(x * 6 + yn * 2) * 1.6 + .5 * Math.sin(x * 13 - yn * 5))) < .38 ? 'r' : 'c',
     fin: (k, r, x, y) => r > .8 ? 'r' : Math.abs(Math.sin(y * 9 + x * 4)) < .25 ? 'r' : 'c' }),
-  // v29: the Banggai cardinalfish. Silvery, with three black bars (through the eye, down from the first dorsal fin and a
-  // broad one further back), a tall pointed first dorsal fin, long trailing second dorsal and anal fins, a deep forked
-  // tail edged in black, black pelvic fins, and white pearl spots on its back half and fins
-  banggai: () => pfFish({ body: { H: .5, peak: .5, b: .7, ped: .16, kt: 1, kb: 1 }, tail: { type: 'fork', T: .75, TH: .55, amp: .2, flow: .1 }, shine: .5,
-    top: [[-1, .14], [-.7, .26], [-.35, .42], [0, .5], [.35, .48], [.62, .38], [.84, .24], [.96, .1], [1, .04]],
-    bot: [[-1, .14], [-.7, .26], [-.35, .4], [0, .48], [.35, .45], [.62, .36], [.84, .22], [.96, .1], [1, .04]],
-    fins: [['dorsal', .42, .02, -1, [[-.02, -.55], [.1, -1.2], [.2, -1.12], [.38, -.5]]],
-      ['dorsal', -.12, -.75, -1, [[-.85, -.3], [-1.4, -1.05], [-1.25, -.98], [-.55, -.62], [-.12, -.55]]],
-      ['anal', -.08, -.75, 1, [[-.85, .3], [-1.4, 1.0], [-1.25, .94], [-.55, .6], [-.08, .5]]],
-      ['pelvic', .4, .2, 1, [[.15, .95], [.05, .92], [.36, .5]]]],
-    pect: { x: .38, y: .1, len: .26, wid: .09, ang: 2.5 }, eye: { x: .68, y: -.08, r: .1, iris: '#e8c060' }, gill: .46,
-    paint(x, yn) {
-      if (Math.abs(x - (.68 + .04 * yn)) < .07) return BLK;                  // through the eye
-      if (Math.abs(x - (.22 - .06 * yn)) < .08) return BLK;                  // down from the first dorsal fin
-      if (Math.abs(x - (-.3 - .18 * yn)) < .13) return BLK;                  // the broad bar further back
-      if (x < -.5 || (x > .32 && x < .58)) { const g = .075, gx = Math.floor(x / g + 40), gy = Math.floor(yn / .22 + 9);   // pearl spots
-        if (Math.hypot(x / g + 40 - gx - .5, yn / .22 + 9 - gy - .5) < .3 && pfHash(gx, gy) > .45) return 'w'; }
-      return yn > .3 ? ['s', .4, '#ffffff'] : 's';
-    },
-    fin(k, r, x, y) {
-      if (k === 'tail') return r > .78 ? BLK : ['s', .35, '#9aa2ad'];
-      if (k === 'pect') return ['s', .3, '#c8d0da'];
-      if (x > -.05 && k === 'dorsal') return BLK;                           // the first dorsal fin is all black
-      const g = .11, gx = Math.floor(x / g + 40), gy = Math.floor(y / g + 40);
-      return Math.hypot(x / g + 40 - gx - .5, y / g + 40 - gy - .5) < .26 && pfHash(gx, gy) > .35 ? 'w' : 'k';
-    } }),
+  // v29: the Banggai cardinalfish, rebuilt from Crim's photos. A deep, bottom-heavy cream body with three black bars
+  // (through the eye, behind the head, mid-body) that run on out into the fins as thin black strokes: the middle bar up
+  // the tall scythe of a top fin and down the long bottom fin, the front bar up the short spike and down the pelvic fin
+  // (grey webbing fanning behind it). Thin black streamers in an even V with tiny pearls on their outer edges, a little
+  // tan webbing, loosely scattered pearls fixed to the body, a soft shine, and a belly shading to greyish-brown.
+  banggai: ((P = {}) => () => {
+    const ped = .13;
+    const BODY = ['s', .05, '#fbf6ec'], CREAM = ['s', .2, '#fdf9f1'], RIM = ['s', .2, '#fffaf0'], ED = ['s', .1, '#ffffff'], E = .05;
+    const TOP = [[-1, ped], [-.8, .2], [-.5, .45], [-.15, .66], [.15, .7], [.42, .6], [.66, .44], [.86, .22], [1, .05]];
+    const BOT = P.bot || [[-1, ped], [-.8, .2], [-.5, .45], [-.15, .64], [.15, .66], [.42, .55], [.66, .4], [.86, .2], [1, .04]];
+    const ht = pfSpline(TOP), hb = pfSpline(BOT);
+    const MID = [P.mx ?? -.22, -.06, P.mw || .1], FRONT = [P.fx ?? .37, -.08, P.fw || .11], EYE = [.7, .05, P.ew || .11];
+    // the body's pearls: scattered loosely like the photos, but fixed to the body (they never move) and never bunched
+    const SPOTS = []; for (let j = -2; j <= 2; j++) for (let i = -3; i <= 2; i++) {
+      const h1 = pfHash(i + 11, j + 5), h2 = pfHash(i + 37, j + 19), h3 = pfHash(i + 3, j + 41);
+      if (h3 < (P.spDrop ?? .3)) continue;
+      const sx = i * .3 + (j & 1 ? .15 : 0) + (h1 - .5) * .17, sy = j * .38 + (h2 - .5) * .2;
+      if (sx > -.85 && sx < .6 && Math.abs(sy) < .82 && !SPOTS.some(([qx, qy]) => Math.abs(qx - sx) < .24 && Math.abs(qy - sy) < .34)) SPOTS.push([sx, sy]);   // at least a character's gap between pearls
+    }
+    const at = (B, yn) => B[0] + B[1] * yn;
+    const fin = (B, side, L, th1, curve, w0, w1) => {
+      const x0 = at(B, side), rootY = side < 0 ? -ht(x0) : hb(x0), N = 16, C = [];
+      let x = x0, o = -.12, th = 0;
+      for (let i = 0; i <= N; i++) { const t = i / N; th = th1 * Math.pow(t, curve); if (i) { x += -Math.sin(th) * L / N; o += Math.cos(th) * L / N; } C.push([x, o, th, t]); }
+      const Y = o => side < 0 ? rootY - o : rootY + o, w = t => typeof w1 === 'function' ? w1(t) : w0 + (w1 - w0) * t;
+      const pt = (t, k) => { const i = Math.min(N, Math.round(t * N)), [x, o, th] = C[i]; return [x + k * Math.cos(th), Y(o + k * Math.sin(th))]; };
+      const back = C.map(([, , , t]) => pt(t, -w(t))), front = C.map(([, , , t]) => pt(t, w(t)));
+      return { poly: back.concat(front.slice().reverse()), pt, w };
+    };
+    const dor = fin(MID, -1, 1.3, 1.3, 2.6, MID[2], .08), ana = fin(MID, 1, 1.05, 1.0, 1.8, MID[2], .08);
+    const spk = fin(FRONT, -1, .45, .45, 1.5, FRONT[2], .075);
+    // the pelvic fin: one black stripe carrying the front bar on down, grey webbing fanning out behind it in a paddle
+    const pelS = fin(FRONT, 1, P.pL || .72, P.pT || .55, 1.3, FRONT[2], .075), pelW = (() => { const A = [], B = [], ww = t => (P.pw || .17) * Math.sin(Math.min(1, t * 1.1) * Math.PI * .85);
+      for (let i = 0; i <= 16; i++) { const t = i / 16; A.push(pelS.pt(t, 0)); B.push(pelS.pt(t, -(pelS.w(t) + ww(t)))); } return A.concat(B.reverse()); })();
+    const dorW = (() => { const A = [], B = [], lim = P.dw || .6, ww = t => (P.dwW || .22) * (1 - t / lim);   // a little tan webbing behind the tall top fin, fading toward the tip
+      for (let i = 0; i <= 12; i++) { const t = lim * i / 12; A.push(dor.pt(t, 0)); B.push(dor.pt(t, -(dor.w(t) + ww(t)))); } return A.concat(B.reverse()); })();
+    const bold = k => ({ k, L: .82, sp: 0, ch: null }), tiny = { k: '#f4f1ea', L: .95, sp: 0, ch: '·', wisp: true };
+    const TL = 1.15, TU = .55, SW = .085;
+    const MM = pfFish({ body: { H: P.H || .78, peak: .5, b: .7, ped, kt: 1, kb: 1 }, tail: { type: 'fork', T: .001, TH: .14, amp: 0, flow: 0 }, x0: -2.2, padTop: 1.1, padBot: 1.05, shine: .15,
+      top: TOP, bot: BOT, fins: [],
+      pect: { x: .5, y: .2, len: .01, wid: .01, ang: 2.5 }, eye: { x: .7, y: -.07, r: P.er || .21, iris: '#d4d9e0' }, gill: .56,
+      front(x, yp, o, M) {
+        if (x <= -1 || x >= 1) return null; const hT = M.ht(x), hB = M.hb(x); if (yp < -hT || yp > hB) return null;
+        const yn = (2 * yp + hT - hB) / (hT + hB), nz = Math.sqrt(Math.max(0, 1 - yn * yn)); let k = this.paint(x, yn);
+        // the belly shades down to a soft greyish-brown, like the photos (by colour, so no dark marks along the edge)
+        const bel = pfSm(P.b0 ?? .05, P.b1 ?? .95, yn) * (P.bs ?? .75), mixH = (A, B, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(A.substr(i, 2), 16) * (1 - t) + parseInt(B.substr(i, 2), 16) * t).toString(16).padStart(2, '0')).join('');
+        if (k !== BLK && k !== 'w' && bel > .02) k = ['s', .2, mixH('#fbf6ec', P.bc2 || '#8a7864', bel)];
+        return k === 'w' ? { k: '#fbf8f0', L: .95, sp: 0, ch: P.sch || '•' } : { k, L: k === BLK ? .82 : Math.max(.42, ((P.bL0 || .52) + (P.bL1 || .3) * nz) * (1 - .22 * bel)), sp: Math.exp(-(((yn + .45) / (P.shW || .2)) ** 2)) * pfSm(-.75, .05, x) * (1 - pfSm(.55, .9, x)) * (P.sh || .5) * (k === BLK ? .5 : 1), ch: null };   // a silvery shine along the upper body, softer over the bars
+      },
+      paint(x, yn) {
+        if (x < -.6 && Math.abs(yn) > .62) return BLK;
+        for (const B of [EYE, FRONT, MID]) { const d = Math.abs(x - at(B, yn)); if (d < B[2]) return BLK; if (d < B[2] + E) return ED; }
+        if (Math.abs(yn) > .9 && x < .95) return RIM;
+        for (const [sx, sy] of SPOTS) if (Math.abs(x - sx) < .07 && Math.abs(yn - sy) < .13) return 'w';
+        return yn > .35 ? CREAM : x > .78 ? ['s', .35, '#eceef2'] : BODY;
+      },
+      back(x, yp, o) {
+        const yf = yp - .025 * Math.sin(o.fl + x * 4);
+        if (pfPoly(pelS.poly, x, yf)) return bold(BLK);
+        for (const f of [dor, ana, spk]) if (pfPoly(f.poly, x, yf)) return bold(BLK);
+        if (pfPoly(dorW, x, yf)) return { k: P.tc || '#a8916f', L: .5, sp: 0, ch: null };
+        if (pfPoly(pelW, x, yf)) return { k: P.wg || '#8e9aa1', L: .55, sp: 0, ch: null };
+        if (x < -.95) for (const side of [-1, 1]) {   // the tail: two thin black streamers in an even V, tiny pearls in a line just above and below each
+          const s = (-.95 - x) / TL; if (s < 0 || s > 1) continue;
+          const y0 = side * (ped * .8 + TU * Math.pow(s, 1.15)) + .04 * s * Math.sin(o.tp - s * 3 + side), w = SW * (1 - .15 * s), d = Math.abs(yp - y0);
+          if (d < w) return bold(BLK);
+          if (d < w + .09 && side * (yp - y0) > 0 && s > .08 && ((s * TL / .14 + (yp > y0 ? .5 : 0)) % 1) < .5) return tiny;
+        }
+        if (x < -.95) { const s = (-.95 - x) / TL, lim = P.tw || .42;   // a little tan webbing at the base of the V, fading out
+          if (s < lim && Math.abs(yp) < ped * .8 + TU * Math.pow(s, 1.15) - SW * .6 && Math.abs(yp) < (ped * .8 + TU * Math.pow(lim, 1.15)) * (1 - s / lim * .6)) return { k: P.tc || '#a8916f', L: .5, sp: 0, ch: null }; }
+        return null;
+      },
+      fin() { return ['s', .5, '#a9b4be']; } });
+    if (P.bw) MM.bodyW = P.bw;   // size it by its body, not its long streamers, so the body gets more room
+    return MM;
+  })({"er":0.13,"H":0.66,"bw":2.5,"bot":[[-1,0.13],[-0.8,0.24],[-0.5,0.55],[-0.15,0.8],[0.15,0.86],[0.42,0.74],[0.66,0.52],[0.86,0.26],[1,0.04]],"mx":-0.3,"fx":0.4,"mw":0.085,"fw":0.095,"sh":0.3,"shW":0.16}),
   seadragon: () => pfSeaDragon(),
   // v27: redrawn from a photo. Deep and silvery white: a long straight back from a pointed snout, a deep round belly,
   // black wedge bars down from the back, a big eye high on its head, a wide mouth, and its fins set far back
@@ -11300,7 +11492,7 @@ function followDraw(now) {
     const r0 = ok ? clamp(Math.floor((by0 - fy0) / lh) - 1, 0, rows - 1) : 0, r1 = ok ? clamp(Math.ceil((by1 - fy0) / lh) + 1, 0, rows - 1) : rows - 1;
     for (let r = r0; r <= r1; r++) for (let c = c0; c <= c1; c++) {
       const i = r * cols + c, X = fx0 + (c + .5) * cw, Y = fy0 + (r + .5) * lh;
-      for (const q of focusL) { const h = fwHit(q, X, Y); if (h) { hitsF[i] = h; ownF[i] = q; focus[i] = 1; break; } }
+      for (const q of focusL) { const h = fwHit(q, X, Y); if (h) { hitsF[i] = h; ownF[i] = q; focus[i] = h.wisp ? 2 : 1; break; } }   // v29: 2 = a faint wisp (no dark outline round it)
     }
   }
   // a one-cell outline around the followed fish (and its companion) is dimmed, so it never melts into fish behind
@@ -11310,7 +11502,7 @@ function followDraw(now) {
     if (focus[i]) continue;
     for (let dr = -1; dr <= 1 && !halo[i]; dr++) for (let dc = -1; dc <= 1; dc++) {
       const rr = r + dr, cc2 = c + dc; if (rr < 0 || rr >= rows || cc2 < 0 || cc2 >= cols) continue;
-      if (focus[rr * cols + cc2]) { halo[i] = 1; break; }
+      if (focus[rr * cols + cc2] === 1) { halo[i] = 1; break; }
     }
   }
   // v22: the outline is a one-pixel-per-cell mask scaled up smoothly, so it follows the fish's curves
@@ -11318,7 +11510,7 @@ function followDraw(now) {
   // v22.6: built at half-cell resolution, so the dark band reaches only half a cell out from the fish
   const c2 = cols * 2, r2 = rows * 2;
   if (!FW.hm || FW.hm.width !== c2 || FW.hm.height !== r2) { FW.hm = document.createElement('canvas'); FW.hm.width = c2; FW.hm.height = r2; FW.hmD = FW.hm.getContext('2d').createImageData(c2, r2); }
-  { const d = FW.hmD.data, fAt = (sc, sr) => sc >= 0 && sr >= 0 && sc < c2 && sr < r2 && focus[(sr >> 1) * cols + (sc >> 1)];
+  { const d = FW.hmD.data, fAt = (sc, sr) => sc >= 0 && sr >= 0 && sc < c2 && sr < r2 && focus[(sr >> 1) * cols + (sc >> 1)] === 1;
     for (let sr = 0, p = 0; sr < r2; sr++) for (let sc = 0; sc < c2; sc++, p += 4) {
       let a = 0;
       if (fAt(sc, sr)) a = 150;
@@ -11651,7 +11843,7 @@ function cardData(f) {
   const st = stageOf(f.xp), comp = compOn(f), T0 = f.trait && TRAITS[f.trait], tier = tierOf(f.var);
   let acc = '#7ee8fa'; try { acc = fishMainCol(f) || acc; } catch (e) { }
   const lm = (LORE[f.sp] || '').match(/^.*?[.!?](\s|$)/);
-  let art = null; try { art = artFor(SPECIES[f.sp], f.var, 'frames', 2, dyeOf(f)).R[0]; } catch (e) { }
+  let art = null; try { art = cardFishArt(SPECIES[f.sp], f.var, dyeOf(f)); } catch (e) { }
   return {
     name: tName(f), kind: `${colorIcon(f.var) ? colorIcon(f.var) + ' ' : ''}${fullName(f)}`, tier, tierName: TIER_NAMES[tier] || 'Base',
     dye: f.dye && DYES[f.dye.k] ? `🎨 Dyed ${dyeLabel(f.dye)}` : '', age: ageStr(Date.now() - (f.born || Date.now())), stage: STAGES[st].name,
@@ -11693,7 +11885,10 @@ function wrapLines(g, text, maxW, maxN = 3) {
   return out;
 }
 const cardArtSize = (g, a, fs) => { g.font = `700 ${fs}px ${FONT}`; return { w: a.w * g.measureText('M').width, h: a.h * fs * 1.12 }; };
+// v29: a fish for the share cards: its letters, or (the Banggai, the octopus) its picture, sized as letters would be
+const cardFishArt = (S, v, dye) => { if (!isLiveDrawn(S, 'frames')) return artFor(S, v, 'frames', 2, dye).R[0]; const pic = livePic(S, v, false, dye); return { pic, w: pic.wem / 0.6, h: pic.hem / 1.12 }; };
 function cardArt(g, a, x, y, fs) {   // the fish's own coloured glyphs
+  if (a.pic) { g.drawImage(a.pic.cv, x, y, a.pic.wem * fs, a.pic.hem * fs); return; }
   g.font = `700 ${fs}px ${FONT}`; g.textBaseline = 'top'; g.textAlign = 'left';
   const cw = g.measureText('M').width, lh = fs * 1.12;
   for (const [r, c, t, col] of a.runs) { g.fillStyle = typeof col === 'string' ? col : '#ffffff'; [...t].forEach((ch, i) => g.fillText(ch, x + (c + i) * cw, y + r * lh)); }
@@ -11795,7 +11990,7 @@ function cardPedigree(g, S, d) {
     g.textAlign = 'center';
     if (!s) { g.font = `700 30px ${F}`; g.fillStyle = 'rgba(230,243,248,.35)'; g.fillText('?', x + w / 2, yy + h / 2 + 10); return; }
     let ty = yy + 14;
-    if (s.var !== undefined && s.gen !== 0) { try { const a = artFor(SPECIES[s.sp], s.var, 'frames', 2).R[0], fs = Math.min(18, (w - 20) / (a.w * 0.6), (h * 0.42) / (a.h * 1.12)), z = cardArtSize(g, a, fs); cardArt(g, a, x + w / 2 - z.w / 2, ty, fs); ty += z.h + 6; } catch (e) { } }
+    if (s.var !== undefined && s.gen !== 0) { try { const a = cardFishArt(SPECIES[s.sp], s.var), fs = Math.min(18, (w - 20) / (a.w * 0.6), (h * 0.42) / (a.h * 1.12)), z = cardArtSize(g, a, fs); cardArt(g, a, x + w / 2 - z.w / 2, ty, fs); ty += z.h + 6; } catch (e) { } }
     g.textAlign = 'center'; g.font = `700 ${me ? 30 : 24}px ${F}`; g.fillStyle = '#ffffff'; g.fillText(s.name, x + w / 2, Math.max(ty + 22, yy + h * 0.62), w - 14);
     g.font = `500 ${me ? 22 : 18}px ${F}`; g.fillStyle = soft;
     g.fillText(`${colorName(s.var)}${s.trait && TRAITS[s.trait] ? ' · ' + TRAITS[s.trait].icon : ''}${s.genes ? '' : s.gen === 0 ? '' : ''}`, x + w / 2, Math.max(ty + 48, yy + h * 0.62 + 26), w - 14);
@@ -12674,7 +12869,7 @@ function renderShop(keepScroll) {
       const locked = ALL_COLORS.length - unlocked.filter(c => c !== 'aurora').length;
       // v26.1: the color chips stay folded until you tap the fish; folded, one quiet line says which color you'll get
       const open = shopChipsOpen.has(k);
-      html += `<div class="item shopfish${open ? ' open' : ''}" data-spk="${k}"><pre>${artHTML(artFor(S, v, 'frames', 2).R[0])}</pre><div><h3>${S.name}</h3><p>${S.desc} Earns ~${S.rate}/min as an adult.</p></div>
+      html += `<div class="item shopfish${open ? ' open' : ''}" data-spk="${k}"><pre>${fishArtHTML(S, v, 'frames')}</pre><div><h3>${S.name}</h3><p>${S.desc} Earns ~${S.rate}/min as an adult.</p></div>
         ${btn('fish:' + k)}
         ${open ? `<div class="chips">${chips}${locked ? `<span class="cchip lock">+${locked} to breed</span>` : ''}</div>`
           : `<div class="chiptap"><i style="background:${swatch(k, v)}"></i>${colorName(v)}${unlocked.length > 1 ? ` · ${unlocked.length} colors` : ''} <span>▾ tap to pick a color</span></div>`}</div>`;
@@ -12827,7 +13022,7 @@ function renderCave(refresh) {
   if (!pairs.length) h += `<p class="sub">No pairs yet.</p>`;
   for (const a of pairs) {
     const m = mateOf(a), S = SPECIES[a.sp];
-    h += `<div class="prow"><div class="pfish"><pre>${artHTML(artFor(S, a.var, 'frames', 2).R[0])}</pre><span>♥</span><pre>${artHTML(artFor(S, m.var, 'frames', 2).R[0])}</pre></div>
+    h += `<div class="prow"><div class="pfish"><pre>${fishArtHTML(S, a.var, 'frames')}</pre><span>♥</span><pre>${fishArtHTML(S, m.var, 'frames')}</pre></div>
       <div class="pinfo"><b>${esc(a.name)} & ${esc(m.name)}</b><small>${fullName(a)} × ${fullName(m)}</small>${pairGenesHTML(a, m)}<small class="est" data-pairst="${a.id}">${breedStatus(a)}</small></div>
       <div class="pbtn"><button class="buy" data-treat="${a.id}" ${!pairReady(a) || state.shells < treatPrice(a.sp) ? 'disabled' : ''}>💝 ${treatPrice(a.sp)} 🐚</button><button class="mini" data-unpair="${a.id}">Unpair</button></div></div>`;
   }
@@ -12874,7 +13069,7 @@ function possiblePairsHTML() {
     const open = caveOpenSp[sp], shown = open ? l : l.slice(0, 4);
     h += `<p class="sub" style="margin:12px 0 4px;opacity:.95"><b>${S.name}</b> · ${l.length} single adults</p>`;
     for (const a of shown) {
-      h += `<div class="prow"><div class="pfish"><pre>${artHTML(artFor(S, a.var, 'frames', 2).R[0])}</pre></div>
+      h += `<div class="prow"><div class="pfish"><pre>${fishArtHTML(S, a.var, 'frames')}</pre></div>
         <div class="pinfo"><b>${esc(a.name)}</b><small>${colorIcon(a.var) ? colorIcon(a.var) + ' ' : ''}${colorName(a.var)} · T${tierOf(a.var)} · ${traitTag(a.trait)}</small>${lensOn() ? `<small class="est">${geneChipsHTML(a.genes)}</small>` : ''}</div>
         <div class="pbtn"><button class="buy" data-pickfor="${a.id}">💕 Select a partner</button></div></div>`;
     }
@@ -12897,7 +13092,7 @@ function renderPartnerPicker(f, fromCave) {
   if (cands.length && !adults.length) h += `<p class="sub" style="opacity:.9">No adult ${plural(S)} yet.</p>`;
   for (const o of adults) {
     const om = mateOf(o), cur = f.mate === o.id;
-    h += `<button class="frow${cur ? ' rare' : ''}" data-mate="${o.id}"><pre>${artHTML(artFor(S, o.var, 'frames', 2).R[0])}</pre>
+    h += `<button class="frow${cur ? ' rare' : ''}" data-mate="${o.id}"><pre>${fishArtHTML(S, o.var, 'frames')}</pre>
       <div><b>${colorIcon(o.var) ? colorIcon(o.var) + ' ' : ''}${esc(o.name)}</b><small>${fullName(o)} · T${tierOf(o.var)} · ${STAGES[stageOf(o.xp)].name}</small>
       <small>${cur ? '💕 current partner' : om ? `paired with ${esc(om.name)} (will switch)` : 'single'}</small>${pairGenesHTML(f, o)}</div>
       <div class="fr"><span>${pairOdds(f, o)}</span></div></button>`;
@@ -12946,6 +13141,7 @@ function dyePreviewHTML(f, dye) {
   let glow = V && V.aura ? V.aura : V && V.tier >= 3 ? (V.glow || '#ffffff') : null;
   if (glow && dye) glow = dyeGlow(glow, dye);
   if (DY && DY.glow) glow = glow ? mixHex(glow, DY.glow, 0.5) : DY.glow;   // sparkle dyes glow on any fish (glow is a tinted hex here)
+  if (isLiveDrawn(S, key)) return `<pre>${fishArtHTML(S, f.var, key, dye)}</pre>`;   // v29: the Banggai and octopus: their picture
   const a = artFor(S, f.var, key, hue, dye, DY ? dyePhase(DY) : 0).R[0];
   return `<pre style="${glow ? `text-shadow:0 0 7px ${glow},0 0 2px ${glow}` : ''}">${artHTML(a)}</pre>`;
 }
@@ -13095,7 +13291,7 @@ function renderInspect(refresh) {
     <p class="sub" style="margin-top:8px">Selling asks twice, so a stray tap is safe.</p>`;
   const tabsL = [['about', '📖 About'], ['friends', '💕 Friends'], ...(lensOn() ? [['genes', '🧬 Genes']] : []), ['sell', '↧ Move · Sell']];   // v28: Genes with the Gene Lens
   if (inspTab === 'genes' && !lensOn()) inspTab = 'about';
-  $('#sheetBody').innerHTML = `<div class="insp"><div class="itop">${withCompHTML(f, `<pre>${artHTML(artFor(S, f.var, stageOf(f.xp) ? 'frames' : 'fry', 2, dyeOf(f)).R[0])}</pre>`)}
+  $('#sheetBody').innerHTML = `<div class="insp"><div class="itop">${withCompHTML(f, `<pre>${fishArtHTML(S, f.var, stageOf(f.xp) ? 'frames' : 'fry', dyeOf(f))}</pre>`)}
     <p class="isub">${colorIcon(f.var) ? colorIcon(f.var) + ' ' : ''}${fullName(f)} · Tier ${tierOf(f.var)} · ${T0.icon} ${T0.name}${lensOn() && isPedigree(f) ? ' · <b style="color:#ffd166">Pedigree ★</b>' : ''}</p>
     <div class="row"><span>Mood · fullness</span><span id="iMood">${mood}</span></div><div class="meter warm"><i id="iFull" style="width:${full * 100}%"></i></div>
     <div class="fcWish" id="iWishRow" style="display:none"><span id="iWish"></span><button class="mini" id="bWishFeed" style="display:none"></button></div>
@@ -13160,7 +13356,7 @@ function genesPaneHTML(f) {
 function familyTreeHTML(f) {
   const cell = (x, me) => {
     if (!x) return `<div class="tcell unk"><b>?</b><small>unknown</small></div>`;
-    const S = SPECIES[x.sp], art = x.gen === 0 && !x.var ? '' : `<pre>${artHTML(artFor(S, x.var, 'frames', 2).R[0])}</pre>`;
+    const S = SPECIES[x.sp], art = x.gen === 0 && !x.var ? '' : `<pre>${fishArtHTML(S, x.var, 'frames')}</pre>`;
     return `<div class="tcell${me ? ' me' : ''}">${art}<b>${esc(x.name)}</b><small>${colorName(x.var)}${x.trait ? ' · ' + TRAITS[x.trait].icon : ''}${x.genes ? '' : ' · genes unknown'}</small></div>`;
   };
   const P = f.lin && f.lin.p ? f.lin.p : f.parents ? f.parents.map(n => ({ name: n, sp: f.sp, var: null, trait: null, genes: null, gen: 0, p: null })) : null;
@@ -13199,7 +13395,7 @@ function backListHTML() {
   else if (state.back.length > 1) h += sortBarHTML();
   for (const f of sortFish(state.back)) {
     const S = SPECIES[f.sp], hungry = f.hunger > 0.6 ? 'Hungry' : f.hunger > 0.3 ? 'Peckish' : 'Content';
-    h += `<div class="frow${tierOf(f.var) >= 3 ? ' rare' : ''}" style="grid-template-columns:92px 1fr auto"><pre>${artHTML(artFor(S, f.var, stageOf(f.xp) ? 'frames' : 'fry', 2, dyeOf(f)).R[0])}</pre>
+    h += `<div class="frow${tierOf(f.var) >= 3 ? ' rare' : ''}" style="grid-template-columns:92px 1fr auto"><pre>${fishArtHTML(S, f.var, stageOf(f.xp) ? 'frames' : 'fry', dyeOf(f))}</pre>
       <div><b>${colorIcon(f.var) ? colorIcon(f.var) + ' ' : ''}${esc(tName(f))}${compTag(f)}</b><small>${fullName(f)} · T${tierOf(f.var)} · ${STAGES[stageOf(f.xp)].name}</small><small class="bmood" data-bm="${f.id}">${hungry} · ${ageStr(Date.now() - f.born)}</small></div>
       <div class="pbtn"><button class="buy" data-bfront="${f.id}" ${roomFront() > 0 ? '' : 'disabled'}>↥ Front</button>${state.tanks.length > 1 ? `<button class="mini" data-move="${f.id}">Move…</button>` : ''}<button class="mini" data-bsell="${f.id}">Sell ${fmt(sellValue(f))} 🐚</button></div></div>`;
   }
@@ -13231,7 +13427,7 @@ function hibListHTML(t) {
   if (!t.fish.length) h += `<p class="sub" style="opacity:.9">Empty.</p>`; else if (t.fish.length > 1) h += sortBarHTML();
   for (const f of sortFish(t.fish)) {
     const S = SPECIES[f.sp];
-    h += `<div class="frow${tierOf(f.var) >= 3 ? ' rare' : ''}"><pre>${artHTML(artFor(S, f.var, stageOf(f.xp) ? 'frames' : 'fry', 2, dyeOf(f)).R[0])}</pre><div>${fishRowInfo(f)}<small>${TRAITS[f.trait] ? TRAITS[f.trait].icon + ' ' + TRAITS[f.trait].name : ''} · 💤</small></div>
+    h += `<div class="frow${tierOf(f.var) >= 3 ? ' rare' : ''}"><pre>${fishArtHTML(S, f.var, stageOf(f.xp) ? 'frames' : 'fry', dyeOf(f))}</pre><div>${fishRowInfo(f)}<small>${TRAITS[f.trait] ? TRAITS[f.trait].icon + ' ' + TRAITS[f.trait].name : ''} · 💤</small></div>
       <div class="sbtn"><button class="buy" data-move="${f.id}">Move…</button><button class="mini" data-hsell="${t.id}:${f.id}">Sell ${fmt(sellValue(f))} 🐚</button></div></div>`;
   }
   return h;
@@ -13261,7 +13457,7 @@ function frontListHTML() {
   for (const f of fish) {
     const S = SPECIES[f.sp], [ico, mood] = moodOf(f);
     // a row is a div (not a button) so it can hold its own ↧ Back button
-    h += `<div class="frow${tierOf(f.var) >= 3 ? ' rare' : ''}" data-fid="${f.id}" role="button" tabindex="0"><pre>${artHTML(artFor(S, f.var, stageOf(f.xp) ? 'frames' : 'fry', 2, dyeOf(f)).R[0])}</pre>
+    h += `<div class="frow${tierOf(f.var) >= 3 ? ' rare' : ''}" data-fid="${f.id}" role="button" tabindex="0"><pre>${fishArtHTML(S, f.var, stageOf(f.xp) ? 'frames' : 'fry', dyeOf(f))}</pre>
       <div><b>${colorIcon(f.var) ? colorIcon(f.var) + ' ' : ''}${esc(tName(f))}${compTag(f)}</b><small>${fullName(f)} · T${tierOf(f.var)} · ${STAGES[stageOf(f.xp)].name}${mateOf(f) ? ' · 💕 ' + esc(mateOf(f).name) : ''}</small><small>${TRAITS[f.trait].icon} ${TRAITS[f.trait].name}${f.bond >= 20 ? ' · ' + '♥'.repeat(f.bond >= 100 ? 3 : f.bond >= 50 ? 2 : 1) : ''}</small></div>
       <div class="fr"><span class="age">${ageStr(Date.now() - f.born)}</span><small class="mood">${ico} ${mood}</small><span class="tbtn" style="justify-content:flex-end;margin-top:4px"><button class="mini" data-look="${f.id}" aria-label="Show in tank">👁</button>${hasBack ? `<button class="mini" data-move="${f.id}">Move…</button>` : ''}</span></div></div>`;
   }
@@ -13287,9 +13483,9 @@ function dexHTML() {
     const found = ALL_COLORS.filter(has).length;
     const sw = [1, 2, 3, 4].map(t => `<span class="tg">${colorsOfTier(t).map(c => has(c) ? `<i style="background:${swatch(k, c === 'classic' ? null : c)}"></i>` : '<i class="off"></i>').join('')}</span>`).join('');
     const cells = ALL_COLORS.map(c => { const v = c === 'classic' ? null : c;
-      return has(c) ? `<div class="dc on" data-dex="${k}:${c}"><pre>${artHTML(artFor(S, v, 'frames', 2).R[0])}</pre><small>${colorIcon(v)} ${colorName(v)}</small></div>`
+      return has(c) ? `<div class="dc on" data-dex="${k}:${c}"><pre>${fishArtHTML(S, v, 'frames')}</pre><small>${colorIcon(v)} ${colorName(v)}</small></div>`
         : `<div class="dc"><span>?</span><small>T${tierOf(v)}</small></div>`; }).join('');
-    const m = mastered(k), aur = m ? `<div class="dc on" data-dex="${k}:aurora"><pre>${artHTML(artFor(S, 'aurora', 'frames', 2).R[0])}</pre><small>🌠 Aurora</small></div>` : `<div class="dc"><span>★</span><small>find all 11</small></div>`;
+    const m = mastered(k), aur = m ? `<div class="dc on" data-dex="${k}:aurora"><pre>${fishArtHTML(S, 'aurora', 'frames')}</pre><small>🌠 Aurora</small></div>` : `<div class="dc"><span>★</span><small>find all 11</small></div>`;
     h += `<details class="dexsp" ${dexAttr('sp:' + k)}><summary><span class="dn">${m ? '★ ' : ''}${S.name}${state.pedigree && state.pedigree[k] ? ' 🏅' : ''}</span><span class="sw">${sw}</span><b>${found}/${ALL_COLORS.length}</b></summary><div class="dexgrid">${cells}${aur}</div></details>`;
   }
   return h;
@@ -13318,15 +13514,16 @@ function dexCard(sp, v) {
   const S = SPECIES[sp], V = v ? VARIANTS[v] : null, a = artFor(S, v, 'frames', 2).R[0], baby = artFor(S, v, 'fry', 2).R[0], t = tierOf(v);
   const glow = V && V.rim ? `text-shadow:0 0 1px ${V.rim},0 0 4px ${V.aura}` : V && V.tier >= 3 ? `text-shadow:0 0 12px ${V.glow || '#c77dff'}` : '';
   const mine = state.fish.filter(f => f.sp === sp && (f.var || null) === v).length, when = state.dex[sp] && state.dex[sp][dexKey(v)];
-  const fs = cardFs(a, 0.5, 26);
-  showModal(`${cardCanvas(a, fs)}
+  const lv = isLiveDrawn(S, 'frames') ? liveModel(S, v, false, null) : null, lp = lv && livePic(S, v, false, null);   // v29: the Banggai and octopus: drawn live
+  const fs = lv ? Math.min(26, CARD_W * 0.5 / lp.wem) : cardFs(a, 0.5, 26);
+  showModal(`${cardCanvas(lv ? { h: lp.hem * fs / lhAt(fs) } : a, fs)}
     <h2>${colorIcon(v) ? colorIcon(v) + ' ' : ''}${fullName({ sp, var: v })}</h2>
-    <p style="opacity:.7;margin-top:-4px">Tier ${t} · ${TIER_NAMES[t]} &nbsp;·&nbsp; baby: <span style="font:700 13px ui-monospace,Menlo,monospace">${artHTML(baby)}</span></p>
+    <p style="opacity:.7;margin-top:-4px">Tier ${t} · ${TIER_NAMES[t]} &nbsp;·&nbsp; baby: <span style="font:700 13px ui-monospace,Menlo,monospace">${fishArtHTML(S, v, 'fry')}</span></p>
     <p>${LORE[sp]}</p><p style="opacity:.8">${COLOR_LORE[v || 'classic']}</p><p style="opacity:.8">Touch: ${touchLabel(clamp(TOUCH_BASE[sp] ?? 0, -2, 2))} as a rule. Shy ones mind more, curious and social ones less, and all of them warm up as you become friends.</p>
     <p style="opacity:.6;font-size:12.5px">${when ? 'First found ' + fmtDate(when) + ' · ' : ''}In your tank: ${mine} · Earns ~${S.rate}/min as an adult</p>
     <button class="wide pri" data-ok>Close</button>`);
   const ff = { sp, var: v, ph: 0, xp: 1e9 };                       // v24.4: the close-up, in this color
-  startCardAnim({ kind: 'fish', S, v, fs, a, glowCss: glow, cu: { M: pfModel('f', sp), ctx: () => pfFishCtx(ff), dir: 1 } });
+  startCardAnim({ kind: 'fish', S, v, fs, a, lv, lp, glowCss: glow, cu: { M: pfModel('f', sp), ctx: () => pfFishCtx(ff), dir: 1 } });
 }
 function visitorCard(k) {
   const V = VIS[k], e = state.vdex[k], a = V.R[0];
@@ -13497,7 +13694,13 @@ function drawCardAnim(dt) {
   withCtx(g, () => {
     for (const q of A.parts) { g.globalAlpha = Math.min(1, 1 - q.t / q.life); drawGlyph(q.ch, q.color, q.x, q.y, 13, 6); }
     g.globalAlpha = 1;
-    if (live) { g.shadowColor = glow; g.shadowBlur = A.v === 'prism' ? 7 + 2 * Math.sin(T * 2) : 9 + 3 * Math.sin(T * 1.5); drawArtLive(g, art, x - aw / 2, y - ah / 2 + lhAt(A.fs) / 2, A.fs, FISH_EDGE); g.shadowBlur = 0; }
+    if (A.lv) { const f = A.lv, k = A.fs / liveRef(f); f.dir = dir; f.vx = busy ? dir * 0.6 : 0; f._aph = T * 1.1;   // v29: drawn the tank's way, its whole picture centered
+      const off = A.off || (A.off = document.createElement('canvas')); if (off.width !== c.width || off.height !== c.height) { off.width = c.width; off.height = c.height; }
+      const og = off.getContext('2d'); og.setTransform(1, 0, 0, 1, 0, 0); og.clearRect(0, 0, off.width, off.height); og.setTransform(DPR, 0, 0, DPR, 0, 0);
+      og.translate(x - A.lp.cx * A.fs * dir, y - A.lp.cy * A.fs); og.scale(k, k); og.translate(0, 1000); withCtx(og, () => drawLiveFish(f, 0, -1000, glow, blur));
+      const r = Math.max(2, Math.round(DPR * A.fs / 11)), ol = outlined(off, r, A.olc || (A.olc = {}));
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(ol, -r, -r); g.restore(); }
+    else if (live) { g.shadowColor = glow; g.shadowBlur = A.v === 'prism' ? 7 + 2 * Math.sin(T * 2) : 9 + 3 * Math.sin(T * 1.5); drawArtLive(g, art, x - aw / 2, y - ah / 2 + lhAt(A.fs) / 2, A.fs, FISH_EDGE); g.shadowBlur = 0; }
     else drawArt(art, x, y, A.fs, 1, glow, blur, A.kind === 'fish' ? (rim || FISH_EDGE) : rim);
   });
 }
