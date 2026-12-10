@@ -1216,7 +1216,8 @@ const VIS = {
     { speed: 0.22, fs: 15, zone: 'low', bob: 7, emissive: '#7fd8ff', proj: 'squid', name: 'Vampire Squid', w: [2, 6], hint: 'Lurks near a finished Giant Squid.' }),
 };
 /* v29: the visitor Octopus in the tank (the big red Common Octopus) is only this head, side-on with its one eye; its arms
-   are drawn live like the Coconut's (octoArms). Its picture above stays for the Fishdex for now. */
+   are drawn live like the Coconut's (octoArms). Its letters above are only its size now (where a tap finds it): its close-up and
+   its Fishdex picture are drawn like the tank one (pfCoconut(OCTO_COMMON_CU), visPic). */
 const VIS_OCTO_HEAD = mkVis([['  .--._  ', ' (    °) ']], ['  mmmmm  ', ' mmmmmEm '], { m: '#ff7b72', E: '#ffffff' }, '#ff7b72', { speed: 0.35, fs: 18, zone: 'low', name: 'Octopus', w: [4, 6] });
 const VIS_KEYS = Object.keys(VIS);
 const VIS_LORE = {
@@ -7685,17 +7686,23 @@ function outlined(src, r, C = {}) {
 function livePic(S, v, baby, dye) {
   const key = spKey(S) + '|' + (v || '') + '|' + (baby ? 1 : 0) + '|' + (dye ? dye.k + ':' + dye.s : '');
   let p = livePics.get(key); if (p) return p;
-  const f = liveModel(S, v, baby, dye), ref = liveRef(f), K = 3, n = Math.ceil(ref * 20 * K);
+  const f = liveModel(S, v, baby, dye);
+  p = drawnPic(liveRef(f), () => drawLiveFish(f, 0, -1000)); livePics.set(key, p); return p;
+}
+// v29: a visitor drawn live (the Octopus), as its picture
+function visPic(k) { let p = livePics.get('vis|' + k); if (!p) livePics.set('vis|' + k, p = drawnPic(visFs(VIS[k]), () => drawOctoVisPic(octoVisModel(), 0, -1000))); return p; }
+const visArtHTML = k => { if (k !== 'octopus') return artHTML(VIS[k].R[0]); const p = visPic(k); return `<img class="livepic" src="${p.url}" alt="" style="width:${p.wem}em;height:${p.hem}em">`; };
+function drawnPic(ref, draw) {   // what draw() puts round (0, -1000), cropped, with the menus' faint edge; sized in em of ref
+  const K = 3, n = Math.ceil(ref * 20 * K);
   const c = document.createElement('canvas'); c.width = c.height = n;
   const g = c.getContext('2d', { willReadFrequently: true }); g.translate(n / 2, n / 2); g.scale(K, K); g.translate(0, 1000);
-  withCtx(g, () => drawLiveFish(f, 0, -1000));
+  withCtx(g, draw);
   const d = new Uint32Array(g.getImageData(0, 0, n, n).data.buffer); let x0 = n, y0 = n, x1 = 0, y1 = 0;   // crop to what was drawn
   for (let y = 0; y < n; y++) for (let x = 0, i = y * n; x < n; x++, i++) if (d[i] > 0x08ffffff) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
   const w = Math.max(1, x1 - x0 + 3), h = Math.max(1, y1 - y0 + 3), o = document.createElement('canvas'); o.width = w; o.height = h;
   o.getContext('2d').drawImage(c, x0 - 1, y0 - 1, w, h, 0, 0, w, h);
   const ol = outlined(o, Math.max(2, Math.round(K * ref / 11))), cv = document.createElement('canvas'); cv.width = ol.width; cv.height = ol.height; cv.getContext('2d').drawImage(ol, 0, 0);
-  p = { raw: o, rw: o.width / K / ref, rh: o.height / K / ref, cv, url: cv.toDataURL(), wem: +(cv.width / K / ref).toFixed(2), hem: +(cv.height / K / ref).toFixed(2), cx: ((x0 + x1) / 2 - n / 2) / K / ref, cy: ((y0 + y1) / 2 - n / 2) / K / ref };   // cx, cy: its middle, from the fish's own center
-  livePics.set(key, p); return p;
+  return { raw: o, rw: o.width / K / ref, rh: o.height / K / ref, cv, url: cv.toDataURL(), wem: +(cv.width / K / ref).toFixed(2), hem: +(cv.height / K / ref).toFixed(2), cx: ((x0 + x1) / 2 - n / 2) / K / ref, cy: ((y0 + y1) / 2 - n / 2) / K / ref };   // cx, cy: its middle, from the fish's own center
 }
 function fishArtHTML(S, v, pose, dye) {   // what the menus show for a fish: its letters, or its picture
   if (!isLiveDrawn(S, pose)) return artHTML(artFor(S, v, pose, 2, dye).R[0]);
@@ -7859,7 +7866,9 @@ function octoSurfs() {
   }
   octoSurfT = T; return (octoSurfC = cols);
 }
+let octoFlat = null;                     // v29: while set, a flat floor at this height (the visitor Octopus's menu picture rests on it)
 function octoFloor(x, fromY) {
+  if (octoFlat != null) return octoFlat;
   let y = duneY(clamp(x, 0, W)) - 1;
   for (const [a, b, top] of octoSurfs()) if (x >= a && x < b && top >= fromY - 2 && top < y) y = top;
   return y;
@@ -8151,6 +8160,16 @@ function drawOctoVisitor(v) {
   drawOctoArms(arms, true, mixAny(col, '#3a0d10', OV.backDk), mixAny(sucker, '#3a0d10', OV.backDk * 0.8), fs, 1, OCTO_STYLE, null, OCTO_EDGE_BACK);
   drawArt(a, hx, hy, hfs, 1, null, 0, FISH_EDGE);
   drawOctoArms(arms, false, col, sucker, fs, 1, OCTO_STYLE, null, 1);
+}
+/* v29: the visitor Octopus for the Fishdex: a stand-in, still, facing right, sitting on a flat floor with its arms out
+   round it in a star, drawn by the tank's own code */
+function octoVisModel() {
+  return { type: 'octopus', x: 0, y: -1000, dir: 1, ph: 0, t: 0, vx: 0, vy: 0, _sw: 0, _jk: 0, _calm: OCTO_REST_LIMP, _aph: 1.2,
+    _arms: Array.from({ length: OCTO_ARMS }, (_, i) => ({ c: 0, tgt: 0, t: 1e9, ph: i * 0.8, L: 2.2, j: 0, w: 0.9 })) };   // (no curls: at menu size they tangle)
+}
+function drawOctoVisPic(v, x, y) {      // v at x, y, resting on a floor just under it (as it rests on the sand)
+  v.x = x; v.y = y; octoFlat = y + lhAt(visFs(VIS.octopus)) * OV.restUp;
+  try { drawOctoVisitor(v); } finally { octoFlat = null; }
 }
 function drawVisitor(v) {
   if (fwDrawsVis(v)) return;
@@ -9382,12 +9401,12 @@ function pfAxolotl() {
 /* v28: the Coconut Octopus, from a photo: a big speckled mantle tipped up and back and breathing slowly, a raised eye
    up front, a fine pale net over the skin, and eight long arms spread over the sand, each with a pale rim of suckers
    underneath. A slow wave runs out along every arm to its curling tip (faster as it walks). */
-function pfCoconut() {
+function pfCoconut(C = {}) {   // v29: C, another octopus's look (OCTO_COMMON_CU, the visitor); left out, the Coconut's own
   /* v29: rebuilt from real octopuses (Crim's GIFs). The eyes sit on top of the head; the mantle is a sack rising up and
      back behind them; all eight arms leave one ring under the head and go out all the way round it, like a star, the
      near ones toward you (lower on the screen), the far ones behind the body. Resting, they lie limp along whatever is
      under them and hang down over its edges; walking, they lift the body; swimming, they trail behind with curled tips. */
-  const M = { x0: -2.7, x1: 2.7, y0: -1.7, y1: 2.3, ax: 0, ay: 0, bodyW: 1.55 };
+  const AL = C.armL || 1, M = { x0: -2.7 * AL, x1: 2.7 * AL, y0: -1.7 * AL, y1: 2.3 * AL, ax: 0, ay: 0, bodyW: 1.55 };   // AL: its arms' length (the visitor's are longer)
   const RX = .38, RY = .3, PZ = .3;          // the arm ring under the head; how far "toward you" shows as down the screen
   let arms = null, at = null, OY = null;
   const build = o => {
@@ -9402,7 +9421,7 @@ function pfCoconut() {
     arms = [];
     for (let i = 0; i < 8; i++) {
       const hh = pfHash(i, 3), th = (i + .5) * Math.PI / 4 + (hh - .5) * .3, ct = Math.cos(th), st = Math.sin(th), side = ct >= 0 ? 1 : -1;
-      const back = st < -.2, Ln = (1.55 + .45 * hh) * (back ? .8 : 1), ds = Ln / n;
+      const back = st < -.2, Ln = (1.55 + .45 * hh) * (back ? .8 : 1) * AL, ds = Ln / n;
       // limp/planted: out along the ground in its own direction, falling over any edge
       const G = [];
       { let x = cx0 + ct * .07, yy = cy0 + Math.max(0, st) * .03, z = 0, cx = ct, cz = st, vx = ct * .85, vy = .5;
@@ -9426,7 +9445,7 @@ function pfCoconut() {
           G.push([x, yy + z * PZ]);
         } }
       const P = [];
-      for (let s = 0; s <= n; s++) P.push([G[s][0], G[s][1], (back ? .1 : .15) * Math.pow(1 - s / n, .75) + .025]);
+      for (let s = 0; s <= n; s++) P.push([G[s][0], G[s][1], ((back ? .1 : .15) * Math.pow(1 - s / n, .75) + .025) * (C.armW || 1)]);
       const blend = (Q, w) => { if (w > .001) for (let s = 0; s <= n; s++) { P[s][0] += (Q[s][0] - P[s][0]) * w; P[s][1] += (Q[s][1] - P[s][1]) * w; } };
       const line = (a0, L, wave, curl, cdir, spd) => {               // an arm drawn out from the ring
         const Q = []; let x = cx0 + Math.cos(a0) * .07, y = cy0 + Math.sin(a0) * .05, a = a0; const d = L / n; Q.push([x, y]);
@@ -9435,7 +9454,7 @@ function pfCoconut() {
           x += Math.cos(a) * d; y += Math.sin(a) * d; const g = fl(x, y) + st * PZ * t; if (y > g) y = g; Q.push([x, y]); }
         return Q;
       };
-      if (oc.sw > .01) blend(line(bA + ct * (.3 + .5 * (1 - oc.jk)) + st * .12, Ln * 1.05, .5, 1.6 + .8 * hh, side, 1.3), oc.sw);   // streaming behind, curled tips
+      if (oc.sw > .01) blend(line(bA + ct * (.3 + .5 * (1 - oc.jk)) + st * .12, Ln * 1.05, .5, (1.6 + .8 * hh) * (C.swimCurl ?? 1), side, 1.3), oc.sw);   // streaming behind, curled tips
       if (oc.latch && !back && st >= 0 && side === Math.sign(oc.latch.side)) {   // two arms round the stalk
         const sd = side; blend(line(sd > 0 ? -.1 : Math.PI + .1, Math.min(2.2, Math.max(.6, oc.latch.len * 1.35)), .1, 3.2, sd, .6), oc.lk);
       }
@@ -9449,9 +9468,17 @@ function pfCoconut() {
     const ax = x, ay = y; y -= OY;              // the body rides on its arms
     const rm = o.px * .5, br = 1 + .035 * Math.sin(o.t * 1.4);
     const ex = .62, ey = -.22;                  // the eye, up on top of the head
-    const eh = pfEye(x, y, ex, ey, .09, o, '#d9c58a'); if (eh) return eh;
-    if (pfEl(x, y, ex - .02, ey, .16, .14) < 1) { const nx = (x - ex + .02) / .16, ny = (y - ey) / .14; return { k: ['m', .6, '#cfe8e2'], L: Math.max(.6, pfLit(nx, ny, Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)))) }; }   // the raised eye socket
+    const eh = pfEye(x, y, ex, ey, .09, o, C.eye || '#d9c58a'); if (eh) return eh;
+    if (pfEl(x, y, ex - .02, ey, .16, .14) < 1) { const nx = (x - ex + .02) / .16, ny = (y - ey) / .14; return { k: ['m', .6, C.sock || '#cfe8e2'], L: Math.max(.6, pfLit(nx, ny, Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)))) }; }   // the raised eye socket
     const skin = (nx, ny, base, lit) => {                              // pale greenish mottling, a fine pale net and a few white flecks
+      if (C.common) {                                                  // v29: the Common Octopus: darker red mottling, pale bumps all over, a few white flecks
+        const gx = x * 13, gy = y * 13, cx = Math.floor(gx), cy = Math.floor(gy), hb = pfHash(cx, cy), bx = gx - cx - .5, by = gy - cy - .5;
+        if (hb < .2 && bx * bx + by * by < .14) return { k: [base, .5, C.bump], L: Math.max(.72, lit === undefined ? .85 : lit), ch: hb < .07 ? 'o' : '°' };
+        const mot = Math.sin(x * 8 + Math.sin(y * 6) * 2.4) * Math.sin(y * 7.5 + Math.cos(x * 5.5) * 2.1) + .3 * Math.sin(x * 17 - y * 12);
+        if (mot > .6) return { k: [base, .35 + .3 * Math.min(1, (mot - .6) * 3), C.mot], L: lit === undefined ? .8 : lit * .92 };
+        if (pfHash(Math.floor(x * 21) + 7, Math.floor(y * 21)) < .035) return { k: [base, .75, '#fff4ee'], L: .95, ch: '·' };
+        return null;
+      }
       const mot = Math.sin(x * 9 + Math.sin(y * 7) * 2.2) * Math.sin(y * 8.5 + Math.cos(x * 6) * 2) + .35 * Math.sin(x * 19 - y * 13);
       if (mot > .62) return { k: [base, .5 + .25 * Math.min(1, (mot - .62) * 3), '#d6dcc4'], L: lit === undefined ? .85 : Math.max(.55, lit), ch: mot > .95 ? 'o' : null };
       const net = Math.sin(x * 26 + Math.sin(y * 14) * 1.6) * Math.sin(y * 24 + Math.cos(x * 12) * 1.4);
@@ -9467,8 +9494,8 @@ function pfCoconut() {
     for (let i = 0; i < 8; i++) {                                       // the near arms, in front of the body
       if (arms[i].back) continue;
       const T = pfTube(arms[i], ax, ay, rm); if (!T) continue;
-      if (T.ny > .3 && T.u > .06) { const ph = (T.u * 30) % 1; return ph < .62 ? { k: 's', L: 1, ch: 'o' } : { k: ['a', .3, '#3a1810'], L: .7, ch: '.' }; }   // the sucker row underneath
-      if (T.ny < -.45 && ((T.u * 22) % 1) < .3) return { k: ['a', .5, '#d6dcc4'], L: .9, ch: '.' };
+      if (T.ny > .3 && T.u > .06) { const ph = (T.u * 30) % 1; return ph < .62 ? { k: 's', L: 1, ch: 'o' } : { k: ['a', .3, C.web || '#3a1810'], L: .7, ch: '.' }; }   // the sucker row underneath
+      if (T.ny < -.45 && ((T.u * 22) % 1) < .3) return { k: ['a', .5, C.flk || '#d6dcc4'], L: .9, ch: '.' };
       const nz = Math.sqrt(Math.max(0, 1 - T.n * T.n)); return { k: 'a', L: Math.max(.38, pfLit(T.nx, T.ny, nz) * (1 - .15 * Math.max(0, T.ny))) };
     }
     { const cx = -.12, cy = -.33, rot = -.42, dx = x - cx, dy = y - cy, u = dx * Math.cos(rot) + dy * Math.sin(rot), v = -dx * Math.sin(rot) + dy * Math.cos(rot);
@@ -9476,18 +9503,19 @@ function pfCoconut() {
       if (nx * nx + ny * ny < 1) {                                     // the mantle: a sack up and back behind the eyes, breathing
         const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)), s = skin(nx, ny, 'm', pfLit(nx, ny, nz)); if (s) return s;
         const warm = Math.exp(-(((nx - .25) ** 2) / .12 + ((ny - .25) ** 2) / .18));
-        return { k: warm > .3 ? ['m', .45 * warm, '#e08a4e'] : 'm', L: pfLit(nx, ny, nz), sp: .2 * Math.exp(-(((nx + .3) ** 2 + (ny + .6) ** 2) / .06)) };
+        return { k: warm > .3 ? ['m', .45 * warm, C.warm || '#e08a4e'] : 'm', L: pfLit(nx, ny, nz), sp: .2 * Math.exp(-(((nx + .3) ** 2 + (ny + .6) ** 2) / .06)) };
       } }
     { const dx = x - RX, dy = y - RY, rr = Math.hypot(dx, dy), off = Math.abs(Math.atan2(dx, dy));   // the web between the arm roots
-      if (off < 1.6 && rr < .4 - .07 * Math.abs(Math.sin(off * 4.2))) return { k: ['a', .3, '#3a1810'], L: .62 + .2 * (1 - rr / .4), ch: rr > .2 ? '~' : null }; }
+      if (off < 1.6 && rr < .4 - .07 * Math.abs(Math.sin(off * 4.2))) return { k: ['a', .3, C.web || '#3a1810'], L: .62 + .2 * (1 - rr / .4), ch: rr > .2 ? '~' : null }; }
     for (let i = 0; i < 8; i++) {                                       // the far arms, behind the body and in shadow
       if (!arms[i].back) continue;
       const T = pfTube(arms[i], ax, ay, rm); if (!T) continue;
-      if (T.ny > .4 && ((T.u * 26) % 1) < .5) return { k: ['s', .4, '#86301f'], L: .6, ch: 'o' };
-      const nz = Math.sqrt(Math.max(0, 1 - T.n * T.n)); return { k: ['a', .35, '#1c0a06'], L: pfLit(T.nx, T.ny, nz) * .75 };
+      if (T.ny > .4 && ((T.u * 26) % 1) < .5) return { k: ['s', .4, C.bSuck || '#86301f'], L: .6, ch: 'o' };
+      const nz = Math.sqrt(Math.max(0, 1 - T.n * T.n)); return { k: ['a', .35, C.bArm || '#1c0a06'], L: pfLit(T.nx, T.ny, nz) * .75 };
     }
     return null;
   };
+  if (C.lk) { const s0 = M.sample; M.sample = (x, y, o) => { const q = s0(x, y, o); if (q && !q.eye && q.L != null) q.L = Math.min(1.1, q.L * C.lk); return q; }; }   // a brighter skin
   return M;
 }
 
@@ -10454,7 +10482,7 @@ const PF_VIS = {
     pect: { x: .38, y: .06, len: .22, wid: .07, ang: 2.5 }, eye: { x: .7, y: -.04, r: .11, iris: '#ffd0e0' }, gill: .48,
     paint: (x, yn) => yn > .15 ? ['b', .8, '#ffd8c2'] : 'b',
     fin: () => ['b', .85, '#ffb38a'] }),
-  turtle: pfTurtle, oldturtle: pfOldTurtle, ray: pfStingray, crab: () => pfCrab({ col: '#ff6b4a', tip: '#7a2414' }), octopus: pfOcto, jelly: pfMoonJelly, otter: pfOtter, duck: pfDuck,
+  turtle: pfTurtle, oldturtle: pfOldTurtle, ray: pfStingray, crab: () => pfCrab({ col: '#ff6b4a', tip: '#7a2414' }), octopus: () => pfCoconut(OCTO_COMMON_CU), jelly: pfMoonJelly, otter: pfOtter, duck: pfDuck,
   combjelly: pfCombJelly, anglerfish: pfAngler, manta: pfManta, diver: pfDiver, whale: pfWhale, dugong: pfDugong, gannet: pfGannet, boneworm: pfBoneworms, vampsquid: pfVampSquid,
   ghostcrab: () => pfCrab({ col: '#d8f3ff', tip: '#6c8a9a', y0: -1.25, front(x, y) {     // the captain's hat
     if (y > -.68 && y < -.58 && Math.abs(x) < .58 - Math.abs(y + .63) * 2) return { k: '#4a4f72', L: .8, ch: '=' };
@@ -10462,6 +10490,11 @@ const PF_VIS = {
     return null;
   } }) };
 const PF_VIS_COL = { octopus: '#ff7b72', shoal: '#ff8a5b' };
+/* v29: the visitor Octopus up close is the Coconut's model (the same arms, copying what it's doing in the tank) in the
+   big red Common Octopus's colors: red skin with darker mottling and pale bumps, pale suckers, a golden eye. */
+const PF_VIS_PAL = { octopus: { c: '#ff7b72', m: '#ff6455', a: '#ff5e50', s: '#ffe2d8' } };
+const OCTO_COMMON_CU = { common: true, eye: '#f2c14e', sock: '#ffc9b8', bump: '#ffd9cc', mot: '#a8261e', flk: '#ffd9cc', web: '#5a120e', warm: '#ffa184', bSuck: '#c04a3e', bArm: '#3a0806',
+  lk: 1.2, armL: 1.2, armW: 0.85, swimCurl: 0.45 };   // brighter, with longer, slimmer arms that stream out behind it when it swims (as in the tank)
 // the traveling merchant: a crab carrying its shop, a pack with a gold $ under a striped awning, a lantern on the corner
 const PF_MERCH = { merchant: () => pfCrab({ col: '#ff9b54', tip: '#a0461a', y0: -1.75, back(x, y, o) {
   const lamp = o.st.lamp || 0, lx = .68, ly = -1.1 + Math.sin(o.t * 1.4) * .02;
@@ -10834,8 +10867,9 @@ function fwCritter(kind, it) {
     return { M: pfModel('m', 'merchant'), sw: a.w * cwAt(merchFs()) * .9, x: it.x, y: it.y + (it.walking ? 0 : Math.sin(T * 2) * .6), dir: it.dir || -1, col: '#ff9b54', glow: null, em: 0, hide: false, ph: 0, st: { walk: !!it.walking, lamp: n } };
   }
   const V = VIS[it.type], [gx, gy] = gradAt(it.x, it.y);
-  return { M: pfModel('v', it.type), sw: V.R[0].w * cwAt(visFs(V)), x: it.x + gx, y: it.y + gy, dir: (it.type === 'otter' ? -1 : 1) * (it.dir || 1),   // the otter floats feet first
-    col: PF_VIS_COL[it.type] || '#ffffff', glow: V.emissive || null, em: V.emissive ? .3 : 0, hide: false, ph: it.ph || 0, st: { walk: true } };
+  const octo = it.type === 'octopus';   // v29: sized by its head, as big as in the tank
+  return { M: pfModel('v', it.type), sw: octo ? VIS_OCTO_HEAD.R[0].w * cwAt(visFs(V) * OV.headK) : V.R[0].w * cwAt(visFs(V)), x: it.x + gx, y: it.y + gy, dir: (it.type === 'otter' ? -1 : 1) * (it.dir || 1),   // the otter floats feet first
+    col: PF_VIS_COL[it.type] || '#ffffff', pal: PF_VIS_PAL[it.type] || null, octo, glow: V.emissive || null, em: V.emissive ? .3 : 0, hide: false, ph: it.ph || 0, st: { walk: true } };
 }
 const fwCritterDims = G => [G.sw, G.sw * (G.M.y1 - G.M.y0) / (G.M.x1 - G.M.x0)];
 function fwPlaceCritter(kind, it, Z, dt) {
@@ -10844,13 +10878,14 @@ function fwPlaceCritter(kind, it, Z, dt) {
   if (A.ang == null) { A.ang = G.dir > 0 ? 0 : Math.PI; A.av = 0; }
   { const tgt = G.dir > 0 ? 0 : Math.PI, w = 9, steps = Math.max(1, Math.ceil(dt / 0.016)), h = dt / steps;
     for (let s = 0; s < steps; s++) { A.av += ((tgt - A.ang) * w * w - 2 * w * A.av) * h; A.ang += A.av * h; } }
-  A.tp += dt * 5; A.fl += dt * 6;
+  A.tp += dt * (G.octo ? 2.5 + Math.min(2, Math.hypot(it.vx || 0, it.vy || 0) * 1.5) : 5); A.fl += dt * 6;   // v29: the octopus's arm wave stays slow, as for the Coconut
   const fc = M.noFlip ? 1 : Math.sign(Math.cos(A.ang) || 1) * Math.max(.2, Math.abs(Math.cos(A.ang)));
-  const k = G.sw * Z / (M.x1 - M.x0);
+  const k = G.sw * Z / (M.bodyW || (M.x1 - M.x0));
   const sx = (G.x - (follow.dcx ?? follow.cx)) * Z + W / 2, sy = (G.y - (follow.dcy ?? follow.cy)) * Z + H / 2;
   const ext = Math.max(M.ax - M.x0, M.x1 - M.ax, M.ay - M.y0, M.y1 - M.ay) * k + 4;
   const o = { t: T + G.ph, tp: A.tp, fl: A.fl, puff: 0, blink: ((T + G.ph * 1.7) % 4.3) < .13, eyeCol: null, px: follow.cw / k, eyes: new Map(), lit: true, st: G.st };
-  const F = { S: { pal: { c: G.col } }, V: null, gradV: false, pal: { c: G.col }, def: G.col, dye: null, DY: null, hue: 0, ph: 0, w: 4, rows: 1, glow: G.glow, eyeCol: null, emissiveVar: G.em > 0 };
+  if (G.octo) o.oc = octoPoseModel(it, Z, k, fc, 1, G.y - it.y);   // v29: the visitor Octopus copies what it's doing in the tank, like the Coconut
+  const pal = G.pal || { c: G.col }, F = { S: { pal }, V: null, gradV: false, pal, def: G.col, dye: null, DY: null, hue: 0, ph: 0, w: 4, rows: 1, glow: G.glow, eyeCol: null, emissiveVar: G.em > 0 };
   return { it, isComp: false, critter: kind, M, k, sx, sy, fc, rot: 0, cr: 1, sr: 0, x0: sx - ext, x1: sx + ext, y0: sy - ext, y1: sy + ext, o, F, hk: 2e7 + fwOid(it), hide: G.hide };
 }
 // v24.5: a still thing (a curio, a pearl, an egg, a bottle) drawn up close as its model at tank point (x, y), sw tank pixels wide
@@ -13575,7 +13610,7 @@ function dexHTML() {
     <div class="tsum" style="grid-template-columns:repeat(3,1fr)"><div><b>${compDexN()}</b><small>/${COMP_KEYS.length} companions</small></div><div><b>${hikerDexN()}</b><small>/${HIKER_KEYS.length} hitchhikers</small></div><div><b>+${(miniBonus() * 100).toFixed(1)}%</b><small>companion bonus</small></div></div>
     <details class="dexsp" ${dexAttr('vis')}><summary><span class="dn">Visitors</span><span class="sw" style="font-size:11.5px;opacity:.7">Tap one in the tank to add it · +${VISITOR_BONUS * 100}% each</span><b>${vm}/${VIS_KEYS.length}</b></summary><div class="vgrid">${VIS_KEYS.map(k => {
       const V = VIS[k], e = state.vdex[k];
-      return e ? `<div class="vc on" data-vis="${k}"><pre>${artHTML(V.R[0])}</pre><b>${V.name}</b><small>Seen ${e.n}×</small></div>`
+      return e ? `<div class="vc on" data-vis="${k}"><pre>${visArtHTML(k)}</pre><b>${V.name}</b><small>Seen ${e.n}×</small></div>`
         : `<div class="vc"><span class="q">?</span><small>${V.hint}${V.bg ? ` More common with ${BGS[V.bg].name}.` : ''}</small></div>`; }).join('')}</div></details>
     ${miniDexHTML()}
     <h3 class="ch" style="margin-top:12px">Fish colors <small style="opacity:.55;font-weight:500;font-size:12px">· +${(dexBonus() * 100).toFixed(1)}%</small></h3>
@@ -13632,13 +13667,14 @@ function visitorCard(k) {
   const V = VIS[k], e = state.vdex[k], a = V.R[0];
   const when = V.w[0] && V.w[1] ? 'Day and night' : V.w[0] ? 'Daytime' : 'Night';
   const glow = V.emissive ? `text-shadow:0 0 12px ${V.emissive}` : '';
-  const fs = cardFs(a, 0.75, V.fs * 1.3);
-  showModal(`${cardCanvas(a, fs)}
+  const lp = k === 'octopus' ? visPic(k) : null;   // v29: the Octopus, drawn the tank's way
+  const fs = lp ? Math.min(V.fs * 1.3, CARD_W * 0.75 / lp.wem) : cardFs(a, 0.75, V.fs * 1.3);
+  showModal(`${cardCanvas(lp ? { h: (lp.hem * fs + 28) / lhAt(fs) } : a, fs)}
     <h2>${V.name}</h2><p>${VIS_LORE[k]}</p>
     <p style="opacity:.8">Visits: ${when}${V.bg ? ` · More common with ${BGS[V.bg].name}${V.bgAny ? ' (even by day)' : ''}` : ''}${V.emissive ? ' · Glows under the Blacklight' : ''}</p>
     <p style="opacity:.6;font-size:12.5px">Seen ${e.n}× · First met ${fmtDate(e.first)} · +${VISITOR_BONUS * 100}% shell income</p>
     <button class="wide pri" data-ok>Close</button>`);
-  startCardAnim({ kind: 'vis', V, fs, a, cu: { M: pfModel('v', k), F: pfFlatCtx(PF_VIS_COL[k] || '#ffffff', V.emissive), dir: k === 'otter' ? -1 : 1, st: { walk: true } } });
+  startCardAnim({ kind: 'vis', V, fs, a, lp, lvis: lp ? octoVisModel() : null, cu: { M: pfModel('v', k), F: pfPalCtx(PF_VIS_PAL[k] || { c: PF_VIS_COL[k] || '#ffffff' }, V.emissive), dir: k === 'otter' ? -1 : 1, st: { walk: true } } });
 }
 /* Animated cards: the fish (or visitor) idles in the middle in its colors, with any glitter or Prism
    shimmer; a tap makes it swim a quick figure-eight and settle back. Drawn from the main loop only
@@ -13650,7 +13686,8 @@ const cardFs = (a, frac, max) => Math.min(max, CARD_W * frac / (a.w * 0.6));
 const cardCanvas = (a, fs) => `<canvas id="cardCv" style="width:100%;height:${Math.ceil(a.h * lhAt(fs) + 34)}px;display:block;margin:4px 0 10px;touch-action:manipulation"></canvas><div class="cvtog hidden" id="cardView"><button data-cv="tank">Tank</button><button data-cv="close">Close-up</button></div>`;
 let cardView = 'tank'; try { if (localStorage.getItem('glyphTank.cardView') === 'close') cardView = 'close'; } catch (e) { }
 // the colors for a close-up model that has its own (not a fish's palette, variant or dye)
-const pfFlatCtx = (col, glow) => ({ S: { pal: { c: col } }, V: null, gradV: false, pal: { c: col }, def: col, dye: null, DY: null, hue: 0, ph: 0, w: 4, rows: 1, glow: glow || null, eyeCol: null, emissiveVar: !!glow });
+const pfPalCtx = (pal, glow) => ({ S: { pal }, V: null, gradV: false, pal, def: pal.c, dye: null, DY: null, hue: 0, ph: 0, w: 4, rows: 1, glow: glow || null, eyeCol: null, emissiveVar: !!glow });
+const pfFlatCtx = (col, glow) => pfPalCtx({ c: col }, glow);
 function startCardAnim(o) {
   const c = $('#cardCv'); if (!c) return;
   cardAnim = Object.assign(o, { cv: c, g: c.getContext('2d'), t0: T, parts: [], trail: 0, spark: 0, tankH: parseFloat(c.style.height) || 100 });
@@ -13761,7 +13798,7 @@ function drawCardAnim(dt) {
   if (A.view === 'close') { drawCardClose(A, dt); return; }        // v24.4
   const g = A.g; g.setTransform(DPR, 0, 0, DPR, 0, 0); g.clearRect(0, 0, w, h); g.textBaseline = 'middle'; g.textAlign = 'left';
   const t = T - A.t0, cx = w / 2, cy = h / 2;
-  const aw0 = A.a.w * cwAt(A.fs), Rx = Math.max(0, Math.min(70, (w - aw0) / 2 - 6)), Ry = Math.min(14, h * 0.18);
+  const aw0 = A.lp ? A.lp.wem * A.fs : A.a.w * cwAt(A.fs), Rx = Math.max(0, Math.min(70, (w - aw0) / 2 - 6)), Ry = Math.min(14, h * 0.18);
   let x = cx + Math.sin(t * 0.5) * 4, y = cy + Math.sin(t * 1.3) * 3, dir = 1, busy = false;
   if (A.act !== null) {              // tapped: a quick figure-eight around the middle
     const k = (T - A.act) / 2;
@@ -13797,10 +13834,16 @@ function drawCardAnim(dt) {
   withCtx(g, () => {
     for (const q of A.parts) { g.globalAlpha = Math.min(1, 1 - q.t / q.life); drawGlyph(q.ch, q.color, q.x, q.y, 13, 6); }
     g.globalAlpha = 1;
-    if (A.lv) { const f = A.lv, k = A.fs / liveRef(f); f.dir = dir; f.vx = busy ? dir * 0.6 : 0; f._aph = T * 1.1;   // v29: drawn the tank's way, its whole picture centered
+    if (A.lv || A.lvis) { let k, draw;   // v29: drawn the tank's way, its whole picture centered
+      if (A.lv) { const f = A.lv; k = A.fs / liveRef(f); f.dir = dir; f.vx = busy ? dir * 0.6 : 0; f._aph = T * 1.1; draw = () => drawLiveFish(f, 0, -1000, glow, blur); }
+      else {                         // the visitor Octopus: resting in its star; tapped, it swims its loop, arms trailing, and sits back down
+        const v = A.lvis, e = Math.min(1, dt * 4); k = A.fs / visFs(A.V); v.dir = dir;
+        v._sw = lerp(v._sw, busy ? 1 : 0, e); v._calm = lerp(v._calm, busy ? 0 : OCTO_REST_LIMP, e); v.vx = busy ? dir * 0.7 : 0; v.vy = 0; v._aph += dt * (busy ? 2.2 : 0.5);
+        draw = () => drawOctoVisPic(v, 0, -1000);
+      }
       const off = A.off || (A.off = document.createElement('canvas')); if (off.width !== c.width || off.height !== c.height) { off.width = c.width; off.height = c.height; }
       const og = off.getContext('2d'); og.setTransform(1, 0, 0, 1, 0, 0); og.clearRect(0, 0, off.width, off.height); og.setTransform(DPR, 0, 0, DPR, 0, 0);
-      og.translate(x - A.lp.cx * A.fs * dir, y - A.lp.cy * A.fs); og.scale(k, k); og.translate(0, 1000); withCtx(og, () => drawLiveFish(f, 0, -1000, glow, blur));
+      og.translate(x - A.lp.cx * A.fs * dir, y - A.lp.cy * A.fs); og.scale(k, k); og.translate(0, 1000); withCtx(og, draw);
       const r = Math.max(2, Math.round(DPR * A.fs / 11)), ol = outlined(off, r, A.olc || (A.olc = {}));
       g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(ol, -r, -r); g.restore(); }
     else if (live) { g.shadowColor = glow; g.shadowBlur = A.v === 'prism' ? 7 + 2 * Math.sin(T * 2) : 9 + 3 * Math.sin(T * 1.5); drawArtLive(g, art, x - aw / 2, y - ah / 2 + lhAt(A.fs) / 2, A.fs, FISH_EDGE); g.shadowBlur = 0; }
