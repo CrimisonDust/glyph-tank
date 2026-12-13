@@ -1985,30 +1985,33 @@ function sanitize(s) {
   if (!s || typeof s !== 'object' || !Array.isArray(s.fish) || (s.app && s.app !== 'glyph-tank')) throw new Error('Not a Glyph Tank save file');
   const num = (v, d, lo = 0, hi = Infinity) => Number.isFinite(+v) ? clamp(+v, lo, hi) : d;
   const now = Date.now(), base = newState();
-  const plantSize = v => Math.round(num(v, 1, 0.6, 1.6) * 10) / 10, plantLock = v => Number.isFinite(+v) && +v >= 4 ? Math.min(60, Math.round(+v)) : 0;   // v20
+  const sizeOf = v => Math.round(num(v, 1, 0.6, 1.6) * 10) / 10, plantLock = v => Number.isFinite(+v) && +v >= 4 ? Math.min(60, Math.round(+v)) : 0;   // v20: size of a plant or decoration
+  // one plant or decoration, wherever it's kept (the tank, Storage, another scene set); each place adds its own fields
+  const cleanPlant = p => ({ type: p.type, seed: Math.floor(num(p.seed, Math.random() * 1e9, 0, 4e9)), h: Math.round(num(p.h, 16, 4, 30)), born: num(p.born, now, 0, now), z: zOf(p.z), s: sizeOf(p.s), lock: plantLock(p.lock) });
   const out = Object.assign(base, {
     shells: num(s.shells, 0, 0, 1e12), totalEarned: num(s.totalEarned, 0, 0, 1e12),
     created: num(s.created, now, 0, now), lastSave: num(s.lastSave, now, 0, now),
     lastFeederFeed: num(s.lastFeederFeed, 0, 0, now), lastExport: num(s.lastExport, 0, 0, now), trophy: num(s.trophy, 0, 0, now),
     seenTips: !!s.seenTips, seenHold: !!s.seenHold, nextId: num(s.nextId, 1000, 1, 1e9),
   });
+  const S = s.settings && typeof s.settings === 'object' ? s.settings : {};
   out.settings = {
-    sound: !!(s.settings && s.settings.sound), haptics: !(s.settings && s.settings.haptics === false),
-    lights: s.settings && ['auto', 'day', 'night'].includes(s.settings.lights) ? s.settings.lights : 'auto',
-    plankton: !(s.settings && s.settings.plankton === false),
-    volume: num(s.settings && s.settings.volume, 0.5, 0, 1), ambience: num(s.settings && s.settings.ambience, 0.6, 0, 1),
-    seasons: !(s.settings && s.settings.seasons === false),
+    sound: !!S.sound, haptics: S.haptics !== false,
+    lights: ['auto', 'day', 'night'].includes(S.lights) ? S.lights : 'auto',
+    plankton: S.plankton !== false,
+    volume: num(S.volume, 0.5, 0, 1), ambience: num(S.ambience, 0.6, 0, 1),
+    seasons: S.seasons !== false,
     // v28: fish size, depth layers, the calm tank, and whether follow-cam ambient stays on one fish
-    fishSize: s.settings && FISH_SIZE[s.settings.fishSize] ? s.settings.fishSize : 'normal',
-    depth: !(s.settings && s.settings.depth === false), calm: !!(s.settings && s.settings.calm), fwStay: !!(s.settings && s.settings.fwStay),
+    fishSize: FISH_SIZE[S.fishSize] ? S.fishSize : 'normal',
+    depth: S.depth !== false, calm: !!S.calm, fwStay: !!S.fwStay,
     // v13: ambient mode settings (older saves get the defaults)
-    ambDim: num(s.settings && s.settings.ambDim, 0.42, 0, 0.8), clockBright: num(s.settings && s.settings.clockBright, 0.5, 0.1, 1),
-    clockNight: !(s.settings && s.settings.clockNight === false),
-    clockPos: s.settings && ['top', 'mid', 'bot', 'off'].includes(s.settings.clockPos) ? s.settings.clockPos : 'mid',
-    sleepMin: s.settings && [0, 15, 30, 60].includes(+s.settings.sleepMin) ? +s.settings.sleepMin : 0,
+    ambDim: num(S.ambDim, 0.42, 0, 0.8), clockBright: num(S.clockBright, 0.5, 0.1, 1),
+    clockNight: S.clockNight !== false,
+    clockPos: ['top', 'mid', 'bot', 'off'].includes(S.clockPos) ? S.clockPos : 'mid',
+    sleepMin: [0, 15, 30, 60].includes(+S.sleepMin) ? +S.sleepMin : 0,
     // v23: tap the water 3 times to feed the chosen food
-    tap3: !(s.settings && s.settings.tap3 === false),
-    food: s.settings && FOOD[s.settings.food] ? s.settings.food : 'flakes',
+    tap3: S.tap3 !== false,
+    food: FOOD[S.food] ? S.food : 'flakes',
   };
   out.vdex = {};
   if (s.vdex && typeof s.vdex === 'object') for (const k in s.vdex) if (VIS[k] && s.vdex[k]) out.vdex[k] = { first: num(s.vdex[k].first, now, 0, now), n: Math.round(num(s.vdex[k].n, 1, 1, 1e7)) };
@@ -2080,32 +2083,30 @@ function sanitize(s) {
   out.dex = {};
   if (s.dex && typeof s.dex === 'object') for (const sp in s.dex) if (SPECIES[sp] && s.dex[sp] && typeof s.dex[sp] === 'object')
     for (const v in s.dex[sp]) if (v === 'normal' || VARIANTS[v]) (out.dex[sp] || (out.dex[sp] = {}))[v] = num(s.dex[sp][v], now, 0, now);
-  out.plants = (Array.isArray(s.plants) ? s.plants : []).filter(p => p && PLANTS[p.type]).slice(0, PLANT_CAP).map(p => ({
-    type: p.type, x: num(p.x, 0.5, 0.03, 0.97), seed: Math.floor(num(p.seed, Math.random() * 1e9, 0, 4e9)), h: Math.round(num(p.h, 16, 4, 30)), born: num(p.born, now, 0, now), z: zOf(p.z), s: plantSize(p.s), lock: plantLock(p.lock),
-  }));
+  const cleanPlants = l => (Array.isArray(l) ? l : []).filter(p => p && PLANTS[p.type]).slice(0, PLANT_CAP).map(p => ({ ...cleanPlant(p), x: num(p.x, 0.5, 0.03, 0.97) }));
+  out.plants = cleanPlants(s.plants);
   out.decor = [];
   const capOf = t => DECOR[t].curio ? ((out.curios[DECOR[t].curio] || {}).n || 0) * 2 : DECOR[t].max;   // a curio can be placed once per copy found
   const nSets = Math.max(1, Math.min(5, Array.isArray(s.sets) ? s.sets.length : 1));                   // v19: each scene set can hold its own
-  const sizeOf = v => { const x = num(v, 1, 0.6, 1.6); return Math.round(x * 10) / 10; };
   const cleanHeld = v => { if (!Array.isArray(v)) return null; const seen = new Set(), r = Array.from({ length: 10 }, (_, i) => { const k = v[i]; if (typeof k === 'string' && k.startsWith('cs_') && DECOR[k] && !seen.has(k)) { seen.add(k); return k; } return null; }); return r.some(Boolean) ? r : null; };   // v29: the coral stand
+  const cleanDecor = d => ({ type: d.type, x: num(d.x, 0.5, 0.05, 0.95), z: zOf(d.z), uid: Math.round(num(d.uid, 0, 0, 4e9)) || newUid(), s: sizeOf(d.s), on: curioOnOf(d), held: d.type === 'nursery' ? cleanHeld(d.held) : null });
   for (const d of (Array.isArray(s.decor) ? s.decor : [])) if (d && DECOR[d.type] && (d.type !== 'cave' || out.up.cave) && out.decor.filter(x => x.type === d.type).length < capOf(d.type))
-    out.decor.push({ type: d.type, x: num(d.x, 0.5, 0.05, 0.95), z: zOf(d.z), t: rand(40, 100), open: 0, uid: Math.round(num(d.uid, 0, 0, 4e9)) || newUid(), s: sizeOf(d.s), on: curioOnOf(d), held: d.type === 'nursery' ? cleanHeld(d.held) : null });
+    out.decor.push({ t: rand(40, 100), open: 0, ...cleanDecor(d) });
   // put-away items; decorations still count toward their shop limit
   out.stored = [];
   for (const it of (Array.isArray(s.stored) ? s.stored : []).slice(0, 200)) {
     const hk = Array.isArray(it && it.hikers) ? it.hikers.filter(h => h && HIKERS[h.key]).slice(0, 4).map(h => ({ key: h.key })) : [];   // v17: hitchhikers riding along
     if (it && it.kind === 'decor' && DECOR[it.type] && it.type !== 'cave' && [...out.decor, ...out.stored].filter(x => x.type === it.type).length < capOf(it.type) * nSets) out.stored.push({ kind: 'decor', type: it.type, z: zOf(it.z), uid: Math.round(num(it.uid, 0, 0, 4e9)) || newUid(), hikers: hk, s: sizeOf(it.s) });
-    else if (it && it.kind === 'plant' && PLANTS[it.type]) out.stored.push({ kind: 'plant', type: it.type, seed: Math.floor(num(it.seed, Math.random() * 1e9, 0, 4e9)), h: Math.round(num(it.h, 16, 4, 30)), born: num(it.born, now, 0, now), z: zOf(it.z), cut: !!it.cut, hikers: hk, s: plantSize(it.s), lock: plantLock(it.lock) });
+    else if (it && it.kind === 'plant' && PLANTS[it.type]) out.stored.push({ kind: 'plant', ...cleanPlant(it), cut: !!it.cut, hikers: hk });
     else if (it && it.kind === 'hiker' && HIKERS[it.key]) out.stored.push({ kind: 'hiker', key: it.key });   // v18: a hitchhiker put away on its own
   }
   // v19: scene sets (the one in use lives in plants/decor/hikers above; the others keep their own copies)
   const rawSets = Array.isArray(s.sets) ? s.sets.slice(0, 5) : [];
   const si = Math.round(num(s.setIdx, 0, 0, 4));
-  const cleanSetPlants = l => (Array.isArray(l) ? l : []).filter(p => p && PLANTS[p.type]).slice(0, PLANT_CAP).map(p => ({ type: p.type, x: num(p.x, 0.5, 0.03, 0.97), seed: Math.floor(num(p.seed, Math.random() * 1e9, 0, 4e9)), h: Math.round(num(p.h, 16, 4, 30)), born: num(p.born, now, 0, now), z: zOf(p.z), s: plantSize(p.s), lock: plantLock(p.lock) }));
-  const cleanSetDecor = l => (Array.isArray(l) ? l : []).filter(d => d && DECOR[d.type]).slice(0, 60).map(d => ({ type: d.type, x: num(d.x, 0.5, 0.05, 0.95), z: zOf(d.z), uid: Math.round(num(d.uid, 0, 0, 4e9)) || newUid(), s: sizeOf(d.s), on: curioOnOf(d), held: d.type === 'nursery' ? cleanHeld(d.held) : null }));
+  const cleanSetDecor = l => (Array.isArray(l) ? l : []).filter(d => d && DECOR[d.type]).slice(0, 60).map(cleanDecor);
   const cleanSetHikers = l => (Array.isArray(l) ? l : []).filter(h => h && HIKERS[h.key]).slice(0, 14).map(h => ({ key: h.key, on: typeof h.on === 'string' && /^[pd]:\d+$/.test(h.on) ? h.on : null, x: num(h.x, 0.5, 0.02, 0.98), y: num(h.y, 0.5, 0, 1), side: h.side < 0 ? -1 : 1 }));
   out.sets = rawSets.length ? rawSets.map((r, i) => { const name = String((r && r.name) || `Scene ${i + 1}`).slice(0, 18);
-    return i === si ? { name } : { name, bg: r && BGS[r.bg] ? r.bg : 'classic', light: r && LAMPS[r.light] ? r.light : 'standard', sand: r && SANDS[r.sand] ? r.sand : 'scene', plants: cleanSetPlants(r && r.plants), decor: cleanSetDecor(r && r.decor), hikers: cleanSetHikers(r && r.hikers) }; }) : [{ name: 'Scene 1' }];
+    return i === si ? { name } : { name, bg: r && BGS[r.bg] ? r.bg : 'classic', light: r && LAMPS[r.light] ? r.light : 'standard', sand: r && SANDS[r.sand] ? r.sand : 'scene', plants: cleanPlants(r && r.plants), decor: cleanSetDecor(r && r.decor), hikers: cleanSetHikers(r && r.hikers) }; }) : [{ name: 'Scene 1' }];
   out.setIdx = si < out.sets.length ? si : 0;
   for (const k of ['bg', 'light', 'sand', 'plants', 'decor', 'hikers']) delete out.sets[out.setIdx][k];
   { // v29: a coral on a stand isn't also loose anywhere (and no coral is on two stands)
@@ -2435,10 +2436,7 @@ function simulateOffline(sec) {
   for (let i = 0; i < steps; i++) {
     const ts = start + i * dt * 1000, night = lightAt(new Date(ts)) < 0.4;
     babies.push(...hatchEggs(ts, false));
-    for (const f of state.fish) {
-      f.hunger = Math.min(1, f.hunger + dt * HUNGER_RATE * (night ? 0.5 : 1) * hungerMul(f));
-      if (f.hunger < 0.5) f.xp += dt / 3600;
-    }
+    hungerStep(state.fish, dt, night);
     if (feederDue(ts)) { feeds++; state.lastFeederFeed = ts; for (const f of state.fish) f.hunger = Math.max(0.08, f.hunger - 0.45); }
     backStep(dt, night); if (backFeederDue(ts)) { feeds++; feedBack(ts); }
     algaeStep(dt, night);
@@ -2458,24 +2456,24 @@ const FEEDER_GAP = 20 * 60e3;
 const FEEDER_FS = 4.5;               // v6: half the width and height of v5's feeder (a quarter of the area)
 const feederX = () => W * 0.85;      // off to the right, clear of the moon (center) and the sun glow
 let feederCheck = false;             // worked out twice a second in frame(), not every frame
-function backFeederDue(now) {
-  if (!state.up.feeder || !state.back.length || now - (state.lastBackFeed || 0) < FEEDER_GAP) return false;
-  return state.back.reduce((a, f) => a + f.hunger, 0) / state.back.length > 0.5;
+// the feeder's rule for one tank's fish: bought, not fed in the last 20 min, and hungry on average
+function feederDueFor(list, last, now) {
+  if (!state.up.feeder || !list.length || now - (last || 0) < FEEDER_GAP) return false;
+  return list.reduce((a, f) => a + f.hunger, 0) / list.length > 0.5;
+}
+const backFeederDue = now => feederDueFor(state.back, state.lastBackFeed, now);
+const feederDue = now => feederDueFor(state.fish, state.lastFeederFeed, now);
+function hungerStep(list, dt, night) {   // hunger and growth while away (front tank) and always (back tank)
+  for (const f of list) {
+    f.hunger = Math.min(1, f.hunger + dt * HUNGER_RATE * (night ? 0.5 : 1) * hungerMul(f));
+    if (f.hunger < 0.5) f.xp += dt / 3600;
+  }
 }
 function feedBack(now) {             // the feeder drops food into the back tank too (no food to see: it's behind the glass)
   state.lastBackFeed = now;
   for (const f of state.back) { f.hunger = Math.max(0.08, f.hunger - 0.45); f.xp += state.up.premium ? 4 : 2; }
 }
-function backStep(dt, night) {       // hunger and growth for the back tank, live and offline
-  for (const f of state.back) {
-    f.hunger = Math.min(1, f.hunger + dt * HUNGER_RATE * (night ? 0.5 : 1) * hungerMul(f));
-    if (f.hunger < 0.5) f.xp += dt / 3600;
-  }
-}
-function feederDue(now) {
-  if (!state.up.feeder || !state.fish.length || now - (state.lastFeederFeed || 0) < FEEDER_GAP) return false;
-  return state.fish.reduce((a, f) => a + f.hunger, 0) / state.fish.length > 0.5;
-}
+const backStep = (dt, night) => hungerStep(state.back, dt, night);   // the back tank, live and offline
 
 /* ---------------- world entities ---------------- */
 let foods = [], bubbles = [], parts = [], floats = [], pearls = [], visitors = [], motes = [], drops = [];
@@ -2669,6 +2667,14 @@ function pick2(r, s) { return s[Math.floor(r() * s.length)]; }
 
 /* Scene silhouettes: soft, solid shapes painted once into the background layer (no per-frame cost).
    They're kept far back and fogged at the base so they never compete with the ASCII plants and decor. */
+// a branching coral: each branch splits in two (turning by aL and aR, shrinking by kL and kR), four levels deep
+function coralBranch(g, bx, by, ang, len, w, aL, aR, kL, kR, d = 0) {
+  if (d > 3) return;
+  const ex = bx + Math.cos(ang) * len, ey = by + Math.sin(ang) * len;
+  g.lineWidth = w; g.beginPath(); g.moveTo(bx, by); g.lineTo(ex, ey); g.stroke();
+  coralBranch(g, ex, ey, ang - aL, len * kL, w * 0.7, aL, aR, kL, kR, d + 1);
+  coralBranch(g, ex, ey, ang + aR, len * kR, w * 0.7, aL, aR, kL, kR, d + 1);
+}
 function paintScene(g, L) {
   const id = (state && state.bg) || 'classic', B = sceneBg(), r = mulberry(id.length * 13 + 5);
   const mid = mix(B.mid[0], B.mid[1], L), floor = sandY + 14, span = sandY - surfY;
@@ -2713,10 +2719,7 @@ function paintScene(g, L) {
       const x = (i + 0.2 + r() * 0.6) * 60, y = wall(x) + 4, col = tone(corals[i % 4], mid, 0.35);
       soft(col, 0.7, 6);
       if (i % 3 === 1) { blob(x, y - 26, 20, 26); g.fillRect(x - 2, y - 6, 4, 10); }       // fan coral
-      else {                                                                               // branching coral
-        const br = (bx, by, ang, len, w, d) => { if (d > 3) return; const ex = bx + Math.cos(ang) * len, ey = by + Math.sin(ang) * len; g.lineWidth = w; g.beginPath(); g.moveTo(bx, by); g.lineTo(ex, ey); g.stroke(); br(ex, ey, ang - 0.5, len * 0.7, w * 0.7, d + 1); br(ex, ey, ang + 0.45, len * 0.65, w * 0.7, d + 1); };
-        br(x, y, -Math.PI / 2, 20 + r() * 10, 7, 0);
-      }
+      else coralBranch(g, x, y, -Math.PI / 2, 20 + r() * 10, 7, 0.5, 0.45, 0.7, 0.65);   // branching coral
     }
   } else if (id === 'ruins') {          // tall columns, a broken column, an archway and a fallen drum
     soft(tone(mid, [4, 10, 22], 0.5), 0.6, 8);
@@ -2747,7 +2750,7 @@ function paintScene(g, L) {
       if (kind === 0) { blob(x, y - 10 * s, 16 * s, 11 * s); soft(tone(col, [0, 0, 0], 0.35), 0.5, 0); g.lineWidth = 1.4; for (const q of [0.45, 0.75]) { g.beginPath(); g.ellipse(x, y - 8 * s, 15 * s * q, 9 * s * q, 0, Math.PI, 0); g.stroke(); } }   // brain coral
       else if (kind === 1) { soft(col, 0.45, 6); blob(x, y - 24 * s, 17 * s, 21 * s); soft(col, 0.75, 4); g.lineWidth = 1.2; for (let j = -3; j <= 3; j++) { g.beginPath(); g.moveTo(x, y); g.lineTo(x + j * 5 * s, y - 40 * s + Math.abs(j) * 4 * s); g.stroke(); } }   // sea fan
       else if (kind === 2) { g.lineWidth = 3 * s; for (let j = 0; j < 7; j++) { const a = -Math.PI / 2 + (j - 3) * 0.32; g.beginPath(); g.moveTo(x, y - 4 * s); g.quadraticCurveTo(x + Math.cos(a) * 8 * s, y - 12 * s, x + Math.cos(a) * 14 * s, y - 4 * s + Math.sin(a) * 16 * s); g.stroke(); } blob(x, y - 3 * s, 9 * s, 4 * s); }   // anemones
-      else if (kind === 3) { const br = (bx, by, ang, len, w, d) => { if (d > 3) return; const ex = bx + Math.cos(ang) * len, ey = by + Math.sin(ang) * len; g.lineWidth = w; g.beginPath(); g.moveTo(bx, by); g.lineTo(ex, ey); g.stroke(); br(ex, ey, ang - 0.45, len * 0.72, w * 0.7, d + 1); br(ex, ey, ang + 0.4, len * 0.72, w * 0.7, d + 1); }; br(x, y, -Math.PI / 2, 18 * s, 6 * s, 0); }   // staghorn
+      else if (kind === 3) coralBranch(g, x, y, -Math.PI / 2, 18 * s, 6 * s, 0.45, 0.4, 0.72, 0.72);   // staghorn
       else { g.fillRect(x - 2 * s, y - 13 * s, 4 * s, 13 * s); blob(x, y - 15 * s, 22 * s, 4.5 * s); }   // table coral
     };
     for (let i = 0; i < Math.ceil(W / 48); i++) { const x = (i + 0.2 + r() * 0.6) * 48; coral(x, wall(x) + 4, i % 5, tone(corals[i % 5], mid, 0.3), 0.85); }
@@ -6597,7 +6600,6 @@ function freshCritterName(key) {
   }
   return pick(COMP_NAMES) + ' ' + (used.size + 1);
 }
-const freshCompName = freshCritterName;
 const hikerName = h => h.name || (h.name = freshCritterName(h.key));   // hitchhikers get named the first time one is shown
 function discoverComp(k) {
   const e = state.compDex[k];
@@ -6607,7 +6609,7 @@ function discoverComp(k) {
   return true;
 }
 function addComp(k) {
-  const c = { id: nextId++, key: k, name: freshCompName(k), on: null };
+  const c = { id: nextId++, key: k, name: freshCritterName(k), on: null };
   state.comps.push(c); discoverComp(k); save();
   return c;
 }
@@ -6992,8 +6994,7 @@ function mimicArt(c) {
 /* v21.4: companion dyes. Same dyes, strengths and picker as fish, stored per companion as c.dye = {k, s}.
    Whites stay white; a glow takes the dye. v22.3: the Mimic Octopus can be dyed too: dyed, it wears the dye;
    washed out, it goes back to copying its fish (dye and all). */
-const compDyeable = c => !!c;
-const compDye = c => compDyeable(c) ? dyeOf(c) : null;
+const compDye = c => c ? dyeOf(c) : null;
 const COMP_DYE_MEMO = new Map();
 function compDyedSet(k, dye, ph) {
   const key = k + '|' + dye.k + dye.s + ':' + ph; let s = COMP_DYE_MEMO.get(key); if (s) return s;
@@ -7379,7 +7380,7 @@ function compRow(c, attr, extra = '') {
 }
 // v21.4: the dye picker for a companion, opened from its Fishdex card or Storage
 function openCompDye(c) {
-  if (!compDyeable(c)) return;
+  if (!c) return;
   hideModal(); closeFishCard(); $('#feedPop').classList.add('hidden');
   openSheet(`Dye ${c.name}`, 'dye'); setBarOn(null);
   const f = c.on != null ? state.fish.find(o => o.id === c.on) || null : null;
@@ -7388,7 +7389,7 @@ function openCompDye(c) {
 function renderCompPicker(f, back) {
   const cur = compOn(f), box = boxComps(), others = state.comps.filter(c => c.key !== 'jockey' && c !== cur && c.on != null);
   let h = '';
-  if (cur) h += `<h3 class="ch">Now</h3><div class="item">${compPreHTML(cur, undefined, 15)}<div><h3>${esc(compName(cur))}</h3><p>With ${esc(f.name)}${compDye(cur) ? ' · 🎨 ' + esc(dyeLabel(cur.dye)) : ''}</p></div><span style="display:flex;flex-direction:column;gap:5px">${compDyeable(cur) ? '<button class="buy" id="bCompDye2">🎨 Dye</button>' : ''}<button class="buy" id="bCompOff">Remove</button></span></div>`;
+  if (cur) h += `<h3 class="ch">Now</h3><div class="item">${compPreHTML(cur, undefined, 15)}<div><h3>${esc(compName(cur))}</h3><p>With ${esc(f.name)}${compDye(cur) ? ' · 🎨 ' + esc(dyeLabel(cur.dye)) : ''}</p></div><span style="display:flex;flex-direction:column;gap:5px"><button class="buy" id="bCompDye2">🎨 Dye</button><button class="buy" id="bCompOff">Remove</button></span></div>`;
   h += `<h3 class="ch">📦 In Storage (${box.length})</h3>`;
   h += box.length ? box.map(c => compRow(c, `data-pickc="${c.id}"`)).join('') : `<p class="sub" style="opacity:.9">No spare companions. Get more in Shop → Fish → Companions.</p>`;
   if (others.length) h += `<h3 class="ch">On other fish</h3>` + others.map(c => compRow(c, `data-pickc="${c.id}"`, `<small>Tap to move it to ${esc(f.name)}</small>`)).join('');
@@ -7491,7 +7492,7 @@ function compCard(k) {
   const C = COMPANIONS[k], set = compArt(k), a = set.R[0], e = state.compDex[k]; if (!e) return;
   const lp = k === 'octopus' ? mimicPic(C.col) : null;   // v29: the Mimic Octopus, drawn the tank's way
   const mine = state.comps.filter(c => c.key === k), fs = lp ? Math.min(30, CARD_W * 0.6 / lp.wem) : cardFs(a, 0.3, 40);
-  const rows = mine.map(c => `<div class="row"><span><span style="color:${compCol(c)};font:700 12px ui-monospace,Menlo,monospace">${esc((C.icon || C.frames[0][0]).trim())}</span> ${esc(c.name)} <small style="opacity:.6">${compWhere(c)}${compDye(c) ? ' · 🎨 ' + esc(dyeLabel(c.dye)) : ''}</small></span><span style="display:flex;gap:5px"><button class="mini" data-cas="${c.id}">${k === 'jockey' ? 'Ride' : c.on == null ? 'Assign' : 'Move'}</button>${compDyeable(c) ? `<button class="mini" data-cdye="${c.id}" aria-label="Dye">🎨</button>` : ''}${k === 'jockey' ? '' : `<button class="mini" data-csell="${c.id}">Sell ${fmt(compSellValue(c))}</button>`}<button class="mini" data-cren="${c.id}">✏️</button></span></div>`).join('');
+  const rows = mine.map(c => `<div class="row"><span><span style="color:${compCol(c)};font:700 12px ui-monospace,Menlo,monospace">${esc((C.icon || C.frames[0][0]).trim())}</span> ${esc(c.name)} <small style="opacity:.6">${compWhere(c)}${compDye(c) ? ' · 🎨 ' + esc(dyeLabel(c.dye)) : ''}</small></span><span style="display:flex;gap:5px"><button class="mini" data-cas="${c.id}">${k === 'jockey' ? 'Ride' : c.on == null ? 'Assign' : 'Move'}</button><button class="mini" data-cdye="${c.id}" aria-label="Dye">🎨</button>${k === 'jockey' ? '' : `<button class="mini" data-csell="${c.id}">Sell ${fmt(compSellValue(c))}</button>`}<button class="mini" data-cren="${c.id}">✏️</button></span></div>`).join('');
   showModal(`${cardCanvas(lp ? { h: (lp.hem * fs + 28) / lhAt(fs) } : a, fs)}<h2>${C.name}</h2><p>${C.lore}</p><p style="opacity:.8">${C.desc}</p>
     <p style="opacity:.6;font-size:12.5px">You own ${mine.length} · first ${fmtDate(e.first)}${C.rare ? ' · Rare' : ''}</p>${rows}
     <button class="wide pri" data-ok>Close</button>`);
@@ -9486,9 +9487,7 @@ function bringToFront(f) {
   if (roomFront() <= 0) { toast(`The front tank is full (${fishCap()} fish). Move one back first.`); return false; }
   state.back = state.back.filter(x => x !== f); f._bv = null;
   { const c = compOn(f); if (c) { c.x = null; c.mom = null; } }
-  const x = rand(60, W - 60); f.x = x; f.y = surfY + 24; f.vx = 0; f.vy = 2; f.tt = 0; f.startle = 0; f.lastStage = stageOf(f.xp);
-  state.fish.push(f);
-  disturb(x, surfY + 6, 2.5, 10); addRings(x, surfY + 10, true); for (let i = 0; i < 6; i++) spawnBubble(x + rand(-10, 10), surfY + 30 + rand(0, 20), 0.2);
+  arriveFront(f);
   buzz(); Snd.splash(); save(); toast(`${f.name} is back in the front tank`, 1800);
   return true;
 }
@@ -10037,8 +10036,8 @@ const PF_SPECIES = {
         if (x <= -1 || x >= 1) return null; const hT = M.ht(x), hB = M.hb(x); if (yp < -hT || yp > hB) return null;
         const yn = (2 * yp + hT - hB) / (hT + hB), nz = Math.sqrt(Math.max(0, 1 - yn * yn)); let k = this.paint(x, yn);
         // the belly shades down to a soft greyish-brown, like the photos (by colour, so no dark marks along the edge)
-        const bel = pfSm(P.b0 ?? .05, P.b1 ?? .95, yn) * (P.bs ?? .75), mixH = (A, B, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(A.substr(i, 2), 16) * (1 - t) + parseInt(B.substr(i, 2), 16) * t).toString(16).padStart(2, '0')).join('');
-        if (k !== BLK && k !== 'w' && bel > .02) k = ['s', .2, mixH('#fbf6ec', P.bc2 || '#8a7864', bel)];
+        const bel = pfSm(P.b0 ?? .05, P.b1 ?? .95, yn) * (P.bs ?? .75);
+        if (k !== BLK && k !== 'w' && bel > .02) k = ['s', .2, mixHex('#fbf6ec', P.bc2 || '#8a7864', bel)];
         return k === 'w' ? { k: '#fbf8f0', L: .95, sp: 0, ch: P.sch || '•' } : { k, L: k === BLK ? .82 : Math.max(.42, ((P.bL0 || .52) + (P.bL1 || .3) * nz) * (1 - .22 * bel)), sp: Math.exp(-(((yn + .45) / (P.shW || .2)) ** 2)) * pfSm(-.75, .05, x) * (1 - pfSm(.55, .9, x)) * (P.sh || .5) * (k === BLK ? .5 : 1), ch: null };   // a silvery shine along the upper body, softer over the bars
       },
       paint(x, yn) {
@@ -13238,10 +13237,8 @@ function snapCrop(g, S, x, y, w, h, fyK = 0.5) {
   g.drawImage(S.c, x0, y0, cw, ch, x, y, w, h);
 }
 function rrect(g, x, y, w, h, r) { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); }
-function hexMix(a, b, t) {
-  const p = h => /^#[0-9a-f]{6}$/i.test(h) ? [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)) : [126, 232, 250];
-  const A = p(a), B = p(b); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join('');
-}
+// mixHex for the cards, where an accent that isn't a plain '#rrggbb' falls back to the game's cyan
+const hexMix = (a, b, t) => { const ok = h => /^#[0-9a-f]{6}$/i.test(h) ? h : '#7ee8fa'; return mixHex(ok(a), ok(b), t); };
 function wrapLines(g, text, maxW, maxN = 3) {
   const out = []; let cur = '';
   for (const w of String(text).split(' ')) { const t = cur ? cur + ' ' + w : w; if (g.measureText(t).width > maxW && cur) { out.push(cur); cur = w; } else cur = t; }
@@ -13825,7 +13822,7 @@ function renderStorage() {
   if (!box.length && !j) h += `<p class="sub">${state.comps.length ? 'Every companion has a fish.' : 'None yet.'}</p>`;
   for (const c of box) { const C = COMPANIONS[c.key];
     h += `<div class="item"><span data-ccard="${c.key}">${compPreHTML(c, undefined, 15)}</span><div><h3>${esc(c.name)}</h3><p>${C.name}${compDye(c) ? ' · 🎨 ' + esc(dyeLabel(c.dye)) : ''}</p></div>
-      <div class="sbtn"><button class="buy" data-cassign="${c.id}">Assign</button>${compDyeable(c) ? `<button class="mini" data-cdye="${c.id}">🎨 Dye</button>` : ''}<button class="mini" data-csell="${c.id}">Sell ${fmt(compSellValue(c))} 🐚</button></div></div>`; }
+      <div class="sbtn"><button class="buy" data-cassign="${c.id}">Assign</button><button class="mini" data-cdye="${c.id}">🎨 Dye</button><button class="mini" data-csell="${c.id}">Sell ${fmt(compSellValue(c))} 🐚</button></div></div>`; }
   if (j) h += `<div class="item"><pre style="font-size:15px;color:${COMPANIONS.jockey.col};text-shadow:0 0 6px #e9ff70" data-ccard="jockey">°</pre><div><h3>${esc(j.name)}</h3><p>Copepod Jockey · the only one, not for sale</p></div><button class="buy" data-cassign="${j.id}">Ride</button></div>`;
   h += `</div></details>` + grpOpen('items', '🪴 Plants and decorations', state.stored.length - nH);
   if (!groups.size) h += `<p class="sub" style="opacity:.9">Nothing put away.</p>`;
@@ -14215,7 +14212,7 @@ function renderShop(keepScroll) {
   if (sheetTab === 'decor' || sheetTab === 'plants') html += `<div class="btns" style="margin:0 0 10px"><button data-arrange>🔓 Arrange tank</button><button data-storage>📦 Storage${storedN() ? ' (' + storedN() + ')' : ''}</button></div>`;
   const btn = id => { const it = shopItem(id), lbl = it.label || (it.owned ? 'Owned' : '🐚' + fmt(it.price));
     return `<button class="buy ${it.owned && it.label !== 'Use' ? 'owned' : ''}" data-buy="${id}" ${it.can ? '' : 'disabled'}>${lbl}</button>`; };
-  const row = (id, preview, name, desc, preStyle = '') => `<div class="item"><pre${preStyle ? ` style="${preStyle}"` : ''}>${preview}</pre><div><h3>${name}</h3><p>${desc}</p></div>${btn(id)}</div>`;
+  const row = (id, preview, name, desc, preStyle = '', extraBtn = '') => `<div class="item"><pre${preStyle ? ` style="${preStyle}"` : ''}>${preview}</pre><div><h3>${name}</h3><p>${desc}</p></div>${extraBtn ? `<div style="display:flex;flex-direction:column;gap:6px">${extraBtn}${btn(id)}</div>` : btn(id)}</div>`;   // extraBtn: a second button stacked above Buy
   if (sheetTab === 'fish') html = html.replace('<p class="sub" id="shopSub">', `<div class="tabs" style="margin-top:-4px"><button data-sv="fish" class="${shopFishView === 'fish' ? 'on' : ''}">🐠 Fish</button><button data-sv="comps" class="${shopFishView === 'comps' ? 'on' : ''}">🫧 Companions</button></div><p class="sub" id="shopSub">`);
   if (sheetTab === 'fish' && shopFishView === 'comps') {
     for (const k of COMP_KEYS) {
@@ -14277,8 +14274,8 @@ function renderShop(keepScroll) {
         html += row('treat:' + k, tprev[k], Tr.name + (own ? ` <small style="opacity:.6">· own ${own}</small>` : ''), it.locked ? (typeof Tr.lock === 'function' ? Tr.lock() : Tr.lock) : Tr.desc, 'font-size:18px'); }
     }
     html += row('conch:x', '<span style="color:#ffb4a2;font-size:22px">@<b style="color:#ffe0d2">)</b></span>', `Conch Call <small style="opacity:.6">· own ${state.conch || 0}</small>`,
-      `Blow it to call the traveling merchant in right now, on top of its daily visits. Sometimes turns up in the sand.`)
-      .replace('</div><button', `</div><div style="display:flex;flex-direction:column;gap:6px"><button class="buy owned" data-conch ${state.conch > 0 && !merchHere() ? '' : 'disabled'}>Blow</button><button`).replace(/(data-buy="conch:x"[^>]*>[^<]*<\/button>)/, '$1</div>');
+      `Blow it to call the traveling merchant in right now, on top of its daily visits. Sometimes turns up in the sand.`, '',
+      `<button class="buy owned" data-conch ${state.conch > 0 && !merchHere() ? '' : 'disabled'}>Blow</button>`);
     html += row('tank:new', '<span style="color:#7ee8fa">[~][~]\n[~][~]</span>', `Extra Tank <small style="opacity:.6">· own ${extraTanks().length}/${TANK_EXTRA_MAX}</small>`, `A tank of your own for 10 fish (expands to 25). Put any tank on display to swap your whole front tank, or keep it hibernating as a collection. Manage tanks under ⋯ More → Tank.`);
   }
   const st = b.scrollTop; b.innerHTML = html; b.dataset.dex = dexCount(); if (keepScroll) b.scrollTop = st;
@@ -14529,7 +14526,7 @@ function renderDyePicker(f, pickK, pickS, comp = null) {
   let h = '';
   // v22: dye the fish or its companion from the same picker
   const pal = f && compOn(f);
-  if (f && compDyeable(pal)) h += `<div class="tabs dyewho"><button data-dwho="fish" class="${comp ? '' : 'on'}">🐟 ${esc(f.name)}</button><button data-dwho="comp" class="${comp ? 'on' : ''}">🫧 ${esc(pal.name)} <small style="opacity:.7">companion</small></button></div>`;
+  if (f && pal) h += `<div class="tabs dyewho"><button data-dwho="fish" class="${comp ? '' : 'on'}">🐟 ${esc(f.name)}</button><button data-dwho="comp" class="${comp ? 'on' : ''}">🫧 ${esc(pal.name)} <small style="opacity:.7">companion</small></button></div>`;
   if (comp && COMPANIONS[comp.key].mimic && !cur) h += `<p class="sub" style="margin:0 2px 8px">Undyed, ${esc(comp.name)} copies its fish’s colors. Dye it and it wears the dye instead.</p>`;
   h += cur ? `<div class="dyecur"><div class="dyecurT"><i style="background:${DYES[cur.k].col}"></i>Now wearing <b>${esc(dyeLabel(cur))}</b></div>
     <div class="dyestr"><span>Strength</span>${DYE_STR.map(s => `<button data-cstr="${s}" class="${s === cur.s ? 'on' : ''}">${Math.round(s * 100)}%</button>`).join('')}</div>
@@ -14648,7 +14645,7 @@ function renderInspect(refresh) {
     <div class="row"><span>Touch</span><span id="iTouch"></span></div>
     <div class="row"><span>Age</span><span id="iAge"></span></div>
     <div class="row"><span>Earning</span><span id="iEarn"></span></div>`;
-  const friends = `<div class="row"><span>Companion</span><span style="display:flex;gap:6px;align-items:center">${cmp ? '🫧 ' + esc(compName(cmp)) : '<span style="opacity:.6">None</span>'}<button class="mini" id="bComp">${cmp ? 'Change' : 'Add'}</button>${compDyeable(cmp) ? `<button class="mini" id="bCompDye" aria-label="Dye the companion">🎨</button>` : ''}</span></div>
+  const friends = `<div class="row"><span>Companion</span><span style="display:flex;gap:6px;align-items:center">${cmp ? '🫧 ' + esc(compName(cmp)) : '<span style="opacity:.6">None</span>'}<button class="mini" id="bComp">${cmp ? 'Change' : 'Add'}</button>${cmp ? `<button class="mini" id="bCompDye" aria-label="Dye the companion">🎨</button>` : ''}</span></div>
     ${state.up.cave ? `<div class="row"><span>Partner</span><span>${mate ? '💕 ' + esc(mate.name) + ` <small style="opacity:.6">(${fullName(mate)})</small>` : '<span style="opacity:.6">None</span>'}</span></div>
       <div class="row"><span>Breeding</span><span id="iBreed" style="text-align:right;max-width:66%"></span></div>
       ${mate ? `<button class="wide pri" id="bTreat2">💝 Heart Treat · ${treatPrice(f.sp)} 🐚</button>` : ''}

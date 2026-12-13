@@ -16,6 +16,7 @@ Creatures redrawn from real photos, one at a time, with habits like the real ani
 - **Angelfish and Snail:** the Angelfish is a silver zebra now, with bold brown-grey bars that darken when it's startled and fade at night. The Snail is a blue mystery snail: a tap makes it tuck into its shell for a few seconds, and now and then it climbs to the surface to breathe through its snorkel.
 - **Manta Ray:** a near-black back over a white belly, with horn fins beside a wide mouth and a short tail with no sting. It flies with a few slow wing beats and then a long glide, somersaults through clouds of plankton with its mouth open, and now and then turns to face the glass with its wingtips drooping. A tap makes it come and look at you instead of looping.
 - No two fish or visitors share the exact same glyph any more, and the Fishdex text is updated to match.
+- **Tidier code** (the last of the code review's small items): loading a save cleans plants and decorations in one place instead of three, the front and back tanks share one hunger step and one feeder rule, and a few leftover helpers are gone. Nothing looks or plays differently, and saves load exactly as before.
 
 ## v29.0 (2026-12-09)
 The Reef Fund, corals for your tank, new animals and fish titles: somewhere to put all those shells.
