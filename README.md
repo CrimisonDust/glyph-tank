@@ -7,4 +7,4 @@ An aquarium game drawn in characters. Feed, breed and look after your fish, deco
 
 The whole game is one HTML file with no build step. To play locally, open `index.html` in a browser.
 
-Current version: v29.0. See [CHANGELOG.md](CHANGELOG.md) for what changed.
+Current version: v29.1. See [CHANGELOG.md](CHANGELOG.md) for what changed.

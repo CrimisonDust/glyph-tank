@@ -2,6 +2,18 @@
 
 Newest first. Small tweaks bump the second number (22.1, 22.2…); bigger feature passes bump the first.
 
+## v29.1 (2026-12-13)
+Creatures redrawn from real photos, one at a time, with habits like the real animals.
+- **Dugong:** slate grey with a pink belly. It grazes the sand, leaving little puffs and trails, rises to breathe at the surface once a visit, and brings a few golden escort fish. A tap makes it lift its head, and the fish scatter.
+- **Leafy Sea Dragon:** golden with thin purple stripes and swaying yellow-green leaves. It never grips a plant: it parks beside one and sways with it. A tap makes it turn to look, its leaves shivering. A father carries a pink-orange egg patch while his eggs are in the cave, and the baby is a little brown twig.
+- **Old Turtle:** now a very old loggerhead, bigger than the Sea Turtle, with a tall mossy shell crusted with barnacles. It strokes and glides, breathes at the surface, naps on the sand (more at night), and two little blue cleaner fish hop over its shell. A tap makes it turn and blink.
+- **Reef Shoal:** about 35 real anthias, orange females and pink-violet males, wheeling as one and darting out for plankton. A tap sends them diving into your plants until they regroup.
+- **Ocean Sunfish:** a tall grey disc whose two long fins flap together, with a spiky star for a baby. It slurps jellies, little banded fish peck it clean, and a tap makes it turn to look and blink.
+- **Lionfish:** a tap makes it turn to face you and hold still instead of fleeing.
+- **Electric Eel:** it rises to gulp air every few minutes, swims backwards without turning round, and sends faint pulses that make small fish twitch. A tap sets off a crackle of sparks.
+- **Koi:** bright orange with dark saddles, a deep red tail and a whisker. Koi follow one another in a line, a hungry one gulps at the surface, it sifts the sand with its whiskers, and a tap brings it over to say hi.
+- No two fish or visitors share the exact same glyph any more, and the Fishdex text is updated to match.
+
 ## v29.0 (2026-12-09)
 The Reef Fund, corals for your tank, new animals and fish titles: somewhere to put all those shells.
 - **🌊 Reef**, a new tab in ⋯ More. Give shells to restore the reef outside your tank: +1,000, +10,000, half your shells (tap twice), or any amount you type. Shells you give are gone for good, and nothing from the Fund raises your income.
