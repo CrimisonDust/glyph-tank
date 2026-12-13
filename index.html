@@ -1172,15 +1172,16 @@ const otMask = lines => lines.map((l, r) => l.split('').map((ch, c) => {   // fl
 const OT_POSE = {};
 function otPose(flip, head = 'side') { const k = flip + '|' + head; if (!OT_POSE[k]) { const l = otLines(flip, head); OT_POSE[k] = mkVis([l], otMask(l), OT_PAL, OT_PAL.r, {}); } return OT_POSE[k]; }
 const OT_NOSE = [12.5, -0.7];             // its nostrils, at the tip of its beak (in cells from the middle of its letters, facing right)
-// v29: the Reef Shoal's letters (Crim): a round ball of orange anthias ><> with a few pink-violet males >=>. In the tank each
-// fish swims as its own glyph (shoalVisStep); these letters are its Fishdex picture and the size of the ball (where a tap finds it).
+// v29: the Reef Shoal's letters (Crim): a round ball of orange anthias >() with a few pink-violet males }() (his } is his
+// lyre tail). Shapes no other fish uses (Crim: every fish its own glyph). In the tank each fish swims as its own glyph
+// (shoalVisStep); these letters are its Fishdex picture and the size of the ball (where a tap finds it).
 const SHOAL_ART = [
-  ['      ><>  ><>     ', '   ><>  >=>  ><>   ', ' ><>  ><>  ><>  ><>', '   ><>  ><>  >=>   ', '      ><>  ><>     '],
-  ['     ><>  ><>      ', '    ><>  >=>  ><>  ', '><>  ><>  ><>  ><> ', '    ><>  ><>  >=>  ', '     ><>  ><>      ']];
+  ['      >()  >()     ', '   >()  }()  >()   ', ' >()  >()  >()  >()', '   >()  >()  }()   ', '      >()  >()     '],
+  ['     >()  >()      ', '    >()  }()  >()  ', '>()  >()  >()  >() ', '    >()  >()  }()  ', '     >()  >()      ']];
 const SH_PAL = { o: '#ffa040', t: '#e0702a', p: '#ff5fae', v: '#9a5cff' };   // female body, her tail; male body, his tail
 const shoalMask = lines => lines.map(l => {
   const m = l.split('').map(() => ' ');
-  for (let i = 0; i < l.length - 2; i++) if (l[i] === '>' && (l[i + 1] === '<' || l[i + 1] === '=')) { const ml = l[i + 1] === '='; m[i] = ml ? 'v' : 't'; m[i + 1] = m[i + 2] = ml ? 'p' : 'o'; i += 2; }
+  for (let i = 0; i < l.length - 2; i++) if ((l[i] === '>' || l[i] === '}') && l[i + 1] === '(') { const ml = l[i] === '}'; m[i] = ml ? 'v' : 't'; m[i + 1] = m[i + 2] = ml ? 'p' : 'o'; i += 2; }
   return m.join('');
 });
 /* Visitors. w: spawn weight [day, night] (0 = never). zone: where they travel.
@@ -8466,10 +8467,10 @@ function drawDugongVisitor(v) {
   ctx.save(); ctx.translate(v.x + gx, v.y + gy); ctx.rotate((v.tilt || 0) * v.dir); drawArt(frames[fi], 0, 0, fs); ctx.restore();
   if (!v.esc) return;
   const efs = DG.escFs * UK, ecw = cwAt(efs); ctx.font = font(efs);
-  for (const e of v.esc) {              // ><> facing its way: a gold body, a darker tail
+  for (const e of v.esc) {              // >|> facing its way (Crim: its own shape, a young golden trevally): gold, with a darker tail and bar
     const x = e.x + gx - ecw * 1.5, y = e.y + gy, R = v.dir > 0;
-    ctx.fillStyle = '#b8892a'; ctx.fillText(R ? '>' : '<', x + (R ? 0 : ecw * 2), y);
-    ctx.fillStyle = '#f2c94c'; ctx.fillText('<>', x + (R ? ecw : 0), y);
+    ctx.fillStyle = '#b8892a'; ctx.fillText(R ? '>|' : '|<', x + (R ? 0 : ecw), y);
+    ctx.fillStyle = '#f2c94c'; ctx.fillText(R ? '>' : '<', x + (R ? ecw * 2 : 0), y);
   }
 }
 function drawDugTrails() {              // the fading furrows, drawn on the sand under everything else
@@ -8632,13 +8633,13 @@ function drawShoalVisitor(v) {
   const fs = SHC.fs * UK, cw = cwAt(fs), [gx, gy] = gradAt(v.x, v.y), m = v.sm;
   ctx.font = font(fs);
   if (v.speck) { ctx.globalAlpha = 0.9; ctx.fillStyle = '#fff6d8'; ctx.fillText('·', v.speck.x + gx - cw / 2, v.speck.y + gy); }
-  for (const near of [false, true]) for (const f of v.fish) {   // ><> or >=> facing its way: the far side of the ring first, dimmer
+  for (const near of [false, true]) for (const f of v.fish) {   // >() or }() facing its way: the far side of the ring first, dimmer
     if ((f.z > 0) !== near) continue;
     const hid = m.k === 'dive' && Math.hypot(f.x - f.hx, f.y - f.hy) < 5 * UK;
     ctx.globalAlpha = hid ? 0.5 : m.k === 'dive' ? 1 : 0.55 + 0.45 * (f.z + 1) / 2;
     const x = f.x + gx - cw * 1.5, y = f.y + gy, R = f.d > 0;
-    ctx.fillStyle = f.male ? SH_PAL.v : SH_PAL.t; ctx.fillText(R ? '>' : '<', x + (R ? 0 : cw * 2), y);
-    ctx.fillStyle = f.male ? SH_PAL.p : SH_PAL.o; ctx.fillText(f.male ? (R ? '=>' : '<=') : '<>', x + (R ? cw : 0), y);
+    ctx.fillStyle = f.male ? SH_PAL.v : SH_PAL.t; ctx.fillText(f.male ? (R ? '}' : '{') : (R ? '>' : '<'), x + (R ? 0 : cw * 2), y);
+    ctx.fillStyle = f.male ? SH_PAL.p : SH_PAL.o; ctx.fillText('()', x + (R ? cw : 0), y);
   }
   ctx.globalAlpha = 1;
 }
@@ -11435,7 +11436,7 @@ function fwCritter(kind, it) {
     const n = nightAmt(LIGHT), a = merchArts().R[0];
     return { M: pfModel('m', 'merchant'), sw: a.w * cwAt(merchFs()) * .9, x: it.x, y: it.y + (it.walking ? 0 : Math.sin(T * 2) * .6), dir: it.dir || -1, col: '#ff9b54', glow: null, em: 0, hide: false, ph: 0, st: { walk: !!it.walking, lamp: n } };
   }
-  if (it.shoal) {                       // v29: one anthias of the Reef Shoal, its body about as long as its ><> in the tank
+  if (it.shoal) {                       // v29: one anthias of the Reef Shoal, its body about as long as its >() in the tank
     const [gx, gy] = gradAt(it.x, it.y);
     return { M: pfModel('v', it.male ? 'shoalM' : 'shoalF'), sw: 4 * cwAt(SHC.fs * UK), x: it.x + gx, y: it.y + gy, dir: it.d || 1, col: SH_PAL.o, pal: null, octo: false, glow: null, em: 0, hide: false, ph: it.ph || 0, st: {} };
   }
