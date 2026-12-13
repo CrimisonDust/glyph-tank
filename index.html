@@ -9831,6 +9831,31 @@ function pfFishSample(M, x, y, o) {
 
 /* ---- the 20 species ---- */
 const BLK = '#141418';
+// v29.1: a model whose baby (o.fry) is drawn by its own sampler instead of a shrunken adult
+function pfWithFry(M, fry) { const adult = M.sample; M.sample = (x, y, o) => o.fry ? fry(M, x, y, o) : adult(x, y, o); return M; }
+/* v29.1: the Ocean Sunfish's baby, a real sunfish larva: a little round grey body with stiff spikes sticking out all
+   round (long ones straight up and down, short ones at the sides, as in its '^' <(°)> ,v, tank glyph), a big dark eye
+   and a tiny mouth, bobbing gently. The spikes sway a touch; there are no fins to flap. */
+const MOLA_FRY_SPIKES = [[-Math.PI / 2, .72], [-Math.PI / 2 - .55, .5], [-Math.PI / 2 + .55, .5], [Math.PI / 2, .62], [Math.PI / 2 - .6, .45],
+  [Math.PI / 2 + .6, .45], [Math.PI, .34], [-.32, .26], [.36, .24]];   // [angle (0 = forward, y down), length past the body]
+function pfMolaFry(M, x, y, o) {
+  const R = .5, cx = M.ax, cy = Math.sin(o.t * 1.6) * .04, dx = x - cx, dy = y - cy, d = Math.hypot(dx, dy);
+  { const e = pfEye(x, y, cx + .2, cy - .1, .13, o, '#2a2a30'); if (e) return e; }
+  if (pfEl(x, y, cx + .46, cy + .1, .05, .045) < 1) return { k: ['b', .5, BLK], L: .6, ch: 'o' };   // a tiny round mouth
+  if (d < R) {                                          // the body: a shaded ball, darker on top, pale underneath, faintly speckled
+    const nx = dx / R, ny = dy / R, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+    const sp = pfGrain(x, y, 11) > .82;
+    return { k: ny < -.35 ? (sp ? ['d', .4, 's'] : ['d', .4, 'b']) : ny > .3 ? (sp ? ['l', .4, 's'] : 'l') : sp ? ['b', .4, 's'] : 'b', L: pfLit(nx, ny, nz) };
+  }
+  for (let i = 0; i < MOLA_FRY_SPIKES.length; i++) {   // the spikes: wide at the root, a thin stroke at the tip
+    const [a0, len] = MOLA_FRY_SPIKES[i], a = a0 + Math.sin(o.t * 1.3 + i * 1.9) * .04, c = Math.cos(a), s = Math.sin(a);
+    const al = dx * c + dy * s, ac = -dx * s + dy * c;
+    if (al < R * .7 || al > R + len) continue;
+    const u = (al - R * .7) / (len + R * .3), wd = .09 * (1 - u) + .01;
+    if (Math.abs(ac) < wd) return { k: u < .3 ? 'b' : ['f', .35 * u, '#5f5a54'], L: .5 + .35 * (1 - u) - (ac > 0 ? .1 : 0), ch: u > .5 ? pfStroke(c, s) : null, fin: true };
+  }
+  return null;
+}
 const PF_SPECIES = {
   // v27: from a photo. Slim, with a glowing blue stripe from the eye to the tail, red only on the back half below it,
   // a silvery belly up front, a dark back, clear fins and a tiny adipose fin
@@ -10194,7 +10219,7 @@ const PF_SPECIES = {
   // tall pointed fin above and below, a small eye, a small round mouth and a little pectoral fin
   // v29 (Crim's photo): grey-brown back and fins, a pale silvery belly with faint creases, a grey band where the body meets
   // the clavus, pale round scallops along it, and the two tall fins swinging together (finSwing)
-  mola: () => pfFish({ body: { H: .8, peak: .5, b: .5, ped: .72, kt: 1, kb: 1 }, wave: .006, rays: 28, shine: .2, gill: -9, finSwing: .16,
+  mola: () => pfWithFry(pfFish({ body: { H: .8, peak: .5, b: .5, ped: .72, kt: 1, kb: 1 }, wave: .006, rays: 28, shine: .2, gill: -9, finSwing: .16,
     top: [[-1, .72], [-.7, .84], [-.3, .88], [.1, .82], [.45, .67], [.7, .5], [.87, .32], [.96, .17], [1, .02]],
     bot: [[-1, .72], [-.7, .83], [-.3, .86], [.1, .8], [.45, .65], [.7, .47], [.87, .29], [.96, .14], [1, .02]],
     tail: { type: 'clavus', T: .34, TH: .72, amp: .04, flow: .02, lobes: 4.5 },
@@ -10214,7 +10239,7 @@ const PF_SPECIES = {
       return n > .8 ? ['b', .4, 's'] : yn > 0 ? ['b', .55, 'l'] : 'b';
     },
     fin: (k, r, x, yp, h) => k === 'tail' ? (r < .14 ? ['d', .5, '#4a4642'] : h && Math.abs(Math.cos(clamp(h.v / .72, -1, 1) * Math.PI * 4.5)) > .55 && r > .45 ? 'c' : ['c', .45, 'b'])   // pale round scallops
-      : k === 'pect' ? ['b', .45, 'f'] : ['f', .1 + r * .3, '#5f5a54'] }),   // (the little pectoral fin is skin-grey, as in the photo)
+      : k === 'pect' ? ['b', .45, 'f'] : ['f', .1 + r * .3, '#5f5a54'] }), pfMolaFry),   // (the little pectoral fin is skin-grey, as in the photo); v29.1: its baby is the spiky star
   shrimp: () => pfShrimp('r', null),
   snail: () => pfSnail('b', 's'),
   loach: () => pfEel(),
@@ -11631,8 +11656,34 @@ function pfShoalPair() {
   M.sample = (x, y, o) => { for (const P of PAIR) { const q = P.S.sample((x - P.ox) / P.s, (y - P.oy) / P.s, sub(P, o)); if (q) return q; } return null; };
   return M;
 }
+// v29.1: the Ocean Sunfish's company in the follow cam. A little see-through jelly: a pale bell that squeezes with
+// each pulse, a faint pink middle and five thin pink strands trailing and waving below it (its (^) in the tank).
+function pfMolaJelly() {
+  const M = { x0: -1.15, x1: 1.15, y0: -1, y1: 1.35, ax: 0, ay: -.35, noFlip: true };
+  M.sample = (x, y, o) => {
+    const p = Math.max(0, Math.sin(o.t * 2.2)), sq = 1 - .14 * p, tall = 1 + .1 * p;
+    if (y <= .08) {                                      // the bell
+      const bx = x / (.95 * sq), by = (y - .05) / (.8 * tall), n = Math.hypot(bx, by);
+      if (n < 1) return { k: n > .84 ? ['c', .35, '#ffffff'] : bx * bx + (by + .4) ** 2 < .12 ? ['p', .45, 'c'] : 'c', L: .85 + .15 * (1 - n), em: .6 };
+    }
+    const yy = y - .08; if (yy < 0 || yy > 1.15) return null;
+    for (let i = 0; i < 5; i++) {                        // the strands
+      const ph = yy * 4 - o.t * 3 + i * 1.3, xs = (-.6 + i * .3) * sq + Math.sin(ph) * .09 * yy, sl = Math.cos(ph) * .36 * yy;
+      if (Math.abs(x - xs) < .06) return { k: ['p', .2, 'c'], L: .9 * (1 - yy / 1.8) + .25, em: .45, ch: sl > .12 ? '\\' : sl < -.12 ? '/' : '|' };
+    }
+    return null;
+  };
+  return M;
+}
+// and the little banded fish that peck it clean (its >:> in the tank): slate grey with one broad cream band round its middle
+const pfMolaPilot = () => pfFish({ body: { H: .3, peak: .45, b: .85, ped: .09, kt: 1, kb: 1 }, tail: { type: 'fork', T: .55, TH: .34, amp: .3, flow: .04 },
+  fins: [['dorsal', .3, -.5, -1, [[-.6, -.42], [-.2, -.46], [.3, -.36]]], ['anal', -.2, -.6, 1, [[-.66, .4], [-.3, .42]]]],
+  pect: { x: .35, y: .08, len: .22, wid: .07, ang: 2.5 }, eye: { x: .7, y: -.05, r: .11, iris: '#e8e4d8' },
+  paint: (x, yn) => Math.abs(x + .05) < .22 ? (yn > .4 ? '#ffffff' : '#f4f2ea') : yn > .45 ? '#c4ccd3' : '#a3adb8',   // a lighter slate than its tank letters, so it shows on the blue
+  fin: k => k === 'tail' ? '#8d98a4' : '#a3adb8' });
 const PF_VIS = {
   shoal: pfShoalPair, shoalM: () => pfAnthias(true), shoalF: () => pfAnthias(false),   // shoalM/F: one fish of the ball, in the follow cam
+  molaJel: pfMolaJelly, molaPil: pfMolaPilot,   // v29.1: the Ocean Sunfish's jelly and banded fish, in the follow cam
   turtle: pfTurtle, oldturtle: pfOldTurtle, ray: pfStingray, crab: () => pfCrab({ col: '#ff6b4a', tip: '#7a2414' }), octopus: () => pfCoconut(OCTO_COMMON_CU), jelly: pfMoonJelly, otter: pfOtter, duck: pfDuck,
   combjelly: pfCombJelly, anglerfish: pfAngler, manta: pfManta, diver: pfDiver, whale: pfWhale, dugong: pfDugong, gannet: pfGannet, boneworm: pfBoneworms, vampsquid: pfVampSquid,
   ghostcrab: () => pfCrab({ col: '#d8f3ff', tip: '#6c8a9a', y0: -1.25, front(x, y) {     // the captain's hat
@@ -12017,6 +12068,11 @@ function fwCritter(kind, it) {
   if (it === merch) {
     const n = nightAmt(LIGHT), a = merchArts().R[0];
     return { M: pfModel('m', 'merchant'), sw: a.w * cwAt(merchFs()) * .9, x: it.x, y: it.y + (it.walking ? 0 : Math.sin(T * 2) * .6), dir: it.dir || -1, col: '#ff9b54', glow: null, em: 0, hide: false, ph: 0, st: { walk: !!it.walking, lamp: n } };
+  }
+  if (kind === 'molaJel' || kind === 'molaPil') {   // v29.1: the Ocean Sunfish's jelly or a banded fish, about twice its 3 letters in the tank
+    const jel = kind === 'molaJel', cw = cwAt(MOLA.fs * UK);   // (true to size they'd be a few blurry cells up close)
+    return { M: pfModel('v', kind), sw: (jel ? 6 : 5.5) * cw, x: it.x, y: it.y, dir: jel ? 1 : it.fd || 1, col: jel ? '#d6ecff' : '#56606b', pal: jel ? { c: '#d6ecff', p: '#f3c6e8' } : null,
+      octo: false, glow: null, em: 0, hide: jel && !(it.a > .35), ph: it.ph || 0, st: {} };
   }
   if (it.shoal) {                       // v29: one anthias of the Reef Shoal, its body about as long as its >() in the tank
     const [gx, gy] = gradAt(it.x, it.y);
@@ -12765,6 +12821,10 @@ function followDraw(now) {
   const fishP = [];
   for (const o of state.fish) { if (Math.abs(o.x - FW.cx) * Z < W + 200 && Math.abs(o.y - FW.cy) * Z < H + 200) { const P = fwPlace(o, false, Z, dt); places.push(P); fishP.push(P); } }
   for (const c of state.comps) if (c.x != null && Math.abs(c.x - FW.cx) * Z < W + 200 && Math.abs(c.y - FW.cy) * Z < H + 200) places.push(fwPlace(c, true, Z, dt));
+  for (const o of state.fish) if (o.sp === 'mola') {             // v29.1: the Ocean Sunfish's jelly and banded fish, in front of it as in the tank
+    if (o.mJel && inView(o.mJel.x, o.mJel.y)) places.push(fwPlaceCritter('molaJel', o.mJel, Z, dt));
+    if (o.mPil) for (const e of o.mPil.fish) if (inView(e.x, e.y)) places.push(fwPlaceCritter('molaPil', e, Z, dt));
+  }
   const bubs = fwPlaceFishExtras(places, fishP, Z);                 // v24.6: gifts carried, wish bubbles
   for (const d of state.decor) if (zOf(d.z) >= 2) decP(d);
   for (const q of state.plants) if (zOf(q.z) >= 2) plP(q);
