@@ -1136,6 +1136,42 @@ const dugongMask = lines => lines.map((l, r) => l.split('').map((ch, c) => ch ==
   ch === ',' || ch === ';' ? 'p' : ch === ':' ? 'tmb'[r - 1] || 'm' : r >= 3 ? 'u' : 'o').join(''));
 // where its snout pad and nostrils sit, in cells from the middle of its letters (facing right)
 const DUG_SNOUT = [12.5, 2], DUG_NOSE = [13, -1.2];
+/* v29: the Old Turtle's letters (Crim: a very old loggerhead, from her barnacle picture): a tall mossy shell with clusters
+   of pale barnacles along its top, a big blocky head in brown scale tiles over cream skin, a pale belly, tan flippers.
+   One body; the front flipper in four places (raised, sweeping down, held back for a glide, tucked in for a nap); the
+   head shut-eyed, or turned to look at you (with a blink, or one eye open while it naps). Sprites made as needed (otPose). */
+const OT_BODY = [
+  "      _.oOo~-o@o._       ",
+  "   .-'::;::::;::::`-.--. ",
+  " .'::::o::;::::::;::/#.#.\\",
+  "<(::;:::::::;:::::::|#.#°>",
+  "  `-.______________.'`-=-'"];
+const OT_FLIP = { down: ["     `'`       //        ", "             ,//         "], glide: ["     `'`   <======/      ", ""],
+  up: ["     `'`        ==.      ", ""], nap: ["     `'`   `-=====-'     ", ""] };
+const OT_HEAD = { look: [[3, 20, '(°#°) '], [4, 20, " `v-' "]], lookBlink: [[3, 20, '(-#-) '], [4, 20, " `v-' "]], oneEye: [[3, 20, '(-#°) '], [4, 20, " `v-' "]] };
+const OT_PAL = { s: '#7fa046', d: '#5d7d33', b: '#efe9cf', B: '#d6e0a8', r: '#c6c79a', p: '#dccb98', h: '#a06844', H: '#b68356', c: '#e8dab6', e: '#fbf6e8', k: '#d8bd86', f: '#cda766' };
+function otLines(flip, head) {          // the letters for one pose
+  const L = [...OT_BODY, ...OT_FLIP[flip]].map(l => l.padEnd(26).split(''));
+  const put = (r, c, s) => { for (let i = 0; i < s.length; i++) L[r][c + i] = s[i]; };
+  if (head === 'blink' || head === 'nap') put(3, 24, '-');
+  else if (OT_HEAD[head]) for (const [r, c, s] of OT_HEAD[head]) put(r, c, s);
+  return L.map(l => l.join(''));
+}
+const otMask = lines => lines.map((l, r) => l.split('').map((ch, c) => {   // flippers tan, barnacles pale, moss in two greens, the head in tiles
+  if (ch === ' ') return ' ';
+  if (r >= 5) return 'f';
+  if (r === 0 && 'oO@'.includes(ch)) return ch === '@' ? 'B' : 'b';
+  if (r >= 1 && c >= (r === 4 ? 21 : 20)) {
+    if (ch === '#') return 'h'; if (ch === '°') return 'e'; if (ch === '>' || ch === 'v') return 'k';
+    return r === 4 || (ch === '.' && r >= 2) ? 'c' : 'H';
+  }
+  if (r === 3 && c === 0) return 'c';   // the stubby tail
+  if (ch === ':') return 's'; if (ch === ';') return 'd'; if (ch === 'o') return 'b';
+  return r === 4 ? 'p' : 'r';
+}).join(''));
+const OT_POSE = {};
+function otPose(flip, head = 'side') { const k = flip + '|' + head; if (!OT_POSE[k]) { const l = otLines(flip, head); OT_POSE[k] = mkVis([l], otMask(l), OT_PAL, OT_PAL.r, {}); } return OT_POSE[k]; }
+const OT_NOSE = [12.5, -0.7];             // its nostrils, at the tip of its beak (in cells from the middle of its letters, facing right)
 /* Visitors. w: spawn weight [day, night] (0 = never). zone: where they travel.
    hint: shown in the Fishdex until you meet them. Each one you tap for the first time adds +2% income. */
 const VIS = {
@@ -1209,13 +1245,12 @@ const VIS = {
   dugong: mkVis(DUGONG_ART, dugongMask(DUGONG_ART[0]), { t: '#73818c', m: '#9a98a0', b: '#d4b3ab', o: '#93a2ad', u: '#b8a6a4', f: '#66737d', e: '#eef3f6', n: '#c9d3da', p: '#efe2cf' }, '#93a2ad',
     { speed: 0.26, fs: 13, zone: 'low', bob: 4, bg: 'restored', fund: 50000, name: 'Dugong', w: [3, 1],
       hint: `Starts visiting once the Reef Fund reaches ${fullN(reefAt('rubble'))}. Grazes low, mostly by day, and comes up to breathe.` }),
-  // v29: from the Reef Fund at 1,000,000 given: the very old turtle from the Fund's council. Mossy, barnacled and slow.
-  oldturtle: mkVis([
-    ['   _o____o_    ', '  /_|_o_|_|\\_  ', ' (~_~_~_~_~_)°>', "   `'   `'     "],
-    ['   _o____o_    ', '  /_|_o_|_|\\_  ', ' (~_~_~_~_~_)°>', "    '`   '`    "]],
-    { '°': '#fff', 'o': '#d6d1c4', '~': '#8fae5a', '>': '#a3a77a', '`': '#a3a77a', "'": '#a3a77a' }, null, '#5d6b48',
-    { speed: 0.3, fs: 15, zone: 'mid', bg: 'restored', fund: 1000000, name: 'Old Turtle', w: [2, 0.5],
-      hint: `Starts visiting once the Reef Fund reaches ${fullN(reefAt('nursery'))}. Very slow, and very old.` }),
+  // v29: from the Reef Fund at 1,000,000 given: the very old turtle from the Fund's council, a loggerhead (Crim, from her
+  // pictures), half as long again as the Sea Turtle. Its letters here are its gliding pose (the Fishdex shows that); in the
+  // tank it moves its own way (oldTurtleVisStep) and is drawn in whichever pose it's in (otPose).
+  oldturtle: { R: ['glide', 'down'].map(f => otPose(f).R[0]), L: ['glide', 'down'].map(f => otPose(f).L[0]),
+    speed: 0.22, fs: 13, zone: 'mid', bob: 5, bg: 'restored', fund: 1000000, name: 'Old Turtle', w: [2, 0.5],
+    hint: `Starts visiting once the Reef Fund reaches ${fullN(reefAt('nursery'))}. Very slow and very old; naps on the sand, more at night.` },
   // v29: from the Reef Fund at 750,000 given: a shoal of anthias, tiny orange and pink reef fish that only come back to a living reef
   shoal: mkVis([
     ['  ><>   >=>  ', '>=>  ><>   ><', '   ><>  >=>  ', ' ><>   ><>   '],
@@ -1252,7 +1287,7 @@ const VIS_OCTO_HEAD = mkVis([['  .--._  ', ' (    °) ']], ['  mmmmm  ', ' mmmmm
 const VIS_KEYS = Object.keys(VIS);
 const VIS_LORE = {
   shoal: 'Anthias: thousands of tiny orange and pink fish that wheel over a reef all at once, like one animal. They only come back when a reef is truly alive again.',
-  oldturtle: 'The very old turtle from the Reef Fund council. Nobody knows quite how old it is, and in all that time it has never once voted.',
+  oldturtle: 'The very old turtle from the Reef Fund council. Nobody knows quite how old it is, and in all that time it has never once voted. These days it mostly naps on the sand, comes up now and then for a long slow breath, and lets two little cleaner fish tidy its barnacles.',
   turtle: 'An old traveler passing through on its long journey between oceans.', ray: 'Glides along the bottom like a living kite.',
   crab: 'Always in a hurry, always sideways.', octopus: 'Eight arms, three hearts, and strong opinions about your decorations.',
   jelly: 'No brain, no worries. Drifts wherever the water takes it.', otter: 'Floats on its back with a favorite shell on its belly. Living the good life.',
@@ -4245,9 +4280,10 @@ function updateWorld(dt) {
   if (visitorT <= 0) { visitorT = rand(70, 200); if (visitors.length < 2) spawnVisitor(); }
   for (const v of visitors) {
     const V = VIS[v.type]; v.t += dt;
-    if (!v.loop && v.loops > 0 && v.type !== 'octopus' && v.type !== 'dugong') startVisitorLoop(v, V);
+    if (!v.loop && v.loops > 0 && v.type !== 'octopus' && v.type !== 'dugong' && v.type !== 'oldturtle') startVisitorLoop(v, V);
     if (v.type === 'octopus') octoVisStep(v, dt);   // v29: it swims its own way (jet pulses, settling; a tap makes it dart)
     else if (v.type === 'dugong') dugongVisStep(v, dt);   // v29: grazes, leaves trails, rises to breathe, keeps its little golden fish
+    else if (v.type === 'oldturtle') oldTurtleVisStep(v, dt);   // v29: strokes and glides, rises to breathe, naps on the sand, keeps two cleaner fish
     else if (v.loop) visitorLoop(v, V, dt, k);
     else {
       const staying = v.stay && T < v.stay;
@@ -8429,10 +8465,102 @@ function drawDugTrails() {              // the fading furrows, drawn on the sand
   for (const d of dugTrails) { ctx.globalAlpha = 0.5 *Math.min(1, (T - d.t) * 2) * (1 - (T - d.t) / DG.trailLife); ctx.fillText(d.ch, d.x - cwAt(12 * UK) / 2, d.y); }
   ctx.globalAlpha = 1;
 }
+/* v29: the Old Turtle (Crim, from her loggerhead pictures). It swims in slow beats: a few strokes of its big front
+   flippers, then a long glide. About once a visit it tilts up and rises until its beak breaks the surface for a breath,
+   then sinks back; now and then (more often at night) it settles onto the sand for a nap, eyes shut and flippers tucked,
+   breathing out the odd bubble. Two little cleaner fish hop over its shell, dipping to pick at it, and drift about above
+   it while it naps. A tap makes it turn its head to look at you and blink once (no loop); a tap while it naps opens one eye. */
+const OTC = { life: [70, 110], breatheAt: [14, 30], breatheFor: 3, decide: [7, 13], napChance: [0.3, 0.75], napFor: [14, 24], naps: 2,
+  stroke: [4, 7], glide: [3, 6], riseTilt: -0.6, look: 2.6, oneEye: 3, clFs: 11 };
+function otPt(v, P) {                   // a point on it (in cells from its middle, facing right) in the tank, tilted as it is now
+  const fs = visFs(VIS.oldturtle), px = v.dir * P[0] * cwAt(fs), py = P[1] * lhAt(fs), a = (v.tilt || 0) * v.dir;
+  return [v.x + px * Math.cos(a) - py * Math.sin(a), v.y + px * Math.sin(a) + py * Math.cos(a)];
+}
+const otNapping = v => !!v.tm && (v.tm.k === 'nap' || v.tm.k === 'settle');
+function oldTurtleVisStep(v, dt) {
+  const V = VIS.oldturtle, sp = visSp(V), fs = visFs(V), lh = lhAt(fs), cw = cwAt(fs), k = dt * 60;
+  const m = v.tm || (v.tm = { k: 'swim', t: 0, beat: 'stroke', bt: rand(...OTC.stroke), next: rand(...OTC.decide), breathe: rand(...OTC.breatheAt), cy: clamp(v.y, surfY + 90, sandY - 110), naps: 0 });
+  if (v.life == null) { v.life = rand(...OTC.life); v.tilt = 0; v.vx = sp; v.cl = [0, 1].map(i => ({ ph: rand(0, 6), ox: i ? rand(0, 4) : rand(-7, -2), x: v.x, y: v.y - 3 * lh, j: rand(0.8, 1.2), mv: rand(2, 5) })); }
+  const hw = Math.min(v.w * 0.5, W * 0.4);   // half its length: it turns back before its head or tail leaves the tank
+  if (v.x - hw > 0 && v.x + hw < W) v.inside = true;
+  const staying = v.stay && T < v.stay, leaving = v.t > v.life && !staying, napping = otNapping(v);
+  m.t += dt;
+  if (v.loops > 0) { v.loops = 0; if (napping) v.oneEye = T + OTC.oneEye; else v.look = T + OTC.look; }   // tapped
+  if (!leaving && v.inside && !napping) { if (v.x - hw < W * 0.02 && v.dir < 0) v.dir = 1; else if (v.x + hw > W * 0.98 && v.dir > 0) v.dir = -1; }
+  let tilt = 0, vx = sp, ty = m.cy;
+  if (m.k === 'swim') {                 // strokes, then a glide
+    if ((m.bt -= dt) <= 0) { m.beat = m.beat === 'stroke' ? 'glide' : 'stroke'; m.bt = rand(...(m.beat === 'stroke' ? OTC.stroke : OTC.glide)); }
+    vx = m.beat === 'stroke' ? sp * 1.15 : sp * 0.7;
+    ty = m.cy + Math.sin(v.t * 0.7 + v.ph) * V.bob * UK;
+    if (!leaving && v.inside && m.t > m.next && v.x > W * 0.15 && v.x < W * 0.85) {
+      m.t = 0; m.next = rand(...OTC.decide);
+      if (!m.breathed && v.t > m.breathe) m.k = 'rise';
+      else if (m.naps < OTC.naps && Math.random() < lerp(OTC.napChance[1], OTC.napChance[0], LIGHT)) { m.k = 'settle'; m.naps++; }
+    }
+  } else if (napping) {                 // sinks onto the sand, flippers tucked, and naps
+    vx = m.k === 'nap' ? 0 : sp * 0.35; tilt = m.k === 'settle' ? 0.06 : 0;
+    ty = duneY(v.x) - 2.3 * lh;         // its tucked flipper resting on the sand
+    if (m.k === 'settle' && Math.abs(v.y - ty) < 2) { m.k = 'nap'; m.t = 0; m.dur = rand(...OTC.napFor); m.bub = rand(2, 5); }
+    if (m.k === 'nap') {
+      if ((m.bub -= dt) <= 0) { m.bub = rand(3, 6); const [nx, ny] = otPt(v, OT_NOSE); spawnBubble(nx, ny, 0); }
+      if (m.t > m.dur || leaving) { m.k = 'wake'; m.t = 0; }
+    }
+  } else if (m.k === 'wake') {          // pushes off the sand, back up to its swimming depth
+    tilt = -0.15; vx = sp * 0.8;
+    if (Math.abs(v.y - m.cy) < 8) { m.k = 'swim'; m.t = 0; m.beat = 'stroke'; m.bt = rand(...OTC.stroke); }
+  } else if (m.k === 'rise') {          // tilts up and rises until its beak reaches the surface
+    tilt = OTC.riseTilt; vx = sp * 0.8;
+    const [, ny] = otPt(v, OT_NOSE); ty = v.y + (surfY + 1 - ny);
+    if (ny <= surfY + 4 && Math.abs(v.tilt - tilt) < 0.08) { m.k = 'breathe'; m.t = 0; m.breathed = true; const [nx] = otPt(v, OT_NOSE); disturb(nx, surfY + 3, 2.2, 3); Snd.bubble(0.8); }
+  } else if (m.k === 'breathe') {       // a breath at the surface: a ripple, a little spray
+    tilt = OTC.riseTilt * 0.8; vx = sp * 0.2;
+    const [nx, ny] = otPt(v, OT_NOSE); ty = v.y + (surfY + 2 - ny);
+    if (Math.random() < dt * 5) parts.push({ x: nx + rand(-3, 3), y: surfY - 2, vy: -rand(0.2, 0.45), vx: rand(-0.2, 0.2), ch: '·', color: '#e8f6ff', t: 0, life: rand(0.5, 0.9), glow: follow ? 1 : 0 });
+    if (m.t > OTC.breatheFor) { m.k = 'dive'; m.t = 0; }
+  } else {                              // 'dive': nose down again, back to its depth
+    tilt = 0.2; vx = sp * 0.9;
+    if (Math.abs(v.y - m.cy) < 8) { m.k = 'swim'; m.t = 0; m.next = rand(...OTC.decide); }
+  }
+  if (v.look > T) vx *= 0.6;            // slows to look at you
+  v.tilt += (tilt - v.tilt) * Math.min(1, dt * 1.4);
+  v.vx += (vx - v.vx) * Math.min(1, dt * 0.8);   // speeds up on a stroke, coasts down in a glide
+  v.x += v.dir * v.vx * (staying ? 0.6 : 1) * k;
+  const dy = clamp((ty - v.y) * Math.min(1, dt * (m.k === 'swim' ? 1 : 2)), -0.8 * UK * k, 0.6 * UK * k); v.y += dy;
+  // the cleaner fish: each keeps to its own spot over the shell, dipping down to pick at it, and moves on now and then
+  for (const e of v.cl) {
+    if ((e.mv -= dt) <= 0) { e.mv = rand(2.5, 5); e.ox = clamp(e.ox + rand(-4, 4), -7, 4); }
+    let gx, gy;
+    if (m.k === 'nap') { [gx, gy] = otPt(v, [e.ox * 1.4, -5.5 - 1.5 * e.j]); gx += Math.sin(T * 0.6 * e.j + e.ph) * cw * 3; gy += Math.sin(T * 0.9 * e.j + e.ph) * lh * 0.6; }
+    else { [gx, gy] = otPt(v, [e.ox, -3.7 + 0.7 * Math.max(0, Math.sin(T * 1.7 * e.j + e.ph))]); gx += Math.sin(T * 1.1 * e.j + e.ph) * cw * 0.5; }
+    const f = Math.min(1, dt * 2.5 * e.j); e.x += (gx - e.x) * f; e.y += (gy - e.y) * f;
+  }
+}
+function otHead(v) {                    // which way its head is: shut-eyed napping (one eye open if tapped), looking at you, blinking, or plain
+  if (otNapping(v)) return v.oneEye > T ? 'oneEye' : 'nap';
+  if (v.look > T) { const q = OTC.look - (v.look - T); return q > 1.1 && q < 1.45 ? 'lookBlink' : 'look'; }
+  return (v.t + v.ph * 3) % 6.5 < 0.15 ? 'blink' : 'side';
+}
+function drawOldTurtleVisitor(v) {
+  const V = VIS.oldturtle, fs = visFs(V), m = v.tm || {};
+  let flip;
+  if (otNapping(v)) flip = 'nap';
+  else if (m.k === 'breathe' || (m.k === 'swim' && m.beat === 'glide')) flip = 'glide';
+  else { const p = (v.t * 0.55) % 1; flip = p < 0.3 ? 'up' : p < 0.62 ? 'down' : 'glide'; }   // one slow stroke about every two seconds
+  const a = otPose(flip, otHead(v)), [gx, gy] = gradAt(v.x, v.y);
+  ctx.save(); ctx.translate(v.x + gx, v.y + gy); ctx.rotate((v.tilt || 0) * v.dir); drawArt(v.dir > 0 ? a.R[0] : a.L[0], 0, 0, fs); ctx.restore();
+  if (!v.cl) return;
+  const efs = OTC.clFs * UK, ecw = cwAt(efs); ctx.font = font(efs);
+  for (const e of v.cl) {               // >=- facing its way: a deep blue tail, a bright blue body striped dark (the =)
+    const x = e.x + gx - ecw * 1.5, y = e.y + gy, R = v.dir > 0;
+    ctx.fillStyle = '#4f86d9'; ctx.fillText(R ? '>' : '<', x + (R ? 0 : ecw * 2), y);
+    ctx.fillStyle = '#7fd3ff'; ctx.fillText('=-', x + (R ? ecw : 0), y);
+  }
+}
 function drawVisitor(v) {
   if (fwDrawsVis(v)) return;
   if (v.type === 'octopus') { drawOctoVisitor(v); return; }
   if (v.type === 'dugong') { drawDugongVisitor(v); return; }
+  if (v.type === 'oldturtle') { drawOldTurtleVisitor(v); return; }
   const V = VIS[v.type], frames = v.dir > 0 ? V.R : V.L, fi = Math.floor(v.t * 2.5) % frames.length;
   const [gx, gy] = gradAt(v.x, v.y);
   const alpha = V.far ? V.far * (0.6 + 0.4 * LIGHT) : V.emissive ? 0.9 : 1;
@@ -10360,16 +10488,68 @@ function pfTurtle() {                   // a sea turtle: a domed shell in scutes
   };
   return M;
 }
-function pfOldTurtle() {                // the Reef Fund's old turtle: the sea turtle's model, its shell mossy and crusted with barnacles
-  const M = pfTurtle(), base = M.sample;
+/* v29: the Old Turtle up close (Crim: a very old loggerhead, from her barnacle picture). A big blocky head tiled in brown
+   scales with cream between, a cream jaw, a short wrinkled neck; a domed shell furred with patchy moss over faint pale
+   plate seams, clusters of pale barnacle cups standing up off it; long tan flippers netted with pale lines (the near one
+   has a notch bitten out of its back edge, and two old pale scars), in slow strokes with now and then a long glide; two
+   little blue cleaner fish picking over the shell. o.st: nap (eyes shut, flippers tucked back, the fish gone), blink. */
+function pfOldTurtle() {
+  const MOSS = '#6f8f3e', SKIN = '#e4d6b2', TILE = '#9a6342', TILE2 = '#b57c4e', FL = '#c7a165', FLD = '#a9844c', NET = '#efe3c4', BAR = '#ece6c8';
+  const M = { x0: -1.2, x1: 1.45, y0: -.8, y1: 1.15, ax: .1, ay: 0 };
+  const SCX = -.1, SCY = .17, SRX = .82, SRY = .7;                  // the shell's dome
+  const top = x => SCY - SRY * Math.sqrt(Math.max(0, 1 - ((x - SCX) / SRX) ** 2));
+  const CUPS = [];                                                  // the barnacles: clusters of little cups on the shell
+  for (const [cx, n] of [[-.62, 2], [-.36, 3], [0, 2], [.12, 1], [.4, 3], [.6, 1]]) for (let i = 0; i < n; i++) {
+    const x = cx + (i - (n - 1) / 2) * .095, r = .055 + .02 * pfHash(i, cx * 10); CUPS.push([x, top(x) - r * .5, r]);
+  }
+  const CLEAN = [[-.3, .4], [.28, 2.6]];                           // the cleaner fish: where over the shell, their own beat
+  const net = (u, v, n) => { const gu = u * n, gv = v * 2.6 + (Math.floor(gu) & 1) * .5; return Math.max(Math.abs(gu - Math.round(gu)), Math.abs(gv - Math.round(gv))) > .36; };
+  const HX = .98, HY = -.02, HRX = .34, HRY = .26, EX = 1.08, EY = -.09;   // the head, and its eye
   M.sample = (x, y, o) => {
-    const r = base(x, y, o); if (!r || r.fin) return r;
-    const sy = y + .05;
-    if (sy < .22 && pfEl(x, sy, -.08, .22, .78, .7) < 1) {
-      if (pfHash(Math.floor(x * 12) + 3, Math.floor(y * 12) + 7) > .93) return { k: '#d6d1c4', L: r.L, ch: 'o' };   // a barnacle (about one spot in ten)
-      if (pfHash(Math.floor(x * 14), Math.floor(y * 14)) > .5) r.k = ['#5b7a3a', .5, '#3d5228'];                  // moss
+    const t = o.t, st = o.st || {}, nap = !!st.nap, shut = nap || !!st.blink || (t % 9) < .18;
+    const sw = Math.sin(t * .8) * (Math.sin(t * .27) > -.2 ? 1 : .15);   // slow strokes, now and then a long glide
+    if (!nap) for (const [cx, ph] of CLEAN) {
+      const fx = cx + .05 * Math.sin(t * 1.1 + ph), fy = top(cx) - .17 + .07 * Math.abs(Math.sin(t * 1.7 + ph)), a = .5 * Math.max(0, Math.sin(t * 1.7 + ph));   // dips nose-down to pick
+      const b = pfLeaf(x, y, fx - .09, fy, a, .19, .045, .5); if (b) return { k: Math.abs(b.v) < .35 ? '#1d3557' : '#6cc4f5', L: .95 };   // blue with a dark stripe
+      const tl = pfLeaf(x, y, fx - .09, fy, Math.PI + a + .3 * Math.sin(t * 7 + ph), .07, .04, .3); if (tl) return { k: '#3a6aa8', L: .8, fin: true };
     }
-    return r;
+    if (!shut) { const e = pfEye(x, y, EX, EY, .05, o, '#2a1a10'); if (e) return e; }
+    else if (Math.abs(y - EY) < .016 && Math.abs(x - EX) < .06) return { k: '#3a2616', L: .7, ch: '-' };
+    { const nx = (x - HX) / HRX, ny = (y - HY) / HRY;
+      if (Math.abs(nx) ** 2.6 + Math.abs(ny) ** 2.6 < 1) {            // blocky
+        const nz = Math.sqrt(Math.max(0, 1 - Math.min(1, nx * nx + ny * ny))), L = .25 + .8 * pfLit(nx, ny, nz);
+        if (Math.hypot(x - EX, y - EY) < .085) return { k: SKIN, L: L * .95 };                     // pale skin round the eye
+        if (ny > .32) { if (nx > 0 && Math.abs(ny - .5) < .08) return { k: '#4a3020', L: .6, ch: '-' }; return { k: [SKIN, .15, '#c9b98f'], L }; }   // the jaw, and its mouth line
+        if (nx > .86) return { k: '#cdb27c', L };                                                    // the beak
+        const gx = x * 10, cx = Math.round(gx), gy = y * 10 + (cx & 1) * .5, cy = Math.round(gy), edge = Math.max(Math.abs(gx - cx), Math.abs(gy - cy)) > .38;
+        return { k: edge ? SKIN : pfHash(cx, cy) > .5 ? TILE : TILE2, L: L * (edge ? 1 : .9) };     // brown scale tiles, cream between
+      } }
+    { const h = pfArm([[.55, .07, .18], [.78, .03, .2]], x, y, [SKIN, .2, '#c9b98f']); if (h) { if (pfGrain(x, y, 18) > .9) h.ch = '('; return h; } }   // the neck, wrinkled
+    { const a = nap ? 2.95 : 2.2 + sw * .55, f = pfLeaf(x, y, .42, .22, a, 1.05, .17, .5);   // the near front flipper
+      if (f && !(f.u > .52 && f.u < .6 && f.v > .45)) {                 // (the notch)
+        const L = .5 + .4 * (1 - Math.abs(f.v));
+        if (f.u > .22 && f.u < .5 && (Math.abs(f.v - (1.6 - 4 * f.u)) < .12 || Math.abs(f.v - (2.2 - 4 * f.u)) < .09)) return { k: '#f6efdc', L: .95, ch: pfStroke(Math.cos(a + .7), Math.sin(a + .7)), fin: true };   // old scars
+        return { k: net(f.u, f.v, 13) ? NET : pfHash(Math.floor(f.u * 13), Math.floor(f.v * 3)) > .5 ? FL : FLD, L, fin: true };
+      }
+      if (f) return null; }
+    { const f = pfLeaf(x, y, -.62, .22, nap ? 3.05 : 2.75 - sw * .15, .36, .1); if (f) return { k: net(f.u, f.v, 6) ? NET : FL, L: .55 + .3 * (1 - Math.abs(f.v)), fin: true }; }   // the back flipper
+    for (const [cx, cy, r] of CUPS) {                                 // a barnacle: a pale cup with a dark slit on top
+      const b = pfBlob(x, y, cx, cy, r, r * 1.05, BAR); if (!b) continue;
+      if (Math.abs(x - cx) < r * .3 && Math.abs(y - (cy - r * .5)) < r * .25) return { k: '#59573f', L: .7, ch: '-' };
+      return b;
+    }
+    if (y < SCY && pfEl(x, y, SCX, SCY, SRX, SRY) < 1) {               // the shell
+      const nx = (x - SCX) / SRX, ny = (y - SCY) / SRY, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+      const gx = x / .3, cx = Math.round(gx), gy = y / .24 + (cx & 1) * .5, cy = Math.round(gy), plate = Math.max(Math.abs(gx - cx), Math.abs(gy - cy)) > .44;
+      const g = pfGrain(x, y, 8) * .6 + pfGrain(x, y, 21) * .4;
+      let k = g > .6 ? '#8aa857' : g < .32 ? '#9ea383' : MOSS;          // bright moss, bare grey shell, ordinary moss
+      if (plate) k = [k, .45, '#d2d4b4'];                               // the plates' faint pale seams
+      if (nx * nx + ny * ny > .86) k = [k, .5, '#c3c49e'];              // the pale rim
+      return { k, L: pfLit(nx, ny, nz) * (plate ? .9 : 1), ch: !plate && pfGrain(x, y, 34) > .82 ? ':' : null };
+    }
+    if (y >= SCY && y < SCY + .14 && Math.abs(x - SCX) < .8 * Math.sqrt(Math.max(0, 1 - ((y - SCY) / .14) ** 2))) return { k: '#d8c896', L: .7, ch: ((x * 10 + 20) | 0) % 3 === 0 ? '|' : null };   // the pale belly plate
+    { const f = pfLeaf(x, y, .25, .26, nap ? 2.9 : 1.95 + sw * .45, .5, .1); if (f) return { k: [FL, .35, '#4a3a20'], L: .45, fin: true }; }   // the far flipper
+    return pfArm([[-.88, .22, .07], [-1.12, .28, .015]], x, y, SKIN);   // the stubby tail
   };
   return M;
 }
@@ -11143,7 +11323,8 @@ function fwCritter(kind, it) {
   const octo = it.type === 'octopus';   // v29: sized by its head, as big as in the tank
   return { M: pfModel('v', it.type), sw: octo ? VIS_OCTO_HEAD.R[0].w * cwAt(visFs(V) * OV.headK) : V.R[0].w * cwAt(visFs(V)), x: it.x + gx, y: it.y + gy, dir: (it.type === 'otter' ? -1 : 1) * (it.dir || 1),   // the otter floats feet first
     col: PF_VIS_COL[it.type] || '#ffffff', pal: PF_VIS_PAL[it.type] || null, octo, glow: V.emissive || null, em: V.emissive ? .3 : 0, hide: false, ph: it.ph || 0,
-    st: { walk: true, graze: !!(it.dm && it.dm.k === 'graze') }, rot: it.type === 'dugong' ? (it.tilt || 0) * (it.dir || 1) : 0 };   // v29: the Dugong tilts as in the tank
+    st: { walk: true, graze: !!(it.dm && it.dm.k === 'graze'), nap: it.type === 'oldturtle' && otNapping(it), blink: it.type === 'oldturtle' && /blink|nap/.test(otHead(it)) },
+    rot: it.type === 'dugong' || it.type === 'oldturtle' ? (it.tilt || 0) * (it.dir || 1) : 0 };   // v29: the Dugong and the Old Turtle tilt as in the tank
 }
 const fwCritterDims = G => [G.sw, G.sw * (G.M.y1 - G.M.y0) / (G.M.x1 - G.M.x0)];
 function fwPlaceCritter(kind, it, Z, dt) {
