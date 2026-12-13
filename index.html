@@ -639,7 +639,10 @@ const SPECIES = {
   guppy: { name: 'Guppy', price: 35, rate: 0.6, speed: 1.2, fs: 17, cm: 4.5,
     frames: [['}><(°>'], [')><(°>']], mask: ['ppyywy'], pal: { p: '#ff8a3d', y: '#a6dcc0', w: '#ffffff' }, desc: 'Flashy tail, easy-going.' },
   snail: { name: 'Snail', price: 40, rate: 0.3, speed: 0.24, fs: 16, cm: 5, crawl: true, bottom: true,
-    frames: [["   ''", '@__/ ']], mask: ['   ss', 'bsss '], pal: { b: '#a3b6cc', s: '#d4cbbf' }, desc: 'Slow and steady. Grazes on algae and cleans up sunken leftovers.' },
+    // v29.1: from Crim's photo (a blue mystery snail): a periwinkle shell and a dusky blue body. Tapped, it pulls into
+    // its shell and shuts its trapdoor for a few seconds (the hide pose).
+    frames: [["   ''", '@__/ ']], mask: ['   ss', 'bsss '], hide: [['     ', '@]   ']], hideMask: ['     ', 'bd   '],
+    pal: { b: '#8fa8e0', s: '#5f6d96', d: '#3a3550' }, desc: 'Slow and steady. Grazes on algae and cleans up sunken leftovers.' },
   hatchet: { name: 'Hatchetfish', price: 45, rate: 0.5, speed: 1.3, fs: 15, cm: 6.5, school: true,
     frames: [['  ____ ', '>=|  °>', '   \\_/ '], ['  ____ ', '}=|  °>', '   \\_/ ']],
     mask: ['  ssss ', 'ssb  wb', '   bbb '], pal: { s: '#adb5bd', b: '#e9ecef', w: '#ffffff' }, desc: 'A silver surface skimmer that sometimes leaps out of the water.' },
@@ -654,8 +657,11 @@ const SPECIES = {
   pleco: { name: 'Pleco', price: 150, rate: 1.1, speed: 0.5, fs: 16, cm: 15, bottom: true, nocturnal: true,
     frames: [['>=(#=#=°;'], ['}=(#=#=°;']], mask: ['ggbBbBbwg'], pal: { g: '#8f9a42', b: '#65763a', B: '#e3d35a', w: '#ffffff' }, desc: 'Armored bottom-cruiser. Hoovers up leftovers and grazes algae at night.' },
   angelfish: { name: 'Angelfish', price: 180, rate: 1.6, speed: 0.75, fs: 19, cm: 15,
-    frames: [['   /`. ', '>=(  °>', "   \\,' "], ['   /`. ', '}=(  °>', "   \\,' "]],
-    mask: ['   sss ', 'ssbbbwb', '   sss '], pal: { s: '#a9b6c6', b: '#eef3f8', w: '#ffffff' }, desc: 'Elegant, tall-finned, a little aloof.' },
+    // v29.1: from Crim's photo (a silver zebra): brown-grey bars through the eye, the body and its fins, and a band at
+    // the tail's base. The bars go near-black when it's startled and pale at night (the dark / pale poses).
+    frames: [['   /|`. ', '>=(:|:°>', "   \\|,' "], ['   /|`. ', '}=(:|:°>', "   \\|,' "]],
+    mask: ['   kksk ', 'skkbkbwb', '   kksk '], darkMask: ['   KKsK ', 'sKKbKbwb', '   KKsK '], paleMask: ['   qqsq ', 'sqqbqbwb', '   qqsq '],
+    pal: { s: '#a9b6c6', b: '#eef3f8', w: '#ffffff', k: '#4a4038', K: '#262019', q: '#8a8178' }, desc: 'Elegant, tall-finned, a little aloof, with bold dark bars.' },
   seahorse: { name: 'Seahorse', price: 220, rate: 1.9, speed: 0.28, fs: 13, cm: 15, hover: true,
     frames: [['  ,_  ', ' (°=- ', '  )\\  ', ' ((   ', '  \\)  ', "  ~'  "], ['  ,_  ', ' (°=- ', '  )\\  ', ' ((   ', '  \\)  ', "  '~  "]],
     mask: ['  oo  ', ' owoo ', '  oo  ', ' oo   ', '  oo  ', '  oo  '], pal: { o: '#f4a261', w: '#ffffff' }, desc: 'Drifts upright and lingers near plants.' },
@@ -746,7 +752,7 @@ const FRY_ART = {
   cory: [['~(°,'], ['gGEg']],
   clownfish: [['~|°>'], ['owEo']],
   pleco: [['=#°;'], ['bBEg']],
-  angelfish: [[' ,. ', '>(°>', " `' "], [' ss ', 'bbEb', ' ss ']],
+  angelfish: [[' ,. ', '>(°>', " `' "], [' ks ', 'kkEb', ' ks ']],   // v29.1: barred like its parents
   seahorse: [[' ,', '(°', ' )', ' ~'], [' o', 'oE', ' o', ' o']],
   axolotl: [[' \\|/', '(°_°)'], [' ggg', 'hEhEh']],
   betta: [['}(°>'], ['pbEb']],
@@ -766,20 +772,21 @@ SPECIES.mola.blink = SPECIES.mola.frames.map(fr => fr.map(r => r.replace('°', '
 SPECIES.koi.gape = SPECIES.koi.frames.map(fr => fr.map(r => r.replace('°>', '°o')));   // v29: its mouth open
 SPECIES.octo.head = SPECIES.octo.frames.map(fr => fr.slice(0, 2));   // v28: the tank draws its arms live, under this
 for (const k in SPECIES) { const S = SPECIES[k]; S.glowCol = Object.values(S.pal)[0]; S.pal.E = '#ffffff'; S.fry = [FRY_ART[k][0]]; S.fryMask = FRY_ART[k][1]; }
+SPECIES.angelfish.dark = SPECIES.angelfish.pale = SPECIES.angelfish.frames;   // v29.1: its mood bars: the same letters, darker or paler bars
 /* Fishdex flavor text: what each species is like (and how it behaves), and what each color looks like */
 const LORE = {
   tetra: 'A tiny flash of neon. Alone it’s shy, but in a group it’s fearless. Neon tetras swim as one school and turn together.',
   danio: 'Never stops moving. Danios like the top third of the tank and break into sudden sprints just for fun.',
   shrimp: 'A busy little cleaner, always picking at rocks, moss and plants for snacks.',
   guppy: 'A show-off. Guppies dance and wiggle for any other guppy who’s watching.',
-  snail: 'Slow, steady and secretly adventurous. Grazes on algae, and now and then climbs the glass for a better view.',
+  snail: 'A blue mystery snail: slow, steady and secretly adventurous. Grazes on algae and climbs the glass, and now and then goes right up to the surface to breathe through its snorkel. Tap it and it tucks into its shell for a moment.',
   hatchet: 'A flat-bellied surface skimmer with a deep keel. Every so often it leaps right out of the water and splashes back in.',
   loach: 'A shy striped noodle. Loves to burrow into the sand beside rocks, with just its face peeking out.',
   goldfish: 'Has never once been full. Goldfish hang around the surface and beg whenever they’re a bit hungry.',
   cory: 'Sifts the sand with its whiskers, and dashes up for a quick gulp of air every so often.',
   clownfish: 'Picks a favorite plant and calls it home. Other fish who wander too close get chased off.',
   pleco: 'A night owl. Spends the day stuck to a rock or the castle, then cruises the bottom after dark.',
-  angelfish: 'Glides between tall plants like it owns the place, and likes to swim alongside other angelfish.',
+  angelfish: 'Silver with bold dark bars, like a zebra. Glides between tall plants like it owns the place, and likes to swim alongside other angelfish. Its bars darken when something startles it, and fade at night.',
   seahorse: 'Holds onto plant stems with its tail and watches the world drift by.',
   axolotl: 'Not actually a fish, but nobody has told it. Walks along the bottom, climbs onto rocks and sits perfectly still for ages.',
   betta: 'Flares its fins at any rival betta and builds little bubble nests at the surface.',
@@ -986,7 +993,7 @@ function artFor0(S, v, key = 'frames', hue = 0, dye = null, ph = 0) {
   const DY = dye && DYES[dye.k];
   const ck = key + ':' + (v || 'n') + (LIVE_VARS.includes(v) ? ':' + hue : '') + (DY ? '|' + dye.k + dye.s + (DY.anim ? ':' + ph : '') : '');
   if (S.cache[ck]) return S.cache[ck];
-  const frames = S[key], mask = key === 'puff' ? S.puffMask : key === 'fry' ? S.fryMask : key === 'tank' ? S.tankMask : key === 'tankFry' ? S.tankFryMask : S.mask;
+  const frames = S[key], mask = key === 'puff' ? S.puffMask : key === 'fry' ? S.fryMask : key === 'tank' ? S.tankMask : key === 'tankFry' ? S.tankFryMask : S[key + 'Mask'] || S.mask;   // v29.1: other poses (the angelfish's dark / pale bars) bring their own mask
   const V = v && VARIANTS[v];
   if (DY) {                            // dyed: work out each cell's own color, then tint it
     const gradV = V && (V.grad || V.prism || V.aurora);
@@ -3067,6 +3074,8 @@ function koiLead(f) { let L = null; for (const o of state.fish) if (o.sp === 'ko
 function poseOf(f) { const S = SPECIES[f.sp], st = stageOf(f.xp); if (S.tank) return st === 0 ? 'tankFry' : 'tank';   // v29: the Banggai's own tank glyphs
   if (st > 0 && S.blink && f.mLook > T && f.mLook - T < 1.5 && f.mLook - T > 1.2) return 'blink';   // v29: the sunfish blinks as it looks at you
   if (st > 0 && S.gape && f.kGape > T) return 'gape';   // v29: a koi's mouth opening as it gulps or says hi
+  if (st > 0 && f.sp === 'angelfish' && !f.var) { if (f.aDark > T) return 'dark'; if (LIGHT < 0.35) return 'pale'; }   // v29.1: its bars darken when startled and fade at night
+  if (st > 0 && f.sp === 'snail' && f.sHide > T) return 'hide';   // v29.1: tucked into its shell
   return st === 0 ? 'fry' : (f.puff > 0 && S.puff ? 'puff' : 'frames'); }
 // size of a fish on screen; only changes with growth stage, puffing or a relayout, so it's memoized
 let dimsGen = 0;
@@ -3372,6 +3381,7 @@ const AI = {
         const an = anchors();                                  // v25.1: sometimes up the sunken anchor instead of the glass
         if (an.length && Math.random() < 0.55) { const d = an.sort((a, b) => Math.abs(a.x * W - f.x) - Math.abs(b.x * W - f.x))[0]; f.climbAnc = d; f.climbAncT = T + 150; f.climbSide = 2; f.tx = anchorPole(d).x; f.tt = 90; return; }
         f.climbSide = Math.random() < 0.5 ? -1 : 1; f.tx = f.climbSide < 0 ? 4 : W - 4; f.tt = 90;
+        f.snork = Math.random() < 1 / 3;                     // v29.1: now and then it climbs right up to breathe through its snorkel
       } else f.climbSide = 0;
     },
     tick(f, S, dm, dt) {
@@ -3382,7 +3392,7 @@ const AI = {
         if (Math.abs(f.x - P.x) < 12) { f.climb = { side: f.dir > 0 ? 1 : -1, phase: 'up', top: P.top + dm.w / 2, t: 0, anc: f.climbAnc }; f.climbAnc = null; }
         return;
       }
-      if (f.climbSide && !f.climb && (f.x < dm.w / 2 + 8 || f.x > W - dm.w / 2 - 8)) f.climb = { side: f.x < W / 2 ? -1 : 1, phase: 'up', top: rand(surfY + 70, (surfY + sandY) / 2), t: 0 };
+      if (f.climbSide && !f.climb && (f.x < dm.w / 2 + 8 || f.x > W - dm.w / 2 - 8)) { f.climb = { side: f.x < W / 2 ? -1 : 1, phase: 'up', top: f.snork ? surfY + dm.w / 2 + 10 : rand(surfY + 70, (surfY + sandY) / 2), t: 0, snork: !!f.snork }; f.snork = false; }
     },
   },
   goldfish: {
@@ -3429,6 +3439,7 @@ const AI = {
       if (buddy && Math.random() < 0.4) { f.tx = clamp(buddy.x - buddy.dir * 45, 30, W - 30); f.ty = clamp(buddy.y + rand(-15, 15), surfY + 40, sandY - 40); f.tt = rand(2, 4); }
       else if (tall.length && Math.random() < 0.7) { const p = pick(tall), x = p.x * W; f.tx = clamp(x + rand(-35, 35), 30, W - 30); f.ty = clamp(duneY(x) - rand(80, 210), surfY + 50, sandY - 50); }
     },
+    tick(f) { if (f.startle > 0.3) f.aDark = T + 3; },   // v29.1: a fright darkens its bars for a few seconds
   },
   betta: {
     target(f) { f.ty = rand(surfY + 22, surfY + 120); },
@@ -4033,6 +4044,9 @@ const camoLayer = f => { if (!camoOn(f)) return null; const P = perchGeo(f.camo.
 const anchors = () => state.decor.filter(d => d.type === 'anchor' && zOf(d.z) !== 3);
 function anchorPole(d) { const g = decorGeom(d), lh = lhAt(g.fs); return { x: g.x, top: g.cy - g.art.h * lh / 2 + 4.2 * lh }; }
 // snails climbing the glass: up the wall, rest a while, back down
+// v29.1: a snail tapped (or tapped right beside) pulls into its shell and waits a few seconds, wherever it is
+const SNAIL_HIDE = 4;
+function snailTuck(f) { f.sHide = T + SNAIL_HIDE; f.dart = 0; f.vx = f.vy = 0; f.tt = 0; f.petAway = T + PET_AWAY; }
 function snailClimb(f, dm, dt, asleep) {
   const c = f.climb, k = dt * 60, sp = 0.2 * k * (asleep ? 0.3 : 1), floorY = duneY(f.x) - dm.h / 2 - 1;
   if (c.anc) {                         // v25.1: up the anchor's shank (down again if the anchor was put away)
@@ -4045,7 +4059,7 @@ function snailClimb(f, dm, dt, asleep) {
     return;
   }
   f.vx = f.vy = 0; f.x = c.side < 0 ? dm.h / 2 + 2 : W - dm.h / 2 - 2;
-  if (c.phase === 'up') { f.y -= sp; if (f.y <= c.top) { c.phase = 'hold'; c.t = rand(8, 20); } }
+  if (c.phase === 'up') { f.y -= sp; if (f.y <= c.top) { c.phase = 'hold'; c.t = c.snork ? rand(5, 8) : rand(8, 20); } }
   else if (c.phase === 'hold') { if ((c.t -= dt) <= 0) c.phase = 'down'; }
   else { f.y += sp; if (f.y >= floorY) { f.y = floorY; f.climb = null; f.climbSide = 0; f.tt = 0; f.climbCD = rand(90, 240); f.x += c.side < 0 ? dm.w / 2 : -dm.w / 2; } }
 }
@@ -4061,6 +4075,7 @@ function updateFish(f, dt, i) {
   f.puff = Math.max(0, f.puff - dt);
   depthStep(f, S, dt);
   const tr = f.trait;
+  if (f.sHide > T) { f.vx = f.vy = 0; return finishFish(f, S, dm, dt, asleep, null); }   // v29.1: a snail tucked in its shell (on the sand or the glass) waits
   if (f.climb) { snailClimb(f, dm, dt, asleep); return finishFish(f, S, dm, dt, asleep, null); }
   if (f.jump) {                      // hatchetfish leap: a little arc through the air, then splash
     const vy0 = f.jump.vy;
@@ -4465,6 +4480,7 @@ function splashOut(x, w, soft) {
 }
 function startle(px, py, radius, power, big, soft) {   // soft: just a gentle nudge, no fright
   for (const f of state.fish) {
+    if (f.sp === 'snail' && big && !soft && Math.hypot(f.x - px, f.y - py) < 40 * UK) snailTuck(f);   // v29.1: a tap right beside it
     if (SPECIES[f.sp].crawl) continue;
     if (lure && lure.id === f.id) continue;   // v23: a fish at the lure ignores your taps (so you can clear the shot)
     if (f.hide) { if (big && f.hide.ph === 'peek' && Math.hypot(f.x - px, f.y - py) < radius) f.startle = 1; continue; }   // ducks back in
@@ -7999,6 +8015,17 @@ function fishPose(f, S) {
   f._bk = (f._bk || 0) + (((f.bask && f.bask.ph === 'lie') ? 1 : 0) - (f._bk || 0)) * Math.min(1, dt * 1.1);
   return { side, sx, ang: f._pa + (f._bk > 0.005 ? f._bk * 0.2 * side : 0), sy: 1 - 0.62 * (f._bk || 0) };
 }
+// v29.1: a mystery snail at the top of the glass pokes its breathing tube up through the waterline
+function drawSnorkel(f, dm, alpha) {
+  const side = f.climb.side, x0 = f.x - side * dm.h * 0.25, y0 = f.y - dm.w / 2 + 3, x1 = x0 - side * 3, y1 = surfY - 4;
+  const lw = Math.max(1.5, dm.fs / 9);
+  ctx.globalAlpha = alpha; ctx.lineCap = 'round';
+  for (const [col, w] of [[FISH_EDGE, lw + 2], [SPECIES.snail.pal.s, lw]]) {
+    ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(x0 - side * 4, (y0 + y1) / 2, x1, y1); ctx.stroke();
+  }
+  ctx.lineCap = 'butt'; ctx.globalAlpha = 1;
+  if (Math.random() < 0.012) { disturb(x1, surfY + 3, 0.4, 1.5); parts.push({ x: x1, y: surfY - 6, vy: -0.25, ch: '°', color: '#d4faff', t: 0, life: 0.7 }); }   // a breath now and then
+}
 function drawFish(f, alpha = 1) {
   const S = SPECIES[f.sp], dm = fishDims(f), V = f.var ? VARIANTS[f.var] : null;
   if (f.depth > 0) alpha *= 1 - 0.42 * f.depth;   // v28: a far fish is fainter, as if further back in the water
@@ -8044,7 +8071,9 @@ function drawFish(f, alpha = 1) {
   if (f.climb) {                     // on the glass: turn the snail to face up (or down)
     const up = f.climb.phase !== 'down', set2 = (f.climb.side < 0) === up ? set.L : set.R;
     ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.climb.side < 0 ? Math.PI / 2 : -Math.PI / 2);
-    drawArt(set2[0], 0, 0, dm.fs, alpha, glow, blur, FISH_EDGE); ctx.restore(); return;
+    drawArt(set2[0], 0, 0, dm.fs, alpha, glow, blur, FISH_EDGE); ctx.restore();
+    if (f.climb.snork && f.climb.phase === 'hold' && !(f.sHide > T)) drawSnorkel(f, dm, alpha);
+    return;
   }
   if (f.sp === 'octo' && stageOf(f.xp) > 0) { drawOcto(f, alpha, glow, blur, live); return; }   // v28: live arms
   if (SPECIES[f.sp].tank) drawLiveParts(f, x, y, PZ, alpha, hue);   // v29: its lines, fins and outline go under its glyph
@@ -9369,7 +9398,7 @@ function petTap(f, px, py) {
   if (f.hide) leaveHide(f);
   if (like <= -2) {
     // dislikes pets: a startled dart, no bond gained and none lost. It warms up as you become friends.
-    petDart(f, px); f.vx *= 1.5; f.dart = 1.1;
+    if (f.sp === 'snail') snailTuck(f); else { petDart(f, px); f.vx *= 1.5; f.dart = 1.1; }   // v29.1: a snail tucks into its shell instead
     setEmo(f, '!', '#ffd166', 0.9, 'pop');
     addRings(f.x, f.y, false); Snd.lake();
     if (!seenDislike) { seenDislike = true; setTimeout(() => toast(`${f.name} doesn’t like being touched yet. Feed it and pet the others; it warms up as you become friends.`, 3600), 500); }
@@ -9377,8 +9406,8 @@ function petTap(f, px, py) {
   }
   Snd.nom();
   // v20: after a pet it darts away and can't be tapped for a few seconds (v21.3: 5 s), so the fish behind it gets a turn
-  petDart(f, px);
-  if (like >= 2) { f.dart = 0.5; f.vx *= 0.6; f.tx = clamp(f.x + (f.tx - f.x) * 0.5, 30, W - 30); }   // loves it: only a little hop away
+  if (f.sp === 'snail') snailTuck(f); else petDart(f, px);   // v29.1: a snail tucks into its shell instead of darting
+  if (like >= 2 && f.sp !== 'snail') { f.dart = 0.5; f.vx *= 0.6; f.tx = clamp(f.x + (f.tx - f.x) * 0.5, 30, W - 30); }   // loves it: only a little hop away
   let gained = false;
   if (!(f.tapPetT > T)) { f.tapPetT = T + TAP_GAP; gained = addBond(f, like === -1 ? TAP_BOND / 2 : TAP_BOND); }   // shy: half the bond
   grantWish(f, 'pet'); compPet(f);
@@ -9794,7 +9823,7 @@ const PF_SPECIES = {
     front(x, yp) { return pfEl(x, yp, .93, .13, .11, .07) < 1 ? { k: ['b', .4, BLK], L: .7, ch: 'o' } : null; },   // its sucker mouth
     paint(x, yn) { const g = .07, gx = Math.floor(x / g + 40), gy = Math.floor(yn / .2 + 9); return Math.hypot(x / g + 40 - gx - .5, yn / .2 + 9 - gy - .5) < .3 && pfHash(gx, gy) > .2 ? 'B' : yn < -.6 ? ['b', .3, BLK] : yn > .6 ? ['b', .3, 'B'] : 'b'; },
     fin(k, r, x, y) { if (r > .86) return 'B'; const g = .1; return Math.hypot(x / g - Math.floor(x / g) - .5, y / g - Math.floor(y / g) - .5) < .28 ? 'B' : 'g'; } }),
-  // v27: from a photo (a silver zebra). A tall, flat, triangular silver fish with black bars through the eye, across
+  // v27: from a photo (a silver zebra; v29.1: its bars now a warm brown-grey, like its tank glyph). A tall, flat, triangular silver fish with black bars through the eye, across
   // the body and on into the fins, very tall swept-back dorsal and anal fins, a black band at the base of its tail and
   // two long white feelers of pelvic fins
   angelfish: () => pfFish({ body: { H: .58, peak: .5, b: .65, ped: .12, kt: 1, kb: 1 }, tail: { type: 'lyre', T: .6, TH: .5, amp: .18, flow: .1 }, shine: .55,
@@ -9806,10 +9835,10 @@ const PF_SPECIES = {
       for (const s of [0, 1]) { const sw = .04 * Math.sin(o.fl * .7 + s), T = pfTube(pfCurve([.32 - s * .04, .5], [.2 + sw, 1.0], [-.15 - s * .12 + sw, 1.5 + s * .08], .025, .01, 8), x, yp, o.px * .5); if (T) return { k: ['b', .1, '#ffffff'], L: .9, ch: pfStroke(T.dx, T.dy), fin: true }; }
       return null;
     },
-    paint(x, yn) { for (const [cx, w] of [[.6, .055], [.2, .06], [-.36, .09], [-.88, .05]]) if (Math.abs(x - (cx + .1 * yn)) < w) return ['s', .75, '#262b33']; return yn < -.5 ? ['b', .35, 's'] : 'b'; },
+    paint(x, yn) { for (const [cx, w] of [[.6, .055], [.2, .06], [-.36, .09], [-.88, .05]]) if (Math.abs(x - (cx + .1 * yn)) < w) return ['s', .75, '#3b322b']; return yn < -.5 ? ['b', .35, 's'] : 'b'; },
     fin(k, r, x, yp) {
-      if (k === 'tail') return r < .16 ? ['s', .85, '#15181f'] : ['s', .5, '#c8d08a'];
-      for (const [cx, w] of [[-.36, .09], [-.88, .05]]) if (Math.abs(x - (cx + .1 * Math.sign(yp) * Math.min(2, Math.abs(yp) * 2))) < w) return ['s', .85, '#15181f'];
+      if (k === 'tail') return r < .16 ? ['s', .85, '#2a231d'] : ['s', .5, '#c8d08a'];
+      for (const [cx, w] of [[-.36, .09], [-.88, .05]]) if (Math.abs(x - (cx + .1 * Math.sign(yp) * Math.min(2, Math.abs(yp) * 2))) < w) return ['s', .85, '#2a231d'];
       return (Math.floor(r * 7) & 1) ? ['s', .55, '#3a414b'] : 's';
     } }),
   // v27: a red halfmoon: huge fins, a tail spread into a half circle, and a scaly body
