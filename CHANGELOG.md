@@ -14,6 +14,7 @@ Creatures redrawn from real photos, one at a time, with habits like the real ani
 - **Koi:** bright orange with dark saddles, a deep red tail and a whisker. Koi follow one another in a line, a hungry one gulps at the surface, it sifts the sand with its whiskers, and a tap brings it over to say hi.
 - **Pufferfish:** it only puffs up when a tap lands right on it, and afterwards it rests on the sand before it can puff again. It hovers and turns on the spot, crunches at rocks with its beak, and a tap a little way off brings it over to look. Its spines are longer in the close-up.
 - **Angelfish and Snail:** the Angelfish is a silver zebra now, with bold brown-grey bars that darken when it's startled and fade at night. The Snail is a blue mystery snail: a tap makes it tuck into its shell for a few seconds, and now and then it climbs to the surface to breathe through its snorkel.
+- **Manta Ray:** a near-black back over a white belly, with horn fins beside a wide mouth and a short tail with no sting. It flies with a few slow wing beats and then a long glide, somersaults through clouds of plankton with its mouth open, and now and then turns to face the glass with its wingtips drooping. A tap makes it come and look at you instead of looping.
 - No two fish or visitors share the exact same glyph any more, and the Fishdex text is updated to match.
 
 ## v29.0 (2026-12-09)

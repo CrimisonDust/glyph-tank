@@ -1222,6 +1222,23 @@ const jellyMask = lines => lines.map((l, r) => l.split('').map(ch => {
 const jellyLines = (dome, arms) => [...JELLY_DOME[dome], ...JELLY_ARMS[arms]];
 const JELLY_POSE = {};
 function jellyPose(dome, arms) { const k = dome + '|' + arms; if (!JELLY_POSE[k]) { const l = jellyLines(dome, arms); JELLY_POSE[k] = mkVis([l], jellyMask(l), JELLY_PAL, JELLY_PAL.d, {}); } return JELLY_POSE[k]; }
+/* v29.1: the Manta Ray's letters (Crim, from her manta pictures): seen from the side as it banks, the near wing beating up
+   and down; a near-black back with pale edges (so it still shows on the blue), a pale shoulder patch, a white belly with
+   grey gill slits, a wide mouth at the very front, and a short thin tail with no sting. Side-on only the near horn fin
+   shows (Crim: one above and one below looked like lips): rolled up into a horn over the mouth as it cruises, unrolled
+   into a paddle reaching forward and down as it feeds, mouth open. Face-on (coming to the glass) its wingtips droop. */
+const MANTA_ART = {
+  up:    ["            ,          ", "          .'|          ", "        .'::|          ", "  __..-'::·:'--..__ ,= ", "-<::::::::::::::::::°] ", '  `--..,,,,,,""",,_.-\'  ', "", ""],
+  glide: ["", "", "", "  __..--------..__  ,= ", "-<::::::·:::::::::::°] ", '  `--..,,,,,,""",,_.-\'  ', "     `~--..______..-'  ", ""],
+  down:  ["", "", "", "  __..--------..__  ,= ", "-<::::::·:::::::::::°] ", '  `--..,,,,,,""",,_.-\'  ', "        `.::::/        ", "          `.:/         "],
+  feed:  ["", "", "", "  __..--------..__    ", "-<::::::·:::::::::::°O ", '  `--..,,,,,,""",,_.-=( ', "     `~--..______..-'  ", ""],
+  front: ["   _.-::-._  ,=.  .=,  _.-::-._   ", " .'::::::::`-/°[==]°\\-'::::::::`. ", "/:.-'       `-.,,,,.-'       `-.:\\", "(/            `-..-'            \\)"],
+  front2: ["   _.-::-._  ,=.  .=,  _.-::-._   ", " .'::::::::`-/°[==]°\\-'::::::::`. ", "/:.-'       `-.,,,,.-'       `-.:\\", "|/            `-..-'            \\|"] };
+const MANTA_PAL = { b: '#283246', k: '#a9bacd', w: '#e8eef4', g: '#7f8da0', e: '#ffffff', h: '#56688a', p: '#cfdbe7', m: '#eef3f8', t: '#6f8099' };   // back, edges, belly, gills, eye, horn fins, shoulder patch, mouth, tail
+const mantaMask = (lines, face) => lines.map(l => l.padEnd(23).split('').map((ch, c) => ch === ' ' ? ' ' : ch === ':' ? 'b' : ch === ',' ? 'w' : ch === '"' ? 'g' :
+  ch === '°' ? 'e' : ch === '·' ? 'p' : ch === '=' || (ch === '(' && !face) ? 'h' : ch === ']' || ch === '[' || ch === 'O' ? 'm' : ch === '~' || (!face && c < 2) ? 't' : 'k').join(''));
+const MANTA_POSE = {};
+function mantaPose(k) { if (!MANTA_POSE[k]) { const l = MANTA_ART[k].map(s => s.padEnd(k.startsWith('front') ? 34 : 23)); MANTA_POSE[k] = mkVis([l], mantaMask(l, k.startsWith('front')), MANTA_PAL, MANTA_PAL.k, {}); } return MANTA_POSE[k]; }
 /* Visitors. w: spawn weight [day, night] (0 = never). zone: where they travel.
    hint: shown in the Fishdex until you meet them. Each one you tap for the first time adds +2% income. */
 const VIS = {
@@ -1269,11 +1286,10 @@ const VIS = {
     ['       ,--*', '  ___ /    ', '}{   °VVV) ', "  `---^^^' "]],
     { '*': '#ffe066', 'V': '#ffffff', '^': '#ffffff', '°': '#ffffff', ',': '#c9ada7', '-': '#c9ada7' }, null, '#7b6d8d',
     { speed: 0.3, fs: 17, zone: 'low', lure: [0, 10], bg: 'deep', bgAny: true, name: 'Anglerfish', w: [0, 2.5], hint: 'Lurks deep in the night. Look for a light.' }),
-  manta: mkVis([
-    ['      _.  ', "   _.' /  ", '~~<====°> ', '   `-. \\  ', "      `'  "],
-    ['      _.  ', "   _.' /  ", '-~<====°> ', '   `-. \\  ', "      `'  "]],
-    { '~': '#8d99ae', '-': '#8d99ae', '°': '#fff' }, null, '#5c7aa3',
-    { speed: 0.55, fs: 17, zone: 'mid', bob: 10, bg: 'reef', name: 'Manta Ray', w: [1.5, 1], hint: 'A rare and graceful visitor.' }),
+  // v29.1: redrawn from Crim's pictures (MANTA_ART); its letters here are its glide (the Fishdex shows that). In the tank it
+  // moves its own way (mantaVisStep): slow wing beats and glides, barrel-rolls through plankton, comes to the glass.
+  manta: { R: ['glide', 'up'].map(f => mantaPose(f).R[0]), L: ['glide', 'up'].map(f => mantaPose(f).L[0]),
+    speed: 0.55, fs: 15, zone: 'mid', bob: 10, bg: 'reef', name: 'Manta Ray', w: [1.5, 1], hint: 'A rare and graceful visitor.' },
   diver: mkVis([
     ['      ___      ', '>>=={[___]}=(@)'],
     ['      ___      ', '>==={[___]}=(@)']],
@@ -1338,7 +1354,7 @@ const VIS_LORE = {
   crab: 'Always in a hurry, always sideways.', octopus: 'Eight arms, three hearts, and strong opinions about your decorations.',
   jelly: 'No brain, no worries. It squeezes its bell to bob upward, then sinks slowly while the water carries it. The four pink rings showing through its dome are where it makes its eggs.', otter: 'Floats on its back with a favorite shell on its belly. Living the good life.',
   duck: 'Calm on top, paddling like crazy underneath.', combjelly: 'Rows of tiny hairs scatter light into rainbows as it drifts.',
-  anglerfish: 'Lives in the dark and carries its own light to lure in a snack.', manta: 'A gentle giant that seems to fly through the water.',
+  anglerfish: 'Lives in the dark and carries its own light to lure in a snack.', manta: 'A gentle giant that flies through the water on slow beats of its huge wings. When it finds a cloud of plankton it unrolls the fins on its head into scoops and somersaults through it, mouth wide open. It\'s curious, too: now and then it swims right up to the glass to look at you.',
   diver: 'A curious human, here to see your tank up close. Sometimes waves.', whale: 'So big it barely fits in the far water. A rare and lucky sight.',
   dugong: 'A gentle grazer, cousin to the manatee. It drifts along the seagrass with its nose down and leaves little trails behind it, comes up now and then for a breath, and never travels without its escort of tiny golden fish.',
   ghostcrab: 'Still keeping watch over its old ship. Faintly glows, and never lets go of the hat.', gannet: 'Folds its wings and plunges in like an arrow, trailing bubbles.',
@@ -4659,12 +4675,13 @@ function updateWorld(dt) {
   if (visitorT <= 0) { visitorT = rand(70, 200); if (visitors.length < 2) spawnVisitor(); }
   for (const v of visitors) {
     const V = VIS[v.type]; v.t += dt;
-    if (!v.loop && v.loops > 0 && v.type !== 'octopus' && v.type !== 'dugong' && v.type !== 'oldturtle' && v.type !== 'shoal' && v.type !== 'jelly') startVisitorLoop(v, V);
+    if (!v.loop && v.loops > 0 && v.type !== 'octopus' && v.type !== 'dugong' && v.type !== 'oldturtle' && v.type !== 'shoal' && v.type !== 'jelly' && v.type !== 'manta') startVisitorLoop(v, V);
     if (v.type === 'octopus') octoVisStep(v, dt);   // v29: it swims its own way (jet pulses, settling; a tap makes it dart)
     else if (v.type === 'dugong') dugongVisStep(v, dt);   // v29: grazes, leaves trails, rises to breathe, keeps its little golden fish
     else if (v.type === 'oldturtle') oldTurtleVisStep(v, dt);   // v29: strokes and glides, rises to breathe, naps on the sand, keeps two cleaner fish
     else if (v.type === 'shoal') shoalVisStep(v, dt);   // v29: a ball of anthias that wheels and pulses, snaps up plankton, dives into the coral when tapped
     else if (v.type === 'jelly') jellyVisStep(v, dt);   // v29: pulses up, sinks slowly, drifts with the water; a tap sets off a few quick pulses
+    else if (v.type === 'manta') mantaVisStep(v, dt);   // v29.1: wing beats and glides, barrel-rolls through plankton, comes to the glass
     else if (v.loop) visitorLoop(v, V, dt, k);
     else {
       const staying = v.stay && T < v.stay;
@@ -8294,7 +8311,9 @@ function livePic(S, v, baby, dye) {
 }
 // v29: a visitor drawn live (the Octopus), as its picture
 function visPic(k) { let p = livePics.get('vis|' + k); if (!p) livePics.set('vis|' + k, p = drawnPic(visFs(VIS[k]), () => drawOctoVisPic(octoVisModel(), 0, -1000))); return p; }
-const visArtHTML = k => { if (k !== 'octopus') return artHTML(VIS[k].R[0]); const p = visPic(k); return `<img class="livepic" src="${p.url}" alt="" style="width:${p.wem}em;height:${p.hem}em">`; };
+const visArtHTML = k => {
+  if (k === 'manta') return `<span style="text-shadow:0 0 1px #a9bacd,0 0 3px rgba(169,186,205,.45)">${artHTML(VIS[k].R[0])}</span>`;   // v29.1: a faint pale outline, so its near-black back shows on the dark card
+  if (k !== 'octopus') return artHTML(VIS[k].R[0]); const p = visPic(k); return `<img class="livepic" src="${p.url}" alt="" style="width:${p.wem}em;height:${p.hem}em">`; };
 function drawnPic(ref, draw) {   // what draw() puts round (0, -1000), cropped, with the menus' faint edge; sized in em of ref
   const K = 3, n = Math.ceil(ref * 20 * K);
   const c = document.createElement('canvas'); c.width = c.height = n;
@@ -8950,6 +8969,94 @@ function drawOldTurtleVisitor(v) {
     ctx.fillStyle = '#7fd3ff'; ctx.fillText('=-', x + (R ? ecw : 0), y);
   }
 }
+/* v29.1: the Manta Ray (Crim, from her manta pictures). It flies through the middle water in slow beats: a few heavy
+   strokes of its wings, then a long glide. Once or twice a visit a little cloud of plankton drifts up ahead of it: it
+   unrolls its horn fins, opens its mouth and somersaults backwards through the cloud two to four times (belly up at the
+   top of each roll), eating the specks it passes. About once a visit it comes to the glass: it turns to face you, comes a
+   little closer and hangs there, wingtips drooping, then turns away and glides on. A tap does the same (no loop). */
+const MT = { life: [50, 75], beat: 0.9, beats: [2, 4], glide: [3, 6], feedAt: [6, 16], feedGap: [14, 24], feeds: 2, rolls: [2, 4], rollT: 2.4, rollR: 30,
+  specks: 16, glassAt: [18, 34], glassFor: [2.2, 3], glassK: 1.15, turn: 0.45, glow: 'rgba(220,235,250,0.35)' };
+const MT_MOUTH = [9.5, 0.5];             // its mouth, in cells from the middle of its side letters (facing right)
+function mtPt(v, P) {
+  const fs = visFs(VIS.manta), px = v.dir * P[0] * cwAt(fs), py = P[1] * lhAt(fs), a = (v.tilt || 0) * v.dir;
+  return [v.x + px * Math.cos(a) - py * Math.sin(a), v.y + px * Math.sin(a) + py * Math.cos(a)];
+}
+function mantaVisStep(v, dt) {
+  const V = VIS.manta, sp = visSp(V), k = dt * 60;
+  const m = v.mm || (v.mm = { k: 'cruise', t: 0, beat: 'beat', bt: MT.beat * irand(...MT.beats), wt: 0, cy: clamp(v.y, surfY + 110, sandY - 90),
+    feedAt: rand(...MT.feedAt), feeds: 0, glassAt: rand(...MT.glassAt), glassed: false, sc: 1 });
+  if (v.life == null) { v.life = rand(...MT.life); v.tilt = 0; v.vx = sp; }
+  const hw = Math.min(v.w * 0.5, W * 0.4);
+  if (v.x - hw > 0 && v.x + hw < W) v.inside = true;
+  const staying = v.stay && T < v.stay, leaving = v.t > v.life && !staying;
+  m.t += dt; m.wt += dt;
+  if (v.loops > 0) { v.loops = 0; if (m.k === 'feed') m.tapQ = true; else if (m.k === 'glass') { if (m.ph === 'hang') m.t = 0; } else { m.k = 'glass'; m.ph = 'turn'; m.t = 0; } }   // tapped: comes to look at you
+  if (!leaving && v.inside && m.k !== 'feed') { if (v.x - hw < W * 0.02 && v.dir < 0) v.dir = 1; else if (v.x + hw > W * 0.98 && v.dir > 0) v.dir = -1; }
+  let vx = sp, ty = m.cy, sc = 1;
+  if (m.k === 'cruise') {               // a few slow wing beats, then a long glide
+    if ((m.bt -= dt) <= 0) { m.beat = m.beat === 'beat' ? 'glide' : 'beat'; m.bt = m.beat === 'beat' ? MT.beat * irand(...MT.beats) : rand(...MT.glide); m.wt = 0; }
+    vx = m.beat === 'beat' ? sp * 1.15 : sp * 0.75;
+    ty = m.cy + Math.sin(v.t * 0.6 + v.ph) * V.bob * UK;
+    v.tilt += (0 - v.tilt) * Math.min(1, dt * 2);
+    if (!leaving && v.inside && v.x > W * 0.2 && v.x < W * 0.8) {
+      if (m.feeds < MT.feeds && v.t > m.feedAt) {   // a cloud of plankton ahead: it starts to feed
+        const R = MT.rollR * UK, rM = Math.hypot(R, MT_MOUTH[0] * cwAt(visFs(V)));   // its mouth sweeps a ring this wide as it rolls: the specks lie on it
+        m.k = 'feed'; m.ph = 'in'; m.t = 0; m.cy = Math.max(m.cy, surfY + R + rM + 30); m.rolls = irand(...MT.rolls); m.feeds++;
+        m.specks = Array.from({ length: MT.specks }, () => ({ ang: rand(0, 2 * Math.PI), r: rM * rand(0.85, 1.12), dy: 0, ph: rand(0, 6), a: 0 }));
+      } else if (!m.glassed && v.t > m.glassAt) { m.k = 'glass'; m.ph = 'turn'; m.t = 0; m.glassed = true; }
+    }
+  } else if (m.k === 'feed') {          // horn fins unrolled, mouth open: backward somersaults through the cloud
+    if (m.ph === 'in') {                // slows and levels out, then the first roll
+      vx = sp * 0.6; v.tilt += (0 - v.tilt) * Math.min(1, dt * 3);
+      if (m.t > 1.2 && Math.abs(v.y - m.cy) < 6) { m.ph = 'roll'; m.t = 0; m.x0 = v.x; m.y0 = v.y; v.tilt = 0; }
+    } else {
+      const R = MT.rollR * UK, p = Math.min(1, m.t / MT.rollT), f = 2 * Math.PI * (p - Math.sin(2 * Math.PI * p) * 0.08);   // a little slower over the top
+      v.tilt = -f; v.x = m.x0 + v.dir * (R * Math.sin(f) + p * 8 * UK); v.y = m.y0 - R * (1 - Math.cos(f)); vx = 0; ty = null;
+      if (p >= 1) { m.rolls--; v.tilt = 0; m.t = 0; m.x0 = v.x; m.y0 = v.y; if (m.rolls <= 0) { m.k = 'cruise'; m.beat = 'beat'; m.bt = MT.beat * 2; m.feedAt = v.t + rand(...MT.feedGap); m.specks = null; if (m.tapQ) { m.tapQ = false; m.k = 'glass'; m.ph = 'turn'; } } }
+    }
+    if (m.specks) {                     // the cloud sits round the middle of the roll (it follows the manta in until the first roll starts)
+      const R = MT.rollR * UK, [mx, my] = mtPt(v, MT_MOUTH);
+      m.pc = m.ph === 'roll' ? [m.x0, m.y0 - R] : [v.x + v.dir * sp * 40, m.cy - R];
+      for (const s of m.specks) {
+        s.a = Math.min(1, s.a + dt * 1.5); s.dy -= 0.04 * k;
+        s.x = m.pc[0] + Math.cos(s.ang) * s.r; s.y = m.pc[1] + Math.sin(s.ang) * s.r * 0.9 + s.dy;
+        if (m.ph === 'roll' && Math.hypot(s.x - mx, s.y - my) < 14 * UK) { s.eaten = true; parts.push({ x: s.x, y: s.y, vy: -0.1, ch: '·', color: '#fff6d8', t: 0, life: 0.3, a: 0.7 }); }
+      }
+      m.specks = m.specks.filter(s => !s.eaten);
+    }
+  } else {                              // 'glass': turns to face you, comes a little closer, hangs, turns away
+    vx = sp * (m.ph === 'hang' ? 0.08 : 0.4); v.tilt += (0 - v.tilt) * Math.min(1, dt * 3);
+    ty = m.cy + Math.sin(v.t * 0.8 + v.ph) * 3 * UK;
+    if (m.ph === 'turn' && m.t > MT.turn) { m.ph = 'hang'; m.t = 0; m.dur = rand(...MT.glassFor); }
+    else if (m.ph === 'hang') { sc = MT.glassK; if (m.t > m.dur) { m.ph = 'away'; m.t = 0; } }
+    else if (m.ph === 'away' && m.t > MT.turn) { m.k = 'cruise'; m.t = 0; m.beat = 'beat'; m.bt = MT.beat * irand(...MT.beats); m.wt = 0; }
+  }
+  m.sc += (sc - m.sc) * Math.min(1, dt * 2.5);
+  if (ty != null) {
+    v.vx += (vx - v.vx) * Math.min(1, dt * 0.9);
+    v.x += v.dir * v.vx * (staying ? 0.6 : 1) * k;
+    v.y += clamp((ty - v.y) * Math.min(1, dt * 1.5), -0.8 * UK * k, 0.8 * UK * k);
+  }
+}
+function mantaPoseNow(v) {              // which letters it shows now
+  const m = v.mm;
+  if (!m) return 'glide';
+  if (m.k === 'glass' && m.ph === 'hang') return (v.t % 1.6) < 0.8 ? 'front' : 'front2';
+  if (m.k === 'feed') return 'feed';
+  if (m.k === 'cruise' && m.beat === 'beat') { const p = (m.wt % MT.beat) / MT.beat; return p < 0.3 ? 'up' : p < 0.42 ? 'glide' : p < 0.78 ? 'down' : 'glide'; }
+  return 'glide';
+}
+function drawMantaVisitor(v) {
+  const V = VIS.manta, fs = visFs(V), m = v.mm, [gx, gy] = gradAt(v.x, v.y);
+  if (m && m.specks) {                  // the plankton cloud
+    ctx.font = font(11 * UK); ctx.fillStyle = '#fff6d8';
+    for (const s of m.specks) { ctx.globalAlpha = 0.75 * s.a * (0.6 + 0.4 * Math.sin(T * 2 + s.ph)); ctx.fillText('·', s.x + gx, s.y + gy); }
+    ctx.globalAlpha = 1;
+  }
+  const a = mantaPose(mantaPoseNow(v)), sc = m ? m.sc : 1;
+  ctx.save(); ctx.translate(v.x + gx, v.y + gy); ctx.rotate((v.tilt || 0) * v.dir); if (sc !== 1) ctx.scale(sc, sc);
+  drawArt(v.dir > 0 ? a.R[0] : a.L[0], 0, 0, fs, 1, MT.glow, 4, FISH_EDGE); ctx.restore();
+}
 /* v29: the Reef Shoal (Crim, from real anthias): a ball of about 35 fish, orange-gold females and a few pink-violet males,
    each its own glyph. They wheel round the ball's middle as one, on a ring seen from slightly above, so the far side swims
    the other way (drawn dimmer, behind); now and then the wheel slows and turns the other way, and the ball slowly pulses in
@@ -9063,6 +9170,7 @@ function drawVisitor(v) {
   if (v.type === 'oldturtle') { drawOldTurtleVisitor(v); return; }
   if (v.type === 'shoal') { drawShoalVisitor(v); return; }
   if (v.type === 'jelly') { drawJellyVisitor(v); return; }
+  if (v.type === 'manta') { drawMantaVisitor(v); return; }
   const V = VIS[v.type], frames = v.dir > 0 ? V.R : V.L, fi = Math.floor(v.t * 2.5) % frames.length;
   const [gx, gy] = gradAt(v.x, v.y);
   const alpha = V.far ? V.far * (0.6 + 0.4 * LIGHT) : V.emissive ? 0.9 : 1;
@@ -11277,18 +11385,52 @@ function pfAngler() {                   // an anglerfish: a lumpy dark body, a m
       return null;
     } });
 }
-function pfManta() {                    // a manta ray: wide wings beating slow, horn-like head fins, a pale belly, a thin tail
-  const C = '#5c7aa3', M = { x0: -1.75, x1: 1.0, y0: -1.15, y1: 1.1, ax: -.35, ay: 0 };
+/* v29.1: the manta up close, redrawn from Crim's pictures (as in the tank): seen from the side as it banks, the near wing
+   beating up and down, its tip curling back on each stroke. A near-black back with pale shoulder patches and a pale
+   leading edge to the wing, a white belly with a few dark spots and five grey gill slits, a wide square mouth at the very
+   front between two horn fins, and a short thin tail with no sting. Feeding, the horn fins unroll into scoops and the
+   mouth opens; looking at you, the wings slow right down. It somersaults with its tank self (fwCritter's rot). */
+function pfManta() {
+  const BK = '#43526f', DK = '#2a3449', ED = '#a9bacd', BEL = '#e8eef4', GIL = '#7f8da0', HN = '#56688a', PAT = '#cfdbe7';
+  const M = { x0: -1.4, x1: 1.12, y0: -1.15, y1: 1.1, ax: -.15, ay: 0 };
+  const seg = (x, y, ax, ay, bx, by) => { const dx = bx - ax, dy = by - ay, t = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1e-9), 0, 1); return Math.hypot(x - ax - dx * t, y - ay - dy * t); };
   M.sample = (x, y, o) => {
-    const rm = o.px * .5, fl = Math.sin(o.t * 1.1), tipx = -.35 - .25 * Math.abs(fl);
-    { const eh = pfEye(x, y, .55, -.07, .05, o, '#20263a'); if (eh) return eh; }
-    for (const s of [-1, 1]) { const f = pfLeaf(x, y, .6, s * .06, s * .5, .34, .06, .5); if (f) return { k: [C, .3, '#2f4566'], L: .75, ch: pfStroke(1, s * .5) }; }
-    const tip = -1.05 * (.55 + .45 * fl);
-    if (pfPoly([[.45, -.12], [tipx + .35, tip * .6], [tipx, tip], [-.55, -.1]], x, y)) return { k: [C, .1, '#2f4566'], L: .65 + .35 * (1 - Math.min(1, Math.abs(y / tip))), ch: (((x - y * .5) * 9 + 50) | 0) % 3 === 0 ? pfStroke(tipx - .45, tip + .12) : null, fin: true };
-    { const b = pfBlob(x, y, 0, 0, .65, .25, C); if (b) { if (y > .06) { b.k = pfHash(Math.floor(x * 14 + 30), 3) > .8 ? '#9aa7b8' : '#dfe7ef'; } return b; } }
+    const st = o.st || {}, feed = !!st.feed, look = !!st.look, rm = o.px * .5;
+    const wt = o.t * (look ? .35 : feed ? .7 : 1.1), fl = Math.sin(wt), curl = .18 * Math.cos(wt);   // the tip lags the stroke, so it curls back
+    { const eh = pfEye(x, y, .55, -.08, .045, o, '#141a24'); if (eh) return eh; }
+    // the horn fins sit left and right of the mouth, so from the side the near one hides most of the far one (Crim: one
+    // above and one below looked like big lips). Cruising, it's a short horn rolled up and pointing forward; feeding, it
+    // unrolls into a broad flat paddle reaching forward and a little down, its tip curling in. The far one peeks out behind.
+    for (const far of [false, true]) {
+      const ox = far ? -.03 : 0, oy = far ? -.045 : 0, a = feed ? .32 : -.3, L = feed ? .36 : .24;
+      const f = feed ? (pfLeaf(x, y, .58 + ox, .03 + oy, a, L, .07, .35) || pfLeaf(x, y, .58 + ox + L * .92 * Math.cos(a), .03 + oy + L * .92 * Math.sin(a), -.9, .09, .035, .4))
+        : pfLeaf(x, y, .58 + ox, .0 + oy, a, L, .05, .55);
+      if (f) return { k: far ? [HN, .45, DK] : HN, L: far ? .5 : .7 + .2 * f.u, ch: Math.abs(f.v) > .65 ? pfStroke(Math.cos(a), Math.sin(a)) : !feed && f.u > .55 ? '@' : null };
+    }
+    // the mouth, wide and square at the very front: a dark gape when it feeds, a closed line otherwise
+    if (x > .6 && x < .72 && Math.abs(y - .02) < (feed ? .065 : .02)) return feed ? { k: '#141a24', raw: true, L: .5, ch: '.' } : { k: '#141a24', L: .6, ch: '-' };
+    // the near wing, raised or lowered with the beat, its leading edge pale
+    const tip = -1.05 * (.55 + .45 * fl), tipx = -.35 - .25 * Math.abs(fl) - curl;
+    const NW = [[.45, -.12], [tipx + .35, tip * .6], [tipx, tip], [-.55, -.1]];
+    if (pfPoly(NW, x, y)) {
+      if (seg(x, y, .45, -.12, tipx + .35, tip * .6) < .035 || seg(x, y, tipx + .35, tip * .6, tipx, tip) < .03) return { k: ED, L: .85, ch: pfStroke(tipx - .45, tip + .12), fin: true };
+      return { k: [BK, .25, DK], L: .55 + .35 * (1 - Math.min(1, Math.abs(y / tip))), ch: (((x - y * .5) * 9 + 50) | 0) % 4 === 0 ? pfStroke(tipx - .45, tip + .12) : null, fin: true };
+    }
+    // the body: near-black on top with a pale shoulder patch, white underneath with dark spots and five gill slits
+    { const b = pfBlob(x, y, 0, 0, .65, .25, BK);
+      if (b) {
+        if (y > .05) {
+          if (x > .12 && x < .44 && y < .2 && ((x - .12) / .064 % 1) < .28) return { k: GIL, L: .8, ch: '|' };
+          b.k = pfHash(Math.floor(x * 16 + 30), Math.floor(y * 16 + 30)) > .88 ? '#3b4558' : BEL; return b;
+        }
+        if (pfEl(x, y, .24, -.13, .15, .06) < 1) { b.k = [PAT, .35, BK]; return b; }
+        b.k = [BK, .3, DK]; return b;
+      } }
+    // the far wing, behind the body, beating the other way
     const tip2 = 1.0 * (.55 - .45 * fl);
-    if (pfPoly([[.4, .1], [tipx + .35, tip2 * .6], [tipx, tip2], [-.5, .1]], x, y)) return { k: [C, .4, '#1e2b40'], L: .5, fin: true };
-    return pfLeg(pfCurve([-.6, 0], [-1.1, .04 + fl * .04], [-1.7, -.02], .04, .008, 8), x, y, rm, '#2f4566', .7);
+    if (pfPoly([[.4, .1], [tipx + .35, tip2 * .6], [tipx, tip2], [-.5, .1]], x, y)) return { k: [BK, .5, DK], L: .4, fin: true };
+    // a short thin tail, no sting
+    return pfLeg(pfCurve([-.6, 0], [-.95, .03 + fl * .03], [-1.35, -.02], .035, .008, 8), x, y, rm, '#6f8099', .7);
   };
   return M;
 }
@@ -11884,8 +12026,9 @@ function fwCritter(kind, it) {
   const octo = it.type === 'octopus';   // v29: sized by its head, as big as in the tank
   return { M: pfModel('v', it.type), sw: octo ? VIS_OCTO_HEAD.R[0].w * cwAt(visFs(V) * OV.headK) : V.R[0].w * cwAt(visFs(V)), x: it.x + gx, y: it.y + gy, dir: (it.type === 'otter' ? -1 : 1) * (it.dir || 1),   // the otter floats feet first
     col: PF_VIS_COL[it.type] || '#ffffff', pal: PF_VIS_PAL[it.type] || null, octo, glow: V.emissive || null, em: V.emissive ? .3 : 0, hide: false, ph: it.ph || 0,
-    st: { walk: true, sq: it.type === 'jelly' && it.jm ? it.jm.sq : undefined, graze: !!(it.dm && it.dm.k === 'graze'), nap: it.type === 'oldturtle' && otNapping(it), blink: it.type === 'oldturtle' && /blink|nap/.test(otHead(it)) },
-    rot: it.type === 'dugong' || it.type === 'oldturtle' ? (it.tilt || 0) * (it.dir || 1) : 0 };   // v29: the Dugong and the Old Turtle tilt as in the tank
+    st: { walk: true, sq: it.type === 'jelly' && it.jm ? it.jm.sq : undefined, graze: !!(it.dm && it.dm.k === 'graze'), nap: it.type === 'oldturtle' && otNapping(it), blink: it.type === 'oldturtle' && /blink|nap/.test(otHead(it)),
+      feed: !!(it.mm && it.mm.k === 'feed'), look: !!(it.mm && it.mm.k === 'glass') },   // v29.1: the Manta feeding, or looking at you
+    rot: it.type === 'dugong' || it.type === 'oldturtle' || it.type === 'manta' ? (it.tilt || 0) * (it.dir || 1) : 0 };   // v29: the Dugong, the Old Turtle (and the Manta's rolls) tilt as in the tank
 }
 const fwCritterDims = G => [G.sw, G.sw * (G.M.y1 - G.M.y0) / (G.M.x1 - G.M.x0)];
 function fwPlaceCritter(kind, it, Z, dt) {
