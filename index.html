@@ -1239,6 +1239,30 @@ const mantaMask = (lines, face) => lines.map(l => l.padEnd(23).split('').map((ch
   ch === '°' ? 'e' : ch === '·' ? 'p' : ch === '=' || (ch === '(' && !face) ? 'h' : ch === ']' || ch === '[' || ch === 'O' ? 'm' : ch === '~' || (!face && c < 2) ? 't' : 'k').join(''));
 const MANTA_POSE = {};
 function mantaPose(k) { if (!MANTA_POSE[k]) { const l = MANTA_ART[k].map(s => s.padEnd(k.startsWith('front') ? 34 : 23)); MANTA_POSE[k] = mkVis([l], mantaMask(l, k.startsWith('front')), MANTA_PAL, MANTA_PAL.k, {}); } return MANTA_POSE[k]; }
+/* v29.1: the Stingray's letters (Crim, from her blue-spotted ribbontail pictures): seen from the side and a bit above, so
+   the top of the disc shows. A round, deep disc with a slightly pointed snout, olive-tan with bright blue spots, pale tan
+   edges and a white belly line; raised gold eyes near the front with the spiracles just behind; a tail as long as the
+   disc, thick at the base with a blue stripe down each side, the sting halfway along and a ribbon of fin at the tip.
+   Buried: only the eyes, spiracles, two spots and the tail show; the sand over it is drawn live in the sand's own color. */
+const RAY_W = 34, RAY_TAIL = 12;         // its letters' width; the tail is the first 12 columns (facing right)
+const RAY_ART = {
+  glide: ["                  _..--.._", "               .-'•:·:•:o°`-.", "             .'·:•:·:•:·:•:·:`-.", "~~~--<--====(:•:·:•:·:•:·:•:·:•:·>",
+          "             `.·:•:·:•:·:•:·:_.-'", "               `-._•:·:•:·_.-'", "                   `--''"],
+  buried: ["                        o°", "~~~--<--====      •        •"] };
+const RAY_MOUND = ' '.repeat(RAY_TAIL) + "_.-:·: :·::·::· ::·-._";   // the sand over it (the two gaps are its spots)
+const RAY_PAL = { b: '#a98f55', k: '#d9c48e', S: '#5fd3ff', p: '#9fe6ff', e: '#ffd86b', o: '#4a3b22', t: '#b39b62', s: '#4fc0f0', x: '#efe6cc', f: '#b9d4dc', w: '#eef0ea' };   // body, edges, spots, small spots, eye, spiracle, tail, stripes, sting, ribbon fin, belly
+const rayMask = (lines, tailRow) => lines.map((l, r) => l.padEnd(RAY_W).split('').map((ch, c) => ch === ' ' ? ' ' :
+  r === tailRow && c < RAY_TAIL ? (ch === '=' ? 's' : ch === '<' ? 'x' : ch === '~' ? 'f' : 't') :
+  ch === '°' ? 'e' : ch === 'o' ? 'o' : ch === '•' ? 'S' : ch === '·' ? 'p' : ch === ':' ? 'b' : r === 6 ? 'w' : 'k').join(''));
+const RAY_POSE = {};
+function rayPose(k) {                   // 'glide' (whole), 'edge' (its rippling top and bottom rows), 'core' (the middle rows and tail), 'buried'
+  if (!RAY_POSE[k]) {
+    const src = RAY_ART[k === 'buried' ? 'buried' : 'glide'], keep = k === 'edge' ? [0, 1, 5, 6] : k === 'core' ? [2, 3, 4] : null;
+    const l = src.map((s, r) => keep && !keep.includes(r) ? ''.padEnd(RAY_W) : s.padEnd(RAY_W));
+    RAY_POSE[k] = mkVis([l], rayMask(l, k === 'buried' ? 1 : 3), RAY_PAL, RAY_PAL.k, {});
+  }
+  return RAY_POSE[k];
+}
 /* Visitors. w: spawn weight [day, night] (0 = never). zone: where they travel.
    hint: shown in the Fishdex until you meet them. Each one you tap for the first time adds +2% income. */
 const VIS = {
@@ -1247,11 +1271,10 @@ const VIS = {
     ['  _____    ', ' /_|_|_\\_  ', '(________)°>', "   '`  '`   "]],
     { '°': '#fff', '>': '#a7c957', '`': '#a7c957', "'": '#a7c957' }, null, '#6a994e',
     { speed: 0.45, fs: 17, zone: 'mid', name: 'Sea Turtle', w: [10, 2], hint: 'Cruises past in daylight.' }),
-  ray: mkVis([
-    ['     _.-.   ', "~~--<_____°>"],
-    ['     _.-.   ', "-~~-<_____°>"]],
-    { '°': '#fff', '~': '#6c757d', '-': '#6c757d' }, null, '#8d99ae',
-    { speed: 0.4, fs: 17, zone: 'low', bob: 6, name: 'Stingray', w: [8, 6], hint: 'Glides low over the sand.' }),
+  // v29.1: redrawn from Crim's pictures (RAY_ART); its letters here are its glide (the Fishdex shows that). In the tank it
+  // moves its own way (rayVisStep): glides low with rippling edges, stirs up sand to feed, buries itself, bolts when tapped.
+  ray: { R: [rayPose('glide').R[0]], L: [rayPose('glide').L[0]],
+    speed: 0.4, fs: 10, zone: 'low', bob: 2, name: 'Stingray', w: [8, 6], hint: 'Glides low over the sand.' },
   crab: mkVis([
     ['Y(°_°)Y', " /' '\\ "],
     ['Y(°_°)Y', " \\' '/ "]],
@@ -1350,7 +1373,7 @@ const VIS_KEYS = Object.keys(VIS);
 const VIS_LORE = {
   shoal: 'Anthias: orange-gold females, and a few pink-purple males with one long spine on the back fin. They wheel over the reef as one ball, dart out to snap up drifting plankton, and dive into the coral the moment anything startles them. They only come back when a reef is truly alive again.',
   oldturtle: 'The very old turtle from the Reef Fund council. Nobody knows quite how old it is, and in all that time it has never once voted. These days it mostly naps on the sand, comes up now and then for a long slow breath, and lets two little cleaner fish tidy its barnacles.',
-  turtle: 'An old traveler passing through on its long journey between oceans.', ray: 'Glides along the bottom like a living kite.',
+  turtle: 'An old traveler passing through on its long journey between oceans.', ray: 'A blue-spotted ray that glides just above the sand, waves rippling along the edges of its disc. It fans the sand to dig out crabs and worms, and sometimes buries itself until only its eye and tail show. Tap it and it bolts off in a puff of sand, then hides under the sand nearby.',
   crab: 'Always in a hurry, always sideways.', octopus: 'Eight arms, three hearts, and strong opinions about your decorations.',
   jelly: 'No brain, no worries. It squeezes its bell to bob upward, then sinks slowly while the water carries it. The four pink rings showing through its dome are where it makes its eggs.', otter: 'Floats on its back with a favorite shell on its belly. Living the good life.',
   duck: 'Calm on top, paddling like crazy underneath.', combjelly: 'Rows of tiny hairs scatter light into rainbows as it drifts.',
@@ -4678,13 +4701,14 @@ function updateWorld(dt) {
   if (visitorT <= 0) { visitorT = rand(70, 200); if (visitors.length < 2) spawnVisitor(); }
   for (const v of visitors) {
     const V = VIS[v.type]; v.t += dt;
-    if (!v.loop && v.loops > 0 && v.type !== 'octopus' && v.type !== 'dugong' && v.type !== 'oldturtle' && v.type !== 'shoal' && v.type !== 'jelly' && v.type !== 'manta') startVisitorLoop(v, V);
+    if (!v.loop && v.loops > 0 && v.type !== 'octopus' && v.type !== 'dugong' && v.type !== 'oldturtle' && v.type !== 'shoal' && v.type !== 'jelly' && v.type !== 'manta' && v.type !== 'ray') startVisitorLoop(v, V);
     if (v.type === 'octopus') octoVisStep(v, dt);   // v29: it swims its own way (jet pulses, settling; a tap makes it dart)
     else if (v.type === 'dugong') dugongVisStep(v, dt);   // v29: grazes, leaves trails, rises to breathe, keeps its little golden fish
     else if (v.type === 'oldturtle') oldTurtleVisStep(v, dt);   // v29: strokes and glides, rises to breathe, naps on the sand, keeps two cleaner fish
     else if (v.type === 'shoal') shoalVisStep(v, dt);   // v29: a ball of anthias that wheels and pulses, snaps up plankton, dives into the coral when tapped
     else if (v.type === 'jelly') jellyVisStep(v, dt);   // v29: pulses up, sinks slowly, drifts with the water; a tap sets off a few quick pulses
     else if (v.type === 'manta') mantaVisStep(v, dt);   // v29.1: wing beats and glides, barrel-rolls through plankton, comes to the glass
+    else if (v.type === 'ray') rayVisStep(v, dt);   // v29.1: glides low with rippling edges, feeds in the sand, buries itself, bolts when tapped
     else if (v.loop) visitorLoop(v, V, dt, k);
     else {
       const staying = v.stay && T < v.stay;
@@ -9058,6 +9082,95 @@ function drawMantaVisitor(v) {
   ctx.save(); ctx.translate(v.x + gx, v.y + gy); ctx.rotate((v.tilt || 0) * v.dir); if (sc !== 1) ctx.scale(sc, sc);
   drawArt(v.dir > 0 ? a.R[0] : a.L[0], 0, 0, fs, 1, MT.glow, 4, FISH_EDGE); ctx.restore();
 }
+/* v29.1: the Stingray (Crim, from her blue-spotted ribbontail pictures). It glides just above the sand, waves running
+   back along the edges of its disc. Once or twice a visit it settles and feeds: nose down, edges flapping, puffing up
+   sand. Once a visit it buries itself: a flick of sand and it's under, only its eyes, spiracles and tail showing; after
+   a while it lifts out in a shower of sand and glides on. A tap makes it bolt off low in a puff of sand (bursting out
+   first if it was buried), then settle close by and bury itself again; it stays buried while you keep tapping. */
+const RY = { life: [50, 75], glide: [4, 8], feeds: 2, feedFor: [3, 5], buryAt: [14, 30], buryFor: [8, 14], tapBury: [6, 10],
+  sink: 1.2, rise: 1, bolt: 1.2, boltK: 4.5, hover: 0.3, glow: 'rgba(230,215,170,0.35)', sand: '#eadfc6' };
+const rayGlideY = (v, lh) => duneY(v.x) - (3.5 + RY.hover) * lh;   // its middle, gliding just above the sand
+const rayRestY = (v, lh) => duneY(v.x) - 3.2 * lh;                 // its middle, belly on the sand
+function raySand(x, y, n, spread, up) {  // a puff of sand
+  for (let i = 0; i < n; i++) parts.push({ x: x + rand(-spread, spread) * UK, y: y - rand(0, 3), vy: -rand(0.1, up) * UK, vx: rand(-0.35, 0.35) * UK, ch: pick(['·', '·', '.', ':', '°']), color: RY.sand, t: 0, life: rand(0.8, 1.6), a: 0.85 });
+}
+function rayVisStep(v, dt) {
+  const V = VIS.ray, sp = visSp(V), fs = visFs(V), lh = lhAt(fs), cw = cwAt(fs), k = dt * 60;
+  const m = v.rm || (v.rm = { k: 'glide', t: 0, dur: rand(...RY.glide), feeds: 0, buryAt: rand(...RY.buryAt), buried: false, bury: 0, ra: 1, rp: 0 });
+  if (v.life == null) { v.life = rand(...RY.life); v.tilt = 0; v.vx = sp; }
+  const hw = Math.min(v.w * 0.5, W * 0.4);
+  if (v.x - hw > 0 && v.x + hw < W) v.inside = true;
+  const staying = v.stay && T < v.stay, leaving = v.t > v.life && !staying;
+  m.t += dt;
+  if (v.loops > 0) {                    // tapped: bolts off low (out of the sand first), then buries itself close by
+    v.loops = 0;
+    if (m.bury > 0) raySand(v.x, duneY(v.x) - 2, 16, v.w * 0.3 / UK, 0.9);
+    if (v.inside && (v.x + hw > W * 0.75 && v.dir > 0 || v.x - hw < W * 0.25 && v.dir < 0)) v.dir = -v.dir;   // bolts toward the middle, so it stays in view
+    m.k = 'bolt'; m.t = 0; m.bury = 0; m.tapped = true;
+  }
+  if (!leaving && v.inside && (m.k === 'glide' || m.k === 'bolt')) { if (v.x - hw < W * 0.02 && v.dir < 0) v.dir = 1; else if (v.x + hw > W * 0.98 && v.dir > 0) v.dir = -1; }
+  const front = v.x + v.dir * 16 * cw;  // its snout
+  let vx = sp, ty = rayGlideY(v, lh), tilt = 0, ra = 1, rs = 4;
+  if (m.k === 'glide') {
+    ty += Math.sin(v.t * 1.1 + v.ph) * V.bob * UK;
+    if (m.t > m.dur && !leaving && v.inside && v.x > W * 0.15 && v.x < W * 0.85) {
+      if (!m.buried && v.t > m.buryAt) { m.k = 'settle'; m.next = 'sink'; m.t = 0; }
+      else if (m.feeds < RY.feeds) { m.k = 'settle'; m.next = 'feed'; m.t = 0; }
+      else { m.t = 0; m.dur = rand(...RY.glide); }
+    }
+  } else if (m.k === 'settle') {        // drops down onto the sand
+    vx = sp * 0.35; ty = rayRestY(v, lh); ra = 0.7;
+    if (Math.abs(v.y - ty) < 2 || m.t > 3) { m.k = m.next; m.t = 0; if (m.k === 'feed') { m.feeds++; m.dur = rand(...RY.feedFor); } else raySand(v.x, duneY(v.x) - 2, 10, v.w * 0.25 / UK, 0.7); }
+  } else if (m.k === 'feed') {          // nose down, edges flapping, sand puffing up round its snout
+    vx = sp * 0.12; ty = rayRestY(v, lh); tilt = 0.1; ra = 2.2; rs = 10;
+    if (Math.random() < dt * 9) raySand(front, duneY(front) - 2, 1, 6, 0.5);
+    if (m.t > m.dur || leaving) { m.k = 'glide'; m.t = 0; m.dur = rand(...RY.glide); }
+  } else if (m.k === 'sink') {          // a flick of sand and it's under
+    vx = 0; ty = rayRestY(v, lh); ra = 1.6; rs = 9; m.bury = Math.min(1, m.t / RY.sink);
+    if (Math.random() < dt * 14) raySand(v.x + rand(-0.4, 0.4) * v.w, duneY(v.x) - 2, 1, 4, 0.6);
+    if (m.t > RY.sink) { m.k = 'buried'; m.t = 0; m.buried = true; m.dur = m.tapped ? rand(...RY.tapBury) : rand(...RY.buryFor); m.tapped = false; }
+  } else if (m.k === 'buried') {        // lies still under the sand, then lifts out (not while you keep tapping)
+    vx = 0; ty = rayRestY(v, lh); ra = 0; m.bury = 1;
+    if ((m.t > m.dur || leaving) && !staying) { m.k = 'rise'; m.t = 0; raySand(v.x, duneY(v.x) - 2, 14, v.w * 0.3 / UK, 0.8); }
+  } else if (m.k === 'rise') {          // shakes the sand off and lifts out
+    vx = sp * 0.2; ty = rayRestY(v, lh); ra = 1.6; rs = 9; m.bury = Math.max(0, 1 - m.t / RY.rise);
+    if (m.t > RY.rise) { m.k = 'glide'; m.t = 0; m.dur = rand(...RY.glide); m.bury = 0; }
+  } else {                              // 'bolt': off fast and low, a trail of sand behind, then it settles and buries close by
+    const p = Math.min(1, m.t / RY.bolt);
+    vx = sp * (1 + (RY.boltK - 1) * (1 - p * p)); ra = 2; rs = 12; ty = rayGlideY(v, lh) + RY.hover * lh * 0.6;
+    if (Math.random() < dt * 18 * (1 - p)) raySand(v.x - v.dir * 6 * cw, duneY(v.x) - 2, 1, 5, 0.6);
+    if (m.t > RY.bolt) { m.k = 'settle'; m.next = 'sink'; m.t = 0; m.tapped = true; }
+  }
+  m.ra += (ra - m.ra) * Math.min(1, dt * 3); m.rp += dt * rs;
+  v.tilt += (tilt - v.tilt) * Math.min(1, dt * 3);
+  v.vx += (vx - v.vx) * Math.min(1, dt * (m.k === 'bolt' ? 8 : 1.5));
+  v.x += v.dir * v.vx * (staying && m.k === 'glide' ? 0.6 : 1) * k;
+  v.y += clamp((ty - v.y) * Math.min(1, dt * 2), -0.8 * UK * k, 0.8 * UK * k);
+}
+function drawRayVisitor(v) {
+  const fs = visFs(VIS.ray), m = v.rm, bury = m ? m.bury : 0, R = v.dir > 0, cw = cwAt(fs), lh = lhAt(fs), n = RAY_W, [gx, gy] = gradAt(v.x, v.y);
+  if (bury < 1) {                       // the disc, its edges rippling (the middle a little), the tail swaying
+    const E = rayPose('edge'), C = rayPose('core'), A = (m ? m.ra : 1) * 1.6 * UK, ph = m ? m.rp : v.t * 4, oe = [], oc = [];
+    for (let c = 0; c < n; c++) {
+      const f = R ? c : n - 1 - c;
+      if (f < RAY_TAIL) { oe.push(0); oc.push(2.2 * UK * Math.sin(v.t * 2 + f * 0.45) * (RAY_TAIL - f) / RAY_TAIL); }
+      else { const w = Math.sin(f * 0.6 + ph); oe.push(A * w); oc.push(A * 0.3 * w); }
+    }
+    ctx.save(); ctx.translate(v.x + gx, v.y + gy); ctx.rotate((v.tilt || 0) * v.dir);
+    drawArtBent(R ? C.R[0] : C.L[0], 0, 0, fs, 1 - bury, RY.glow, 4, FISH_EDGE, oc);
+    drawArtBent(R ? E.R[0] : E.L[0], 0, 0, fs, 1 - bury, RY.glow, 4, FISH_EDGE, oe);
+    ctx.restore();
+  }
+  if (bury > 0) {                       // under the sand: a low mound in the sand's own color, eyes, spots and tail showing
+    const dy = duneY(v.x), x0 = v.x + gx - n * cw / 2, my = dy - 0.35 * lh, sc = sandColorAt(my).split(',').map(Number);
+    ctx.save(); ctx.globalAlpha = bury; ctx.font = font(fs); ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
+    ctx.fillStyle = `rgb(${sc.map(c => Math.round(c + (255 - c) * 0.4)).join(',')})`;
+    for (let c = 0; c < n; c++) { const ch = RAY_MOUND[R ? c : n - 1 - c]; if (ch && ch !== ' ') ctx.fillText(ch, x0 + c * cw, my + gy); }
+    ctx.restore();
+    const B = rayPose('buried');
+    drawArt(R ? B.R[0] : B.L[0], v.x + gx, dy - 0.85 * lh + gy, fs, bury, RY.glow, 4, FISH_EDGE);
+  }
+}
 /* v29: the Reef Shoal (Crim, from real anthias): a ball of about 35 fish, orange-gold females and a few pink-violet males,
    each its own glyph. They wheel round the ball's middle as one, on a ring seen from slightly above, so the far side swims
    the other way (drawn dimmer, behind); now and then the wheel slows and turns the other way, and the ball slowly pulses in
@@ -9172,6 +9285,7 @@ function drawVisitor(v) {
   if (v.type === 'shoal') { drawShoalVisitor(v); return; }
   if (v.type === 'jelly') { drawJellyVisitor(v); return; }
   if (v.type === 'manta') { drawMantaVisitor(v); return; }
+  if (v.type === 'ray') { drawRayVisitor(v); return; }
   const V = VIS[v.type], frames = v.dir > 0 ? V.R : V.L, fi = Math.floor(v.t * 2.5) % frames.length;
   const [gx, gy] = gradAt(v.x, v.y);
   const alpha = V.far ? V.far * (0.6 + 0.4 * LIGHT) : V.emissive ? 0.9 : 1;
@@ -11206,22 +11320,47 @@ function pfOldTurtle() {
   };
   return M;
 }
-function pfStingray() {                 // a flat disc rippling at its edges, eyes on top, a long whip of a tail with a barb
-  const C = '#8d99ae', M = { x0: -2.0, x1: 1.0, y0: -.5, y1: .45, ax: -.5, ay: 0 };
+/* v29.1: the Stingray up close, redrawn from Crim's blue-spotted ribbontail pictures (as in the tank): seen from the side
+   and a bit above, a round disc with a slightly pointed snout, olive-tan with bright blue spots, waves running back along
+   its edge and a white belly showing under the front rim. One raised gold eye near the front, its spiracle just behind.
+   The tail is as long as the disc, thick at the base with a blue stripe down each side, the sting halfway along and a
+   ribbon of fin underneath towards the tip. Feeding, the edges flap fast; buried, sand covers the disc but for its eyes,
+   spiracles and a few spots, and the tail lies still. */
+function pfStingray() {
+  const OL = '#a98f55', DK = '#7d6a3e', ED = '#d9c48e', SP = '#5fd3ff', BEL = '#eef0ea', TL = '#b39b62', ST = '#4fc0f0', SAND = '#b8a57c';
+  const RX = .78, RY = .42, M = { x0: -1.95, x1: 1.0, y0: -.6, y1: .62, ax: -.45, ay: 0 };
   M.sample = (x, y, o) => {
-    const rm = o.px * .5;
-    { const eh = pfEye(x, y, .5, -.16, .05, o, '#3a3f2a'); if (eh) return eh; }
-    if (x > -.9 && x < .95) {
-      const s = (x + .9) / 1.85, half = .4 * Math.pow(Math.sin(Math.PI * Math.min(.999, s)), .7), wav = .07 * Math.sin(x * 5 - o.t * 4) * Math.sin(Math.PI * s);
-      const top = -half * .8 + wav, bot = half * .5 + wav;
-      if (y > top && y < bot) {
-        const up = y < wav, yn = up ? (y - wav) / (top - wav) : (y - wav) / (bot - wav), spot = up && pfHash(Math.floor(x * 12), Math.floor(y * 12)) > .85;
-        return { k: up ? (spot ? [C, .5, '#4a5468'] : C) : '#e8ecef', L: up ? .45 + .5 * (1 - yn * yn) : .5 + .25 * (1 - yn), ch: yn > .85 ? (up ? '~' : '-') : null, sp: up ? .2 * Math.exp(-(((s - .65) / .15) ** 2) - ((yn - .5) / .3) ** 2) : 0 };
+    const st = o.st || {}, bury = st.bury || 0, feed = !!st.feed, rm = o.px * .5;
+    const ph = o.t * (feed ? 9 : 4), amp = (feed ? .06 : .03) * (1 - bury);
+    // one eye (Crim: only one, as in the tank), raised near the front of the top, its spiracle just behind
+    { const eh = pfEye(x, y, .45, -.24, .048, o, '#e0b84a'); if (eh) return eh;
+      if (pfEl(x, y, .45, -.23, .075, .055) < 1) return { k: ED, L: .85 };                       // the raised bump round it
+      if (pfEl(x, y, .32, -.235, .04, .022) < 1) return { k: '#3a2e18', L: .5, ch: 'c' }; }      // the spiracle
+    // the disc: an oval with a slight snout, its edge rippling in waves that run backwards
+    const th = Math.atan2(y / RY, x / RX), snout = 1 + .13 * Math.pow(Math.max(0, Math.cos(th)), 8);
+    const rad = snout + amp * Math.sin(th * 7 + ph) * (1 - .6 * Math.max(0, Math.cos(th)));
+    const q = Math.hypot(x / RX, y / RY) / rad;
+    if (q < 1) {
+      const nz = Math.sqrt(Math.max(0, 1 - q * q)), L = .5 + .38 * nz - .12 * (y / RY);
+      if (bury > 0) {                    // sand over it; a few spots still peek through
+        const g = pfGrain(x, y, 30), peek = pfHash(Math.floor(x * 9 + 40), Math.floor(y * 9 + 40)) > .82 && Math.hypot((x * 9 % 1 + 1) % 1 - .5, (y * 9 % 1 + 1) % 1 - .5) < .3;
+        if (!peek || bury < .5) return { k: [OL, Math.min(1, bury * 1.2), SAND], L: .55 + .25 * nz, ch: g > .7 ? ':' : g > .45 ? '.' : null };
       }
+      if (q > .9) return { k: ED, L: .8, ch: pfStroke(-Math.sin(th) * RX, Math.cos(th) * RY), fin: true };   // the pale rim
+      { const n = 11, gx = Math.floor(x * n + 40), gy = Math.floor(y * n * 1.4 + 40), h = pfHash(gx, gy);   // the blue spots
+        const cx = (gx - 40 + .3 + .4 * pfHash(gx + 7, gy + 3)) / n, cy = (gy - 40 + .3 + .4 * pfHash(gx + 2, gy + 9)) / (n * 1.4);
+        if (h > .4 && pfEl(x, y, cx, cy, .024 + .014 * h, (.024 + .014 * h) * .8) < 1) return { k: SP, L: 1, em: .45 }; }
+      return { k: [OL, .35 * (1 - nz), DK], L, sp: .18 * Math.exp(-(((x - .1) / .3) ** 2 + ((y + .2) / .15) ** 2)) };
     }
-    const tw = Math.sin(o.t * 2) * .08;
-    { const h = pfLeg([[-1.25, .02 + tw * .5, .02], [-1.42, -.12 + tw * .5, .008]], x, y, rm, '#c9c2b0', .9); if (h) return h; }   // the barb
-    return pfLeg(pfCurve([-.88, 0], [-1.4, .04 + tw], [-1.95, -.02 - tw], .05, .012, 8), x, y, rm, '#6c757d', .75);
+    // the white belly under the front rim
+    if (bury < .5 && y > 0 && x > -.5 && pfEl(x, y, .05, .07, RX * 1.05, RY) < 1) return { k: BEL, L: .6 + .2 * (x / RX), ch: '-' };
+    // the tail: thick at the base, a blue stripe down each side, the sting halfway, a ribbon of fin towards the tip
+    const tw = Math.sin(o.t * 2) * .06 * (1 - bury);
+    const P = pfCurve([-.7, 0], [-1.3, .03 + tw], [-1.92, -.02 - tw], .075, .012, 10);
+    { const h = pfLeg([[-1.25, -.035 + tw * .5, .016], [-1.48, -.09 + tw * .5, .006]], x, y, rm, '#efe6cc', .95); if (h) return h; }   // the sting
+    { const T = pfTube(P, x, y, rm); if (T) { const s = T.n > .55 && T.u < .7; return { k: s ? ST : TL, L: .55 + .35 * (1 - T.n), em: s ? .2 : 0, ch: s ? pfStroke(T.dx, T.dy) : null }; } }
+    { const ty = .03 + tw * .8; if (x < -1.35 && x > -1.9 && y > ty && y < ty + .06 * Math.sin(Math.PI * (x + 1.9) / .55) + .01 * Math.sin(x * 30 - o.t * 6)) return { k: '#b9d4dc', L: .7, ch: '~', fin: true }; }   // the ribbon fin
+    return null;
   };
   return M;
 }
@@ -12082,8 +12221,9 @@ function fwCritter(kind, it) {
   return { M: pfModel('v', it.type), sw: octo ? VIS_OCTO_HEAD.R[0].w * cwAt(visFs(V) * OV.headK) : V.R[0].w * cwAt(visFs(V)), x: it.x + gx, y: it.y + gy, dir: (it.type === 'otter' ? -1 : 1) * (it.dir || 1),   // the otter floats feet first
     col: PF_VIS_COL[it.type] || '#ffffff', pal: PF_VIS_PAL[it.type] || null, octo, glow: V.emissive || null, em: V.emissive ? .3 : 0, hide: false, ph: it.ph || 0,
     st: { walk: true, sq: it.type === 'jelly' && it.jm ? it.jm.sq : undefined, graze: !!(it.dm && it.dm.k === 'graze'), nap: it.type === 'oldturtle' && otNapping(it), blink: it.type === 'oldturtle' && /blink|nap/.test(otHead(it)),
-      feed: !!(it.mm && it.mm.k === 'feed'), look: !!(it.mm && it.mm.k === 'glass') },   // v29.1: the Manta feeding, or looking at you
-    rot: it.type === 'dugong' || it.type === 'oldturtle' || it.type === 'manta' ? (it.tilt || 0) * (it.dir || 1) : 0 };   // v29: the Dugong, the Old Turtle (and the Manta's rolls) tilt as in the tank
+      feed: !!(it.mm && it.mm.k === 'feed') || !!(it.rm && it.rm.k === 'feed'), look: !!(it.mm && it.mm.k === 'glass'),   // v29.1: the Manta (or the Stingray) feeding, the Manta looking at you
+      bury: it.rm ? it.rm.bury : 0 },   // v29.1: how far under the sand the Stingray is
+    rot: it.type === 'dugong' || it.type === 'oldturtle' || it.type === 'manta' || it.type === 'ray' ? (it.tilt || 0) * (it.dir || 1) : 0 };   // v29: the Dugong, the Old Turtle (and the Manta's rolls) tilt as in the tank
 }
 const fwCritterDims = G => [G.sw, G.sw * (G.M.y1 - G.M.y0) / (G.M.x1 - G.M.x0)];
 function fwPlaceCritter(kind, it, Z, dt) {
