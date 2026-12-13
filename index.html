@@ -682,9 +682,12 @@ const SPECIES = {
   shark: { name: 'Bamboo Shark', price: 600, rate: 3.4, speed: 0.6, fs: 15, cm: 100, bottom: true,
     frames: [['    |\\    _|\\       ', '~~-=##==##==##==##°)', '           \\    /   '], ['    |\\    _|\\       ', '-~~=##==##==##==##°)', '           /    \\   ']],
     mask: ['    dl    ddl       ', 'ddllddllddllddllddwl', '           d    d   '], pal: { l: '#d9b382', d: '#7a5233', w: '#ffffff' }, desc: 'A small banded shark. Rests on the sand a lot and now and then walks along on its fins.' },
-  // v27: a long dorsal fin along its back
+  // v27: a long dorsal fin along its back. v29 (Crim, from her photo): bright orange with dark-brown saddles, a deep red
+  // tail, a grey-brown nose and a whisker below the eye. Brown, not black, so the bands still read on the blue water.
+  // Orange stays first in `pal`: it's the glow colour and the first colour a variant swaps in.
   koi: { name: 'Koi', price: 650, rate: 3.6, speed: 0.7, fs: 21, cm: 70,
-    frames: [['  _.---.  ', '><((((((°>'], ['  _.---.  ', '}<((((((°>']], mask: ['  owwoo   ', 'wowoowkkEo'], pal: { w: '#ffffff', o: '#ff6d00', k: '#e5383b', E: '#ffffff' }, desc: 'Big, calm and lucky. A top earner.' },
+    frames: [['  _.---.  ', '><((((((°>', "        ' "], ['  _.---.  ', '}<((((((°>', "        ' "]], mask: ['  kkkoo   ', 'ddokookoEn', '        h '],   // the whisker hangs below the eye (Crim)
+    pal: { o: '#ff6d00', k: '#5e3426', d: '#c0391b', n: '#7a6a72', h: '#f2e2cc', E: '#ffffff' }, desc: 'Big, calm and lucky. Bright orange with dark saddles and a deep red tail. A top earner.' },
   // v27: a smooth dark tube with a flat round head, and one long fin rippling under it
   eel: { name: 'Electric Eel', price: 700, rate: 3.9, speed: 0.42, fs: 16, cm: 200, bottom: true, glowNight: '#8ff7ff',
     frames: [['~-================°)', ' ~-~~-~~-~~-~~-~    '], ['-~================°)', ' -~~-~~-~~-~~-~~    ']],
@@ -750,7 +753,7 @@ const FRY_ART = {
   discus: [['(~°)'], ['crEc']],
   archer: [[' _;_ ', '{(|°>'], [' sks ', 'sbkEb']],
   puffer: [[' ,. ', '{(°)'], [' ss ', 'fsEs']],
-  koi: [['~((°>'], ['wooEo']],
+  koi: [['~((°>'], ['dokEn']],   // v29: deep red tail, a brown saddle, grey-brown nose
   lionfish: [['  \\\\ ', '{:)°>', ' // '], ['  rw ', 'wrwEr', ' wr ']],
   shark: [['  |\\  ', '~=#=#°)'], ['  dl  ', 'dlddlwl']],
   eel: [['-=====°)', ' ~~~~   '], ['ddddddEo', ' ffff   ']],
@@ -760,6 +763,7 @@ const FRY_ART = {
   seadragon: [[' °=', ',| ', ' |\'', ' ~ '], [' pt', 'at ', ' ta', ' t ']],   // v29: a little brown twig
 };
 SPECIES.mola.blink = SPECIES.mola.frames.map(fr => fr.map(r => r.replace('°', '-')));   // v29: its eye shut for a blink
+SPECIES.koi.gape = SPECIES.koi.frames.map(fr => fr.map(r => r.replace('°>', '°o')));   // v29: its mouth open
 SPECIES.octo.head = SPECIES.octo.frames.map(fr => fr.slice(0, 2));   // v28: the tank draws its arms live, under this
 for (const k in SPECIES) { const S = SPECIES[k]; S.glowCol = Object.values(S.pal)[0]; S.pal.E = '#ffffff'; S.fry = [FRY_ART[k][0]]; S.fryMask = FRY_ART[k][1]; }
 /* Fishdex flavor text: what each species is like (and how it behaves), and what each color looks like */
@@ -782,7 +786,7 @@ const LORE = {
   discus: 'Gentle and a little nervous. Discus stay close together and near cover: rocks, tall plants and the castle.',
   archer: 'A sharpshooter. Spits jets of water at bugs flying over the tank, knocks them down and snaps them up.',
   puffer: 'Curious about everything. Swims up to inspect every rock and plant, and puffs up when startled.',
-  koi: 'Swims in slow, lazy loops through the upper tank. Said to bring good luck.',
+  koi: 'Swims in slow, lazy loops through the upper tank, and koi like to follow one another in a line. Tame and friendly: tap the glass and it comes over to say hi. When it’s hungry it gulps at the surface, and now and then it sifts the sand with its whiskers. Said to bring good luck.',
   lionfish: 'Lurks beside rocks and stalks the small fish. It never catches them, but it never stops trying.',
   shark: 'A small shark that spends much of the day lying on the sand. Now and then it walks along on its fins instead of swimming, and the little fish always give it plenty of room.',
   eel: 'Long, slow and very calm. Winds along the bottom like a ribbon. It breathes air, so every few minutes it rises for a gulp at the surface. It can swim backwards just by rippling its fin the other way, and it feels its way with faint electric pulses. Every so often a little spark runs up the nearest plant, and at night it glows faintly.',
@@ -3037,8 +3041,11 @@ function updateFood(dt) {
 }
 
 /* ---------------- fish behaviour ---------------- */
+// v29: the koi ahead of this one in the line (the next-older koi in the tank), or null for the one in front
+function koiLead(f) { let L = null; for (const o of state.fish) if (o.sp === 'koi' && o !== f && o.id < f.id && !o.hide && !o.hideGoal && !o.burrow && (!L || o.id > L.id)) L = o; return L; }
 function poseOf(f) { const S = SPECIES[f.sp], st = stageOf(f.xp); if (S.tank) return st === 0 ? 'tankFry' : 'tank';   // v29: the Banggai's own tank glyphs
   if (st > 0 && S.blink && f.mLook > T && f.mLook - T < 1.5 && f.mLook - T > 1.2) return 'blink';   // v29: the sunfish blinks as it looks at you
+  if (st > 0 && S.gape && f.kGape > T) return 'gape';   // v29: a koi's mouth opening as it gulps or says hi
   return st === 0 ? 'fry' : (f.puff > 0 && S.puff ? 'puff' : 'frames'); }
 // size of a fish on screen; only changes with growth stage, puffing or a relayout, so it's memoized
 let dimsGen = 0;
@@ -3463,8 +3470,61 @@ const AI = {
       if ((f.shotT = (f.shotT || 0) - dt) <= 0 && f.y < surfY + dm.h + 14 && Math.abs(f.x - bug.x) < 60) { f.shotT = rand(1.5, 3); shootAt(f, dm); }
     },
   },
-  koi: { target(f) { if (Math.random() < 0.22) { f.linger = rand(3, 8) * (1 + 0.6 * quietK); f.lx = f.x; f.ly = f.y; f.rested = true; }   // v28: now and then it pauses on its loop
-    f.loopA = (f.loopA ?? rand(0, 6)) + 0.5 * (f.id % 2 ? 1 : -1); const span = sandY - surfY; f.tx = W / 2 + Math.cos(f.loopA) * W * 0.32; f.ty = surfY + span * 0.38 + Math.sin(f.loopA) * span * 0.18; f.tt = rand(1.2, 2.2); } },
+  // v29 (Crim): real koi habits. A hungry one rises to gulp at the surface (little rings where its mouth breaks the
+  // water); it often noses down to sift the sand with its whiskers; koi follow one another round the tank, each behind
+  // the one before it; and a tap brings it over to mouth at you (see startle) instead of shoving it away.
+  koi: {
+    speed: f => f.kHi > T ? 0.8 : f.kFar ? 1.4 : f.sandGo && !(f.linger > 0) ? 1.6 : 1,   // a follower left far behind hurries to catch up; diving to the sand is brisk (sinking is slow)
+    tick(f, S, dm, dt, asleep, food) {
+      const mx = f.x + f.dir * dm.w * 0.45;
+      if (f.kHi > T) {                 // saying hi: it keeps coming (the usual "near enough" would stop it short), then faces you and its mouth works
+        f.sandGo = false;
+        const near = Math.abs(f.kHx - f.x) < dm.w * 0.75 && Math.abs(f.kHy - f.y) < dm.h + 10;
+        if (!near && !(f.linger > 0)) { f.rested = true; f.tx = f.kTx; f.ty = f.kHy; f.tt = Math.max(f.tt, 1); }
+        else { f.rested = false; f.dir = f.kHx < f.x ? -1 : 1; if (Math.sin(T * 8 + f.ph) > 0.2) f.kGape = T + 0.1; }
+        return;
+      }
+      if (f.kUp > 0) {                 // up to the surface to gulp (its own little trip, like the cory's, so it doesn't stop short)
+        f.kUp -= dt; f.beg = true; f.sandGo = false; f.rested = true; f.tx = f.kUx; f.ty = surfY + dm.h / 2 + 2; f.tt = Math.max(f.tt, 1);
+        if (asleep || food) f.kUp = 0;
+        else if (f.y < surfY + dm.h / 2 + 16 && (f.kGulp = (f.kGulp || 0) - dt) <= 0) {   // mouth at the top: a gulp, and little rings
+          f.kGulp = rand(0.5, 1.1); f.kGape = T + 0.25; addRings(mx, surfY + 6, false); disturb(mx, surfY + 3, 0.8, 1.2);
+          if (Math.random() < 0.3) spawnBubble(mx, f.y - 3, 0);
+        }
+        if (f.kUp <= 0) { f.kUp = 0; f.beg = false; f.rested = false; f.tt = 0; }
+        return;
+      }
+      // it settles a little above the sand ("near enough"): let it sink the rest of the way and touch down (up to 8 s)
+      if (f.sandGo && f.linger > 0 && !f.puffed) { f.kSink = (f.kSink || 0) + dt; if (f.kSink < 8) { f.linger = Math.max(f.linger, 0.5); f.vy = Math.max(f.vy, 0.5 * UK); } } else f.kSink = 0;
+      if (f.sandGo && f.linger > 0 && f.puffed && !asleep && Math.random() < dt * 2)   // sifting the sand with its whiskers
+        parts.push({ x: mx, y: f.y + dm.h / 2 - 1, vx: rand(-0.3, 0.3), vy: -rand(0.08, 0.25), ch: pick(['.', '·', ',']), color: '#c9b48a', t: 0, life: rand(0.6, 1), a: 0.7 });
+      const L = !asleep && !food && !f.beg && !f.hide && !f.hideGoal && !f.burrow && koiLead(f);
+      if (L && f.sandGo && !(f.linger > 0)) f.sandGo = false;   // a follower doesn't wander off to the sand on its own
+      // its loop's short legs would make it give up halfway down: keep going (up to 30 s, it's slow) until it reaches the sand
+      if (f.sandGo && !(f.linger > 0)) { f.kSandT = (f.kSandT || 0) + dt; if (f.kSandT < 30) f.tt = Math.max(f.tt, 1); } else f.kSandT = 0;
+      f.kFar = !!L && !f.sandGo && Math.hypot(L.x - f.x, L.y - f.y) > dm.w * 2.5;
+      if (!L || f.sandGo) return;
+      if (L.linger > 0) { f.rested = false; return; }   // the leader stops: it stops beside it
+      if (f.linger > 0) { if (Math.hypot(L.x - f.x, L.y - f.y) > dm.w * 1.5) { f.linger = 0; f.tt = 0; } return; }
+      f.rested = true;                 // no stopping while the leader swims on
+      f.tx = clamp(L.x - L.dir * (dm.w * 0.8 + 12), dm.w / 2 + 14, W - dm.w / 2 - 14);
+      f.ty = clamp(L.y + (f.id % 2 ? 12 : -12), surfY + dm.h / 2 + 8, sandY - 40); f.tt = Math.max(f.tt, 0.5);
+    },
+    target(f, S, dm, asleep) {
+      // busy: keep heading for its own spot (a fresh random one picked "near enough" would pull it off course)
+      if (f.kHi > T) { f.tx = f.kTx; f.ty = f.kHy; return; }
+      if (f.kUp > 0) { f.tx = f.kUx; f.ty = surfY + dm.h / 2 + 2; return; }
+      f.beg = false;
+      if (!asleep && f.hunger > 0.35 && !(f.kUpCD > T)) {   // hungry: now and then up to the top to gulp (the trip and ~10 s of gulping)
+        f.kUpCD = T + 8;
+        if (Math.random() < 0.35) { f.kUp = rand(20, 26); f.kUx = clamp(f.x + f.dir * rand(30, 140), dm.w / 2 + 14, W - dm.w / 2 - 14); f.beg = true; f.tx = f.kUx; f.ty = surfY + dm.h / 2 + 2; return; }
+      }
+      const L = koiLead(f);              // a follower: keep its place behind the koi ahead
+      if (L) { f.tx = clamp(L.x - L.dir * (dm.w * 0.8 + 12), dm.w / 2 + 14, W - dm.w / 2 - 14); f.ty = clamp(L.y + (f.id % 2 ? 12 : -12), surfY + dm.h / 2 + 8, sandY - 40); return; }
+      if (Math.random() < 0.22) { f.linger = rand(3, 8) * (1 + 0.6 * quietK); f.lx = f.x; f.ly = f.y; f.rested = true; }   // v28: now and then it pauses on its loop
+      f.loopA = (f.loopA ?? rand(0, 6)) + 0.5 * (f.id % 2 ? 1 : -1); const span = sandY - surfY; f.tx = W / 2 + Math.cos(f.loopA) * W * 0.32; f.ty = surfY + span * 0.38 + Math.sin(f.loopA) * span * 0.18; f.tt = rand(1.2, 2.2);
+    },
+  },
   lionfish: { speed: f => f.lfFace > T ? 0.15 : 1,   // v29: holds still while it faces a tap (see startle)
     target(f, S, dm) { const c = coverSpots(); if (!f.prey && c.length && Math.random() < 0.6) { const b = itemBox(pick(c)); f.tx = clamp(b.x + rand(-1, 1) * (b.w / 2 + 10), 30, W - 30); f.ty = b.y1 - dm.h / 2 - 8; f.tt = rand(8, 16); } } },
   // v25.1: rests on the sand a lot, walks along on its fins now and then, and the small fish give it room
@@ -4070,9 +4130,9 @@ function updateFish(f, dt, i) {
           if (o.length) { const b = pick(o); f.tx = clamp(b.x + rand(-40, 40), 30, W - 30); f.ty = clamp(b.y + rand(-25, 25), surfY + 30, sandY - 30); }
         }
       }
-      // v28: now and then a fish goes all the way down and touches the sand (and rests there a moment)
+      // v28: now and then a fish goes all the way down and touches the sand (and rests there a moment). v29: koi more often (they sift it)
       f.sandGo = false;
-      if (!S.crawl && !S.bottom && !S.hover && !asleep && !f.hideGoal && !f.beg && Math.random() < (tr === 'lazy' ? 0.35 : 0.2)) { f.sandGo = true; f.ty = duneY(clamp(f.tx, 30, W - 30)) - dm.h / 2 - 1; }
+      if (!S.crawl && !S.bottom && !S.hover && !asleep && !f.hideGoal && !f.beg && Math.random() < (tr === 'lazy' ? 0.35 : f.sp === 'koi' ? 0.3 : 0.2)) { f.sandGo = true; f.ty = duneY(clamp(f.tx, 30, W - 30)) - dm.h / 2 - 1; }
       // v24.1: keep the spot somewhere this fish can actually reach. Big fish (an adult betta) can't go as close to
       // the glass or the surface as a 30px margin, so they'd press into the corner until the timer ran out.
       if (!S.crawl) { f.tx = clamp(f.tx, dm.w / 2 + 14, W - dm.w / 2 - 14); f.ty = clamp(f.ty, surfY + dm.h / 2 + 8, Math.max(surfY + dm.h / 2 + 8, f.sandGo ? duneY(f.tx) - dm.h / 2 - 1 : floorY - 4)); }
@@ -4317,6 +4377,11 @@ function startle(px, py, radius, power, big, soft) {   // soft: just a gentle nu
     }
     if (f.sp === 'eel') {   // v29: an electric eel doesn't bolt: a crackle of sparks runs along it and the small fish near it flinch away
       if (d < radius && big && !(f.eWarn > T)) { f.eWarn = T + EEL.warnCD; eelWarn(f); }
+      continue;
+    }
+    if (f.sp === 'koi') {   // v29: a koi isn't shoved: like a tame pond koi it comes over to where you tapped and mouths at you (a gulping one carries on)
+      if (d < radius * 1.4 && big && !(f.kUp > 0)) { const dm = fishDims(f); f.kHi = T + rand(5, 6.5); f.kHx = px; f.kHy = clamp(py, surfY + dm.h / 2 + 8, sandY - 40); f.linger = 0; f.rested = false; f.hold = null; f.sandGo = false;
+        f.kTx = clamp(px - (px < f.x ? -1 : 1) * dm.w * 0.5, dm.w / 2 + 14, W - dm.w / 2 - 14); f.tx = f.kTx; f.ty = f.kHy; f.tt = 5; }   // its mouth ends up at the spot
       continue;
     }
     if (f.sp === 'lionfish') {   // v29: a lionfish doesn't bolt: it turns to face the tap, spines toward it, and holds still a moment
@@ -9753,14 +9818,19 @@ const PF_SPECIES = {
     fins: [['dorsal', .17, -.62, -1, [[-.68, -.25], [-.6, -.4], [-.2, -.5], [.04, -.62], [.12, -.66], [.18, -.46]]], ['anal', -.45, -.72, 1, [[-.8, .26], [-.72, .46], [-.52, .46]]],
       ['pelvic', .12, -.05, 1, [[-.12, .5], [0, .54], [.08, .4]]]],
     pect: { x: .46, y: .15, len: .34, wid: .13, ang: 2.4 }, eye: { x: .74, y: -.08, r: .065, iris: '#f4f4ec' },
-    front(x, yp, o) { for (const [bx, by, l] of [[.99, .03, .1], [.93, .1, .07]]) { const T = pfTube(pfCurve([bx, by], [bx + .04, by + l * .6], [bx + .01, by + l], .022, .01, 4), x, yp, o.px * .5); if (T) return { k: ['w', .3, 'o'], L: .8, ch: pfStroke(T.dx, T.dy) }; } return null; },
+    front(x, yp, o) { for (const [bx, by, l] of [[.99, .03, .1], [.93, .1, .07]]) { const T = pfTube(pfCurve([bx, by], [bx + .04, by + l * .6], [bx + .01, by + l], .022, .01, 4), x, yp, o.px * .5); if (T) return { k: ['h', .3, 'o'], L: .8, ch: pfStroke(T.dx, T.dy) }; } return null; },
+    // v29 (Crim's photo): bright orange, ragged dark-brown saddles over the back that thin out down the sides, a dark
+    // grey-brown snout, a paler belly, and the body warming to deep red into the tail
     paint(x, yn) {
-      if (x > .58 && Math.hypot((x - .72) * 1.2, yn + .45) < .22) return 'k';                // a red cap on the head
-      const n = Math.sin(x * 4.3 + 1.1) * Math.sin(yn * 2.1 - x * 1.6 + .5) + .45 * Math.sin(x * 7.1 - yn * 2.8 + 2) - .5 * yn;
-      if (yn < .4 && x < .55 && Math.sin(x * 11 + 1) * Math.sin(yn * 5 - x * 3) > .8) return ['k', .75, BLK];   // a few black marks
-      return n > .9 ? 'k' : n > .3 ? 'o' : 'w';
+      if (x > .88 && yn < .35) return ['n', Math.min(1, (x - .88) * 6), 'o'];               // the dark snout
+      const rag = .35 * Math.sin(yn * 6.3 + x * 2) + .2 * Math.sin(x * 17 + yn * 9);
+      const band = Math.sin(x * 7.2 + .9 + rag), reach = .55 - .25 * (x + 1) / 2;   // saddles reach further down near the tail
+      if (x < .78 && band > .45 && yn < reach) return yn < reach - .25 ? 'k' : ['k', .55, 'o'];
+      if (x < .7 && Math.sin(x * 23 + 1.3) * Math.sin(yn * 13 - x * 5) > .86) return ['k', .7, 'o'];   // a few dark speckles
+      if (x < -.72) return ['d', Math.min(1, (-.72 - x) * 4), 'o'];                      // warming to deep red into the tail
+      return yn > .5 ? ['o', .35, '#ffc58a'] : 'o';                                        // a paler belly
     },
-    fin: (k, r) => ['w', .2 + r * .2, '#ffd9c2'] }),
+    fin: (k, r) => k === 'tail' ? ['d', .1 + r * .3, 'o'] : ['d', .35 + r * .3, 'o'] }),   // deep red fins warming to orange at the tips (dark ones vanished on the water)
   // v27: redrawn from a photo. Long banded spines fanned up from its back, huge feathery fins spread out like a mane, red-brown
   // with thin white stripes, a soft fin and a spotted round tail at the back, and little tentacles over its eyes
   lionfish: () => {
