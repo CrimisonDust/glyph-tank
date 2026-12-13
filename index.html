@@ -1192,6 +1192,29 @@ const shoalMask = lines => lines.map(l => {
   for (let i = 0; i < l.length - 2; i++) if ((l[i] === '>' || l[i] === '}') && l[i + 1] === '(') { const ml = l[i] === '}'; m[i] = ml ? 'v' : 't'; m[i + 1] = m[i + 2] = ml ? 'p' : 'o'; i += 2; }
   return m.join('');
 });
+/* v29: the Moon Jelly's letters (Crim, from her side- and top-view photos): a clear white dome with the four pink rings
+   (its gonads) showing through in a clover, a fine fringe of tentacles at the rim, four frilly mouth arms below. The dome
+   in three widths (relaxed wide, half squeezed, squeezed tall and narrow) and the arms in five (matching, or swaying left
+   and right while it sinks); every pose is 14 wide and centred, so swapping them doesn't shift it. Made as needed (jellyPose). */
+const JELLY_DOME = {
+  wide: ["   _.-~~~-._  ", " .'  o  o  '. ", "( o   ::   o )", "'.,,,,,,,,,,.'"],
+  mid:  ["   _.-~~-._   ", "  /  o  o  \\  ", " ( o  ::  o ) ", " '.,,,,,,,,.' "],
+  sq:   ["    _.--._    ", "   /  oo  \\   ", "  ( o :: o )  ", "   \\,,,,,,/   "] };
+const JELLY_ARMS = {
+  wide: [" '''{}''{}''' ", "    }{  }{    ", "    {    }    ", "     }  {     "],
+  mid:  ["  ''{}''{}''  ", "    }{  }{    ", "    {    }    ", "     }  {     "],
+  sq:   ["    ''{}''    ", "     }{}{     ", "     {  }     ", "     }  {     "],
+  swL:  [" '''{}''{}''' ", "   }{  }{     ", "   {    }     ", "    }  {      "],
+  swR:  [" '''{}''{}''' ", "     }{  }{   ", "     {    }   ", "      }  {    "] };
+const JELLY_PAL = { d: '#e6eeff', r: '#ff9fc8', s: '#f6dbe8', f: '#cfd9ee', a: '#eadff7' };   // dome, rings, stomach, fringe, arms
+const jellyMask = lines => lines.map((l, r) => l.split('').map(ch => {
+  if (ch === ' ') return ' ';
+  if (r < 4) return ch === 'o' ? 'r' : ch === ':' ? 's' : r === 3 ? 'f' : 'd';
+  return r === 4 && ch === "'" ? 'f' : 'a';
+}).join(''));
+const jellyLines = (dome, arms) => [...JELLY_DOME[dome], ...JELLY_ARMS[arms]];
+const JELLY_POSE = {};
+function jellyPose(dome, arms) { const k = dome + '|' + arms; if (!JELLY_POSE[k]) { const l = jellyLines(dome, arms); JELLY_POSE[k] = mkVis([l], jellyMask(l), JELLY_PAL, JELLY_PAL.d, {}); } return JELLY_POSE[k]; }
 /* Visitors. w: spawn weight [day, night] (0 = never). zone: where they travel.
    hint: shown in the Fishdex until you meet them. Each one you tap for the first time adds +2% income. */
 const VIS = {
@@ -1215,11 +1238,9 @@ const VIS = {
     ['  .--._  ', ' (    °) ', '  )~)~)~ ']],
     { '°': '#fff' }, null, '#ff7b72',
     { speed: 0.35, fs: 18, zone: 'low', name: 'Octopus', w: [4, 6], hint: 'Wanders the lower tank, more often at night.' }),
-  jelly: mkVis([
-    [' .--. ', '(    )', ' )()( ', ' (  ) ', '  )(  '],
-    [' .--. ', '(    )', ' ()() ', ' )  ( ', '  ()  ']],
-    ['bbbbbb', 'bbbbbb', 'tttttt', 'tttttt', 'tttttt'], { b: '#e0aaff', t: '#ff9ff3' }, '#e0aaff',
-    { speed: 0.16, fs: 18, zone: 'high', bob: 16, emissive: '#ff9ff3', name: 'Moon Jelly', w: [2, 10], hint: 'Drifts in after dark.' }),
+  // v29: relaxed and wide (its Fishdex picture and the size a tap finds); in the tank it pulses through its poses (jellyVisStep)
+  jelly: mkVis([jellyLines('wide', 'wide')], jellyMask(jellyLines('wide', 'wide')), JELLY_PAL, JELLY_PAL.d,
+    { speed: 0.16, fs: 15, zone: 'high', bob: 16, emissive: '#e6eeff', name: 'Moon Jelly', w: [2, 10], hint: 'Drifts in after dark.' }),
   otter: mkVis([
     ['   _@_    ', "c(°°)====~"],
     ['   _@_    ', "c(°°)===~~"]],
@@ -1308,7 +1329,7 @@ const VIS_LORE = {
   oldturtle: 'The very old turtle from the Reef Fund council. Nobody knows quite how old it is, and in all that time it has never once voted. These days it mostly naps on the sand, comes up now and then for a long slow breath, and lets two little cleaner fish tidy its barnacles.',
   turtle: 'An old traveler passing through on its long journey between oceans.', ray: 'Glides along the bottom like a living kite.',
   crab: 'Always in a hurry, always sideways.', octopus: 'Eight arms, three hearts, and strong opinions about your decorations.',
-  jelly: 'No brain, no worries. Drifts wherever the water takes it.', otter: 'Floats on its back with a favorite shell on its belly. Living the good life.',
+  jelly: 'No brain, no worries. It squeezes its bell to bob upward, then sinks slowly while the water carries it. The four pink rings showing through its dome are where it makes its eggs.', otter: 'Floats on its back with a favorite shell on its belly. Living the good life.',
   duck: 'Calm on top, paddling like crazy underneath.', combjelly: 'Rows of tiny hairs scatter light into rainbows as it drifts.',
   anglerfish: 'Lives in the dark and carries its own light to lure in a snack.', manta: 'A gentle giant that seems to fly through the water.',
   diver: 'A curious human, here to see your tank up close. Sometimes waves.', whale: 'So big it barely fits in the far water. A rare and lucky sight.',
@@ -4622,11 +4643,12 @@ function updateWorld(dt) {
   if (visitorT <= 0) { visitorT = rand(70, 200); if (visitors.length < 2) spawnVisitor(); }
   for (const v of visitors) {
     const V = VIS[v.type]; v.t += dt;
-    if (!v.loop && v.loops > 0 && v.type !== 'octopus' && v.type !== 'dugong' && v.type !== 'oldturtle' && v.type !== 'shoal') startVisitorLoop(v, V);
+    if (!v.loop && v.loops > 0 && v.type !== 'octopus' && v.type !== 'dugong' && v.type !== 'oldturtle' && v.type !== 'shoal' && v.type !== 'jelly') startVisitorLoop(v, V);
     if (v.type === 'octopus') octoVisStep(v, dt);   // v29: it swims its own way (jet pulses, settling; a tap makes it dart)
     else if (v.type === 'dugong') dugongVisStep(v, dt);   // v29: grazes, leaves trails, rises to breathe, keeps its little golden fish
     else if (v.type === 'oldturtle') oldTurtleVisStep(v, dt);   // v29: strokes and glides, rises to breathe, naps on the sand, keeps two cleaner fish
     else if (v.type === 'shoal') shoalVisStep(v, dt);   // v29: a ball of anthias that wheels and pulses, snaps up plankton, dives into the coral when tapped
+    else if (v.type === 'jelly') jellyVisStep(v, dt);   // v29: pulses up, sinks slowly, drifts with the water; a tap sets off a few quick pulses
     else if (v.loop) visitorLoop(v, V, dt, k);
     else {
       const staying = v.stay && T < v.stay;
@@ -8971,12 +8993,47 @@ function drawShoalVisitor(v) {
   }
   ctx.globalAlpha = 1;
 }
+/* v29: the Moon Jelly (Crim, from her photos). It swims in pulses: a quick squeeze of its bell (tall and narrow) pushes it
+   up a little, then it relaxes wide and sinks slowly until the next one. Sideways it mostly goes where the water takes it.
+   High up it skips a pulse or two and sinks; low down it pulses sooner. Its arms stream straight on the push and sway as it
+   sinks. A tap sets off three or four quick pulses that lift it a little, then it calms down and drifts on (no loop).
+   Seen up close it pulses the same way (jellySq, in pfMoonJelly). */
+const JL = { cycle: [2.6, 3.4], squeeze: 0.45, burst: [3, 4], burstCycle: 0.6, burstSqueeze: 0.25, push: 80, sink: 6, drag: 1.2, relax: 6, band: [50, 40] };
+const jellySq = (ph, sqT) => ph < sqT ? Math.sin(ph / sqT * Math.PI / 2) : Math.exp(-(ph - sqT) * JL.relax);   // how squeezed the bell is, ph s into a pulse
+function jellyVisStep(v, dt) {
+  const V = VIS.jelly, k = dt * 60;
+  const m = v.jm || (v.jm = { ph: rand(0, 2), cyc: rand(...JL.cycle), sqT: JL.squeeze, pulse: true, burst: 0, sq: 0, vy: 0, arm: 0, home: Math.max(surfY + 50, v.y0) });
+  if (v.loops > 0) { v.loops = 0; m.burst = irand(...JL.burst); m.ph = m.cyc; }   // tapped: a few quick pulses, starting now
+  m.ph += dt;
+  if (m.ph >= m.cyc) {                  // the next pulse (or a skipped one, high up, to sink back down)
+    m.ph = 0;
+    if (m.burst > 0) { m.burst--; m.pulse = true; m.cyc = JL.burstCycle; m.sqT = JL.burstSqueeze; }
+    else { m.pulse = v.y > m.home - JL.band[0]; m.cyc = rand(...JL.cycle) * (v.y > m.home + JL.band[1] ? 0.7 : 1); m.sqT = JL.squeeze; }
+  }
+  m.sq = m.pulse ? jellySq(m.ph, m.sqT) : 0;
+  if (m.pulse && m.ph < m.sqT) m.vy -= JL.push * UK * dt * (m.sqT === JL.burstSqueeze ? 1.4 : 1);   // the squeeze pushes it up
+  m.vy += (JL.sink * UK - m.vy) * Math.min(1, dt * JL.drag);   // then it slows and sinks
+  v.y = Math.max(surfY + 30, v.y + m.vy * dt);
+  const [gx] = gradAt(v.x, v.y), staying = v.stay && T < v.stay;
+  const cur = 0.55 + 0.6 * Math.max(0, Math.sin(v.t * 0.23 + v.ph));   // the current comes and goes, so it drifts unevenly
+  v.x += (v.dir * visSp(V) * cur * (staying ? 0.5 : 1) + clamp(gx * 0.15, -0.6, 0.6)) * k;   // a slow drift its way, nudged by ripples
+  if (staying) { if (v.x < W * 0.12 && v.dir < 0) v.dir = 1; else if (v.x > W * 0.88 && v.dir > 0) v.dir = -1; }   // stays on screen while you keep tapping
+  m.arm += (m.sq - m.arm) * Math.min(1, dt * 2.5);   // the arms lag behind the bell
+}
+function drawJellyVisitor(v) {
+  const V = VIS.jelly, m = v.jm, sq = m ? m.sq : 0, arm = m ? m.arm : 0;
+  const dome = sq > 0.7 ? 'sq' : sq > 0.33 ? 'mid' : 'wide', sw = Math.sin(v.t * 1.3 + v.ph);
+  const arms = arm > 0.6 ? 'sq' : arm > 0.3 ? 'mid' : sw < -0.45 ? 'swL' : sw > 0.45 ? 'swR' : 'wide';
+  const [gx, gy] = gradAt(v.x, v.y);
+  drawArt(jellyPose(dome, arms).R[0], v.x + gx, v.y + gy, visFs(V), 0.85, V.emissive, Math.round((8 + 8 * (1 - LIGHT)) / 4) * 4);
+}
 function drawVisitor(v) {
   if (fwDrawsVis(v)) return;
   if (v.type === 'octopus') { drawOctoVisitor(v); return; }
   if (v.type === 'dugong') { drawDugongVisitor(v); return; }
   if (v.type === 'oldturtle') { drawOldTurtleVisitor(v); return; }
   if (v.type === 'shoal') { drawShoalVisitor(v); return; }
+  if (v.type === 'jelly') { drawJellyVisitor(v); return; }
   const V = VIS[v.type], frames = v.dir > 0 ? V.R : V.L, fi = Math.floor(v.t * 2.5) % frames.length;
   const [gx, gy] = gradAt(v.x, v.y);
   const alpha = V.far ? V.far * (0.6 + 0.4 * LIGHT) : V.emissive ? 0.9 : 1;
@@ -11036,19 +11093,26 @@ function pfCrab(d) {
   };
   return M;
 }
-function pfMoonJelly() {                // a pulsing see-through bell with four pink rings, a fringe of fine tentacles and frilly arms
-  const B = '#e0aaff', TN = '#ff9ff3', M = { x0: -.95, x1: .95, y0: -.7, y1: 1.45, ax: 0, ay: 0, noFlip: true };
+function pfMoonJelly() {                // v29 (Crim, from her photos): a clear white bell with four pink horseshoe rings, a fine fringe and four frilly arms
+  const B = '#eef3ff', TN = '#ff9fc8', AR = '#eadff7', M = { x0: -.95, x1: .95, y0: -.85, y1: 1.3, ax: 0, ay: 0, noFlip: true };
   M.sample = (x, y, o) => {
-    const p = .5 + .5 * Math.sin(o.t * 1.8), rx = .85 - .1 * p, ry = .55 + .08 * p, rm = o.px * .5;
-    if (y < .05 && pfEl(x, y, 0, .05, rx, ry) < 1) {
-      const nx = x / rx, ny = (y - .05) / ry, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
-      for (const g of [-.42, -.14, .14, .42]) if (pfEl(x, y, g * rx, -.1 * ry, .14 * rx, .2 * ry) < 1 && pfEl(x, y, g * rx, -.1 * ry, .07 * rx, .1 * ry) >= 1) return { k: TN, L: .9, em: .5, ch: 'o' };
-      return { k: B, L: .3 + .55 * nz, em: .3, ch: Math.abs(Math.sin(Math.atan2(x, .05 - y) * 8)) < .1 && nz > .3 ? ':' : null };
+    // how squeezed the bell is: the tank jelly's own pulse in the follow cam, else a pulse every 3 s (quick squeeze, slow relax)
+    const sq = o.st && o.st.sq != null ? o.st.sq : jellySq(((o.t % 3) + 3) % 3, JL.squeeze);
+    const rx = .9 - .24 * sq, ry = .5 + .16 * sq, cy = .05 - .1 * sq, rm = o.px * .5;
+    if (y < cy && pfEl(x, y, 0, cy, rx, ry) < 1) {
+      const nx = x / rx, ny = (y - cy) / ry, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+      for (const g of [-.46, -.16, .16, .46]) {   // the four pink horseshoes, open towards the middle of the bell
+        const gx = g * rx, gy = cy - .42 * ry, ex = .15 * rx, ey = .26 * ry, e = pfEl(x, y, gx, gy, ex, ey);
+        if (e < 1 && e > .4) { const dx = (x - gx) / ex, dy = (y - gy) / ey, d = Math.hypot(dx, dy) || 1; if ((dx * -Math.sign(g) + dy * .3) / d < .6) return { k: TN, L: .95, em: .6, ch: 'o' }; }
+      }
+      if (pfEl(x, y, 0, cy - .38 * ry, .1 * rx, .12 * ry) < 1) return { k: [TN, .55, B], L: .7, em: .3, ch: ':' };   // the stomach
+      return { k: B, L: .2 + .45 * nz, em: .25, ch: null };
     }
-    if (y >= .05 && y < .32 && Math.abs(x) < rx * .98 && Math.sin(x * 30 + o.t * 3) > .2) return { k: B, L: .55, em: .3, ch: '|' };
-    for (let i = 0; i < 4; i++) {
-      const bx = -.24 + i * .16, a = Math.sin(o.t * 1.3 + i * 1.7) * .18, T = pfTube(pfCurve([bx, .05], [bx + a, .6], [bx * 1.3 - a * .5, 1.4], .08, .03, 8), x, y, rm);
-      if (T) return { k: [TN, .3, '#ffffff'], L: .7, em: .35, ch: ((T.u * 10) % 1) < .5 ? '}' : '{' };
+    if (y >= cy && y < cy + .16 + .1 * sq && Math.abs(x) < rx * (.98 - .1 * sq) && Math.sin(x * 48) > .4) return { k: B, L: .45, em: .25, ch: "'" };   // the fine fringe
+    for (let i = 0; i < 4; i++) {         // frilly mouth arms: streaming straight on the squeeze, swaying as it relaxes
+      const bx = -.2 + i * .133, a = Math.sin(o.t * 1.3 + i * 1.7) * .17 * (1 - .6 * sq);
+      const T = pfTube(pfCurve([bx, cy], [bx + a, .6], [bx * 1.3 - a * .6, 1.22], .075, .03, 10), x, y, rm);
+      if (T) return { k: [AR, .25, '#ffffff'], L: .7, em: .35, ch: Math.abs(T.n) > .55 ? '~' : ((T.u * 10) % 1) < .5 ? '}' : '{' };
     }
     return null;
   };
@@ -11791,7 +11855,7 @@ function fwCritter(kind, it) {
   const octo = it.type === 'octopus';   // v29: sized by its head, as big as in the tank
   return { M: pfModel('v', it.type), sw: octo ? VIS_OCTO_HEAD.R[0].w * cwAt(visFs(V) * OV.headK) : V.R[0].w * cwAt(visFs(V)), x: it.x + gx, y: it.y + gy, dir: (it.type === 'otter' ? -1 : 1) * (it.dir || 1),   // the otter floats feet first
     col: PF_VIS_COL[it.type] || '#ffffff', pal: PF_VIS_PAL[it.type] || null, octo, glow: V.emissive || null, em: V.emissive ? .3 : 0, hide: false, ph: it.ph || 0,
-    st: { walk: true, graze: !!(it.dm && it.dm.k === 'graze'), nap: it.type === 'oldturtle' && otNapping(it), blink: it.type === 'oldturtle' && /blink|nap/.test(otHead(it)) },
+    st: { walk: true, sq: it.type === 'jelly' && it.jm ? it.jm.sq : undefined, graze: !!(it.dm && it.dm.k === 'graze'), nap: it.type === 'oldturtle' && otNapping(it), blink: it.type === 'oldturtle' && /blink|nap/.test(otHead(it)) },
     rot: it.type === 'dugong' || it.type === 'oldturtle' ? (it.tilt || 0) * (it.dir || 1) : 0 };   // v29: the Dugong and the Old Turtle tilt as in the tank
 }
 const fwCritterDims = G => [G.sw, G.sw * (G.M.y1 - G.M.y0) / (G.M.x1 - G.M.x0)];
