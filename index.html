@@ -692,7 +692,7 @@ const SPECIES = {
     mask: ['ddddddddddddddddddwo', ' fffffffffffffff    '], pal: { d: '#8b7a6e', f: '#b5a597', o: '#e39a58', w: '#ffffff' }, desc: 'Long and slow, it glides along the bottom on one long rippling fin. Sparks now and then, and glows faintly at night.' },
   // a fan of spines up, the face, fins down, all in red and white stripes
   lionfish: { name: 'Lionfish', price: 800, rate: 4.2, speed: 0.5, fs: 17, cm: 35,
-    frames: [['  \\\\|///   ', '>=|)|)|( °>', '   //|\\\\   '], ['  \\\\|///   ', '}=|)|)|( °>', '   //|\\\\   ']],
+    frames: [['  \\\\|///   ', '{:|)|)|( °>', '   //|\\\\   '], ['  \\\\|///   ', '<:|)|)|( °>', '   //|\\\\   ']],
     mask: ['  rwrwrw   ', 'rrwrwrwr Er', '   rwrwr   '], pal: { r: '#d2452f', w: '#f6efe6', E: '#ffffff' }, desc: 'Dramatic spines. Likes to stalk the little fish (harmlessly).' },
   // v29 (Crim, from her photo): a tall flat disc cut off behind, where a pale scalloped clavus stands in for a tail, and
   // two long fins standing straight up and down at the back, leaning back a little. They beat together: the two frames
@@ -751,7 +751,7 @@ const FRY_ART = {
   archer: [[' _;_ ', '{(|°>'], [' sks ', 'sbkEb']],
   puffer: [[' ,. ', '{(°)'], [' ss ', 'fsEs']],
   koi: [['~((°>'], ['wooEo']],
-  lionfish: [['  \\\\ ', '{)|°>', ' // '], ['  rw ', 'wrwEr', ' wr ']],
+  lionfish: [['  \\\\ ', '{:)°>', ' // '], ['  rw ', 'wrwEr', ' wr ']],
   shark: [['  |\\  ', '~=#=#°)'], ['  dl  ', 'dlddlwl']],
   eel: [['-=====°)', ' ~~~~   '], ['ddddddEo', ' ffff   ']],
   mola: [[" '^' ", '<(°)>', ' ,v, '], [' fff ', 'fbEbf', ' fff ']],   // v29: a real sunfish larva, a tiny spiky star
@@ -3465,7 +3465,8 @@ const AI = {
   },
   koi: { target(f) { if (Math.random() < 0.22) { f.linger = rand(3, 8) * (1 + 0.6 * quietK); f.lx = f.x; f.ly = f.y; f.rested = true; }   // v28: now and then it pauses on its loop
     f.loopA = (f.loopA ?? rand(0, 6)) + 0.5 * (f.id % 2 ? 1 : -1); const span = sandY - surfY; f.tx = W / 2 + Math.cos(f.loopA) * W * 0.32; f.ty = surfY + span * 0.38 + Math.sin(f.loopA) * span * 0.18; f.tt = rand(1.2, 2.2); } },
-  lionfish: { target(f, S, dm) { const c = coverSpots(); if (!f.prey && c.length && Math.random() < 0.6) { const b = itemBox(pick(c)); f.tx = clamp(b.x + rand(-1, 1) * (b.w / 2 + 10), 30, W - 30); f.ty = b.y1 - dm.h / 2 - 8; f.tt = rand(8, 16); } } },
+  lionfish: { speed: f => f.lfFace > T ? 0.15 : 1,   // v29: holds still while it faces a tap (see startle)
+    target(f, S, dm) { const c = coverSpots(); if (!f.prey && c.length && Math.random() < 0.6) { const b = itemBox(pick(c)); f.tx = clamp(b.x + rand(-1, 1) * (b.w / 2 + 10), 30, W - 30); f.ty = b.y1 - dm.h / 2 - 8; f.tt = rand(8, 16); } } },
   // v25.1: rests on the sand a lot, walks along on its fins now and then, and the small fish give it room
   shark: {
     speed: f => f.walk > 0 ? 0.45 : 1,
@@ -4254,6 +4255,10 @@ function startle(px, py, radius, power, big, soft) {   // soft: just a gentle nu
     }
     if (f.sp === 'mola' && !f.bask) {   // v29: a sunfish doesn't bolt: it slowly turns to look at you and blinks (a tap still ends its sunbathing)
       if (d < radius && big) { f.dir = dx < 0 ? 1 : -1; f.mLook = T + MOLA.look; f.vx *= 0.3; f.vy *= 0.3; f.tx = clamp(f.x + f.dir * 30 * UK, 30, W - 30); f.ty = f.y; f.tt = MOLA.look; f.hold = null; }
+      continue;
+    }
+    if (f.sp === 'lionfish') {   // v29: a lionfish doesn't bolt: it turns to face the tap, spines toward it, and holds still a moment
+      if (d < radius && big) { f.dir = dx < 0 ? 1 : -1; f.lfFace = T + rand(1.5, 2.5); f.vx *= 0.3; f.vy *= 0.3; f.tx = f.x; f.ty = f.y; f.tt = 2; f.prey = null; f.hold = null; }
       continue;
     }
     if (f.trait === 'curious') {   // curious fish come to see what happened
