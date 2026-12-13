@@ -694,11 +694,14 @@ const SPECIES = {
   lionfish: { name: 'Lionfish', price: 800, rate: 4.2, speed: 0.5, fs: 17, cm: 35,
     frames: [['  \\\\|///   ', '>=|)|)|( °>', '   //|\\\\   '], ['  \\\\|///   ', '}=|)|)|( °>', '   //|\\\\   ']],
     mask: ['  rwrwrw   ', 'rrwrwrwr Er', '   rwrwr   '], pal: { r: '#d2452f', w: '#f6efe6', E: '#ffffff' }, desc: 'Dramatic spines. Likes to stalk the little fish (harmlessly).' },
-  // huge, round and flat, with tall fins swept back above and below, and a frilly clavus where a tail would be
+  // v29 (Crim, from her photo): a tall flat disc cut off behind, where a pale scalloped clavus stands in for a tail, and
+  // two long fins standing straight up and down at the back, leaning back a little. They beat together: the two frames
+  // swing them from leaning back to upright. Grey-brown back and fins, a pale silvery belly, a small eye and mouth.
   mola: { name: 'Ocean Sunfish', price: 1200, rate: 6.2, speed: 0.38, fs: 20, cm: 180,
-    frames: [[' \\\\       ', '  \\\\      ', "(,-''''-. ", '{(:.::.:°)', "(`-....-' ", '  //      ', ' //       '],
-      ['  ||      ', '  \\\\      ', "(,-''''-. ", '}(:.::.:°)', "(`-....-' ", '  //      ', '  ||      ']],
-    mask: [' ff       ', '  ff      ', 'fbbbbbbbb ', 'fbsbssbswb', 'fbbbbbbbb ', '  ff      ', ' ff       '], pal: { b: '#cfd9e0', f: '#93a3b2', s: '#a9b6c1', w: '#ffffff' }, desc: 'Huge, round and flat. Rises to the surface now and then to sunbathe on its side.' },
+    frames: [['  |\\      ', '  | \\     ', " .-'''-.  ", '{ :.:. `. ', '{ .:.: ° )', "{ :.:. ,' ", " `-...-'  ", '  | /     ', '  |/      '],
+      ['  ||      ', '  ||      ', " .-'''-.  ", '( :.:. `. ', '( .:.: ° )', "( :.:. ,' ", " `-...-'  ", '  ||      ', '  ||      ']],
+    mask: ['  fff     ', '  fff     ', ' ddddddd  ', 'c ssss dd ', 'c pppp w d', 'c llll ll ', ' lllllll  ', '  fff     ', '  fff     '],
+    pal: { b: '#a9aeb0', d: '#7f7b76', f: '#8a8580', s: '#9a9fa2', p: '#c3c8ca', l: '#dfe3e4', c: '#ece9e2', w: '#ffffff' }, desc: 'Huge, tall and flat, with no real tail. Flaps its two long fins together, and rises now and then to sunbathe on its side.' },
   // v28: a coconut octopus: a speckled reddish-brown dome, an eye up front, and arms that curl and walk along the sand.
   // More often than not it settles onto a rock, a decoration or a project and takes on its colors (see "camouflage").
   octo: { name: 'Coconut Octopus', price: 950, rate: 5.0, speed: 0.45, fs: 14, cm: 40, bottom: true, camo: true,
@@ -751,11 +754,12 @@ const FRY_ART = {
   lionfish: [['  \\\\ ', '{)|°>', ' // '], ['  rw ', 'wrwEr', ' wr ']],
   shark: [['  |\\  ', '~=#=#°)'], ['  dl  ', 'dlddlwl']],
   eel: [['-=====°)', ' ~~~~   '], ['ddddddEo', ' ffff   ']],
-  mola: [[' \\ ', '{(°)', ' / '], [' f ', 'fbEb', ' f ']],
+  mola: [[" '^' ", '<(°)>', ' ,v, '], [' fff ', 'fbEbf', ' fff ']],   // v29: a real sunfish larva, a tiny spiky star
   octo: [['(:°)', '/)\\)'], ['msEm', 'aaaa']],
   banggai: [[' /| ', '<|°>'], [' kk ', 'skks']],   // v29: a dark eye, like the drawn one
   seadragon: [[' °=', ',| ', ' |\'', ' ~ '], [' pt', 'at ', ' ta', ' t ']],   // v29: a little brown twig
 };
+SPECIES.mola.blink = SPECIES.mola.frames.map(fr => fr.map(r => r.replace('°', '-')));   // v29: its eye shut for a blink
 SPECIES.octo.head = SPECIES.octo.frames.map(fr => fr.slice(0, 2));   // v28: the tank draws its arms live, under this
 for (const k in SPECIES) { const S = SPECIES[k]; S.glowCol = Object.values(S.pal)[0]; S.pal.E = '#ffffff'; S.fry = [FRY_ART[k][0]]; S.fryMask = FRY_ART[k][1]; }
 /* Fishdex flavor text: what each species is like (and how it behaves), and what each color looks like */
@@ -782,7 +786,7 @@ const LORE = {
   lionfish: 'Lurks beside rocks and stalks the small fish. It never catches them, but it never stops trying.',
   shark: 'A small shark that spends much of the day lying on the sand. Now and then it walks along on its fins instead of swimming, and the little fish always give it plenty of room.',
   eel: 'Long, slow and very calm. Winds along the bottom like a ribbon. Every so often a little spark runs up the nearest plant, and at night it glows faintly.',
-  mola: 'The biggest fish you can keep. Drifts about slowly, and on bright days it rises to the surface and lies on its side to sunbathe. Cleaner shrimp adore it.',
+  mola: 'The biggest fish you can keep. It has no real tail: it swims by flapping its two tall fins together, and slurps up any jelly that drifts past. On bright days it rises to the surface and lies on its side to sunbathe, and little striped fish come to pick it clean. Cleaner shrimp adore it. Its babies are tiny spiky stars.',
   octo: 'Not a fish either, and it knows it. Walks along the sand on its arms, then drapes itself over a rock, a decoration or a project and slowly turns the same color, until it looks like just another lumpy stone. Tap it and it flinches; poke it a third time and it gets up, stretches and wanders off somewhere else.',
   banggai: 'Found wild in just one small corner of the ocean, and bred in the Reef Fund nursery. It hangs almost perfectly still near cover, and the fathers carry the eggs in their mouths until they hatch.',
   seadragon: 'A cousin of the seahorse that looks like a floating piece of seaweed. It barely moves its fins and drifts with the water. It can’t hold on with its tail the way a seahorse does, so it parks beside a plant and sways along with it, hidden so well you can look straight at one and miss it. Tap near it and its leaves shiver. The fathers carry the eggs, in a pink patch under the tail, until they hatch.',
@@ -2819,7 +2823,7 @@ function remapWorld(o) {
   const fx = x => x / o.W * W, fy = y => surfY + (y - o.surfY) / Math.max(1, o.sandY - o.surfY) * (sandY - surfY);
   for (const f of state.fish) {
     f.x = clamp(fx(f.x), 40, W - 40); f.y = clamp(fy(f.y), surfY + 20, sandY - 10); f.tx = fx(f.tx); f.ty = fy(f.ty); f.tt = 0;
-    f.climb = null; f.jump = null; f.burrow = null; f.burrowAt = null; f.hideGoal = null; f.bask = null; f.zap = null;
+    f.climb = null; f.jump = null; f.burrow = null; f.burrowAt = null; f.hideGoal = null; f.bask = null; f.zap = null; f.mJel = null; f.mPil = null;
   }
   for (const f of state.back) if (f._bv) { f._bv.x = clamp(fx(f._bv.x), 26, W - 26); f._bv.lane = fy(f._bv.lane); }
   for (const v of visitors) { const V = VIS[v.type], a = V.R[0], fs = visFs(V); v.x = fx(v.x); v.y = v.y0 = fy(v.y0); v.loop = null; v.w = a.w * cwAt(fs); v.h = a.h * lhAt(fs); }
@@ -3034,6 +3038,7 @@ function updateFood(dt) {
 
 /* ---------------- fish behaviour ---------------- */
 function poseOf(f) { const S = SPECIES[f.sp], st = stageOf(f.xp); if (S.tank) return st === 0 ? 'tankFry' : 'tank';   // v29: the Banggai's own tank glyphs
+  if (st > 0 && S.blink && f.mLook > T && f.mLook - T < 1.5 && f.mLook - T > 1.2) return 'blink';   // v29: the sunfish blinks as it looks at you
   return st === 0 ? 'fry' : (f.puff > 0 && S.puff ? 'puff' : 'frames'); }
 // size of a fish on screen; only changes with growth stage, puffing or a relayout, so it's memoized
 let dimsGen = 0;
@@ -3503,12 +3508,14 @@ const AI = {
     },
   },
   // v25.1: drifts about slowly, and on bright days rises to the surface to sunbathe on its side (see baskStep)
+  // v29: it chases a passing jelly, keeps a little striped company and turns to look at a tap (see molaKinStep)
   mola: {
+    speed: f => f.mLook > T ? 0.4 : 1,
     target(f, S, dm, asleep) {
       f.ty = rand(surfY + dm.h * 0.7, surfY + (sandY - surfY) * 0.6); f.tx = clamp(f.x + rand(-200, 200), 30, W - 30); f.tt = rand(6, 14);
-      if (!asleep && LIGHT > 0.45 && (f.baskCD ?? 1) <= 0 && Math.random() < 0.5) { f.bask = { ph: 'up', t: 0 }; f.baskCD = rand(90, 200); }
+      if (!asleep && !f.mJel && LIGHT > 0.45 && (f.baskCD ?? 1) <= 0 && Math.random() < 0.5) { f.bask = { ph: 'up', t: 0 }; f.baskCD = rand(90, 200); }
     },
-    tick(f, S, dm, dt) { f.baskCD = (f.baskCD ?? rand(30, 90)) - dt; },
+    tick(f, S, dm, dt, asleep, food) { f.baskCD = (f.baskCD ?? rand(30, 90)) - dt; molaKinStep(f, dm, dt, asleep, food); },
   },
 };
 // v25.1: the eel's spark climbs the plant a step at a time
@@ -3536,6 +3543,93 @@ function baskStep(f, dm, dt) {
     if (Math.random() < dt * 0.35) disturb(f.x + rand(-dm.w / 2, dm.w / 2), surfY + 3, 1, 1);
     if (b.t > b.dur) { b.ph = 'down'; b.t = 0; }
   } else { f.y += 0.35 * UK * k; if (b.t > 1.6) { f.bask = null; f.tt = 0; } }
+}
+/* v29 (Crim): the sunfish's small company, kept on the fish for the visit (never saved).
+   - Jellies: now and then a tiny see-through jelly drifts in near it, pulsing; it swims slowly over and slurps it up, with
+     a puff of bubbles. Just for looks: no food, no xp. An uneaten jelly fades away.
+   - Striped fish: now and then one or two little black-and-white banded fish swim in from the side, keep beside it and dart
+     in to peck at its skin, then swim off again. They leave early when it sunbathes or sleeps.
+   - A tap nearby (see startle): it slowly turns to look at you and blinks. No bolting. */
+const MOLA = { jelly: [35, 80], jellyLife: 32, pilots: [60, 120], pilot1: [15, 45], pilotFor: [20, 40], look: 2.6, fs: 11 };
+function molaKinStep(f, dm, dt, asleep, food) {
+  const k = dt * 60, st = stageOf(f.xp);
+  // a jelly
+  const j = f.mJel;
+  if (!j) {
+    if (st > 0 && !asleep && !f.bask && !food && (f.jelCD = (f.jelCD ?? rand(...MOLA.jelly)) - dt) <= 0) {
+      f.jelCD = rand(...MOLA.jelly);
+      const side = f.x < W * 0.35 ? 1 : f.x > W * 0.65 ? -1 : Math.random() < 0.5 ? -1 : 1;
+      f.mJel = { x: clamp(f.x + side * rand(70, 150) * UK, 30, W - 30), y: clamp(f.y + rand(-60, 60) * UK, surfY + dm.h * 0.55 + 10, sandY - dm.h * 0.45), t: 0, ph: rand(0, 6), a: 0, go: false };
+    }
+  } else {
+    j.t += dt;
+    j.x = clamp(j.x + Math.sin(j.t * 0.4 + j.ph) * 0.04 * k, 20, W - 20);
+    // a push up with each pulse, then a slow sink; kept to depths its mouth can reach
+    j.y = clamp(j.y + (Math.max(0, Math.sin(j.t * 2.2 + j.ph)) * -0.35 + 0.08) * UK * k, surfY + dm.h * 0.55 + 10, sandY - dm.h * 0.45);
+    const gone = j.t > MOLA.jellyLife || asleep || f.bask || st === 0;
+    j.a = gone ? j.a - dt : Math.min(1, j.a + dt * 0.8);
+    if (gone) { if (j.a <= 0) f.mJel = null; }
+    else if (!food) {
+      const reach = dm.w * 0.45, mx = f.x + f.dir * reach;   // its mouth
+      if (Math.hypot(mx - j.x, f.y - j.y) < Math.max(12 * UK, dm.h * 0.12)) {   // slurp
+        f.mJel = null;
+        for (let i = 0; i < 4; i++) spawnBubble(j.x + rand(-5, 5), j.y + rand(-4, 4), 0.1, null, true);
+        for (let i = 0; i < 3; i++) parts.push({ x: j.x + rand(-6, 6), y: j.y + rand(-4, 4), vy: -rand(0.1, 0.3), vx: rand(-0.2, 0.2), ch: '°', color: '#dff3ff', t: -i * 0.08, life: 0.7 });
+        Snd.bubble(0.35);
+      } else {
+        if (Math.abs(j.x - f.x) > dm.w * 0.2) f.dir = j.x > f.x ? 1 : -1;
+        j.go = true;                     // updateFish steers it there
+      }
+    }
+    if (f.mJel && (gone || food)) f.mJel.go = false;
+  }
+  // the little striped fish
+  const P = f.mPil;
+  if (!P) {
+    if (st > 0 && !asleep && !f.bask && (f.pilCD = (f.pilCD ?? rand(...MOLA.pilot1)) - dt) <= 0) {
+      f.pilCD = rand(...MOLA.pilots);
+      const n = Math.random() < 0.55 ? 2 : 1, from = f.x < W / 2 ? -30 : W + 30;
+      f.mPil = { t: 0, dur: rand(...MOLA.pilotFor), fish: Array.from({ length: n }, (_, i) => ({ x: from + rand(-15, 15), y: f.y + rand(-50, 50) * UK, a: i ? rand(0.6, 1.6) : rand(-2.4, -0.8), ph: rand(0, 6), peck: rand(0.8, 2.5), pk: 0, fd: from < 0 ? 1 : -1 })) };
+    }
+  } else {
+    P.t += dt;
+    const leave = P.t > P.dur || asleep || f.bask;
+    let out = 0;
+    for (const e of P.fish) {
+      if (leave) {
+        const ex = e.x < W / 2 ? -40 : W + 40; e.fd = ex < 0 ? -1 : 1;
+        e.x += e.fd * 1.4 * UK * k; e.y += Math.sin(T * 3 + e.ph) * 0.2 * k;
+        if (e.x < -30 || e.x > W + 30) out++;
+        continue;
+      }
+      if ((e.peck -= dt) <= 0) { e.peck = rand(1.2, 3.5); e.pk = 1; e.a += rand(-0.5, 0.5); }   // darts in to peck, at a slightly new spot
+      e.pk = Math.max(0, e.pk - dt * 1.6);
+      const r = 1.18 - 0.3 * Math.sin(Math.min(1, e.pk) * Math.PI);   // just off its side, then in to the skin and back
+      const gx = f.x + Math.cos(e.a) * dm.w * 0.4 * r + Math.sin(T * 0.9 + e.ph) * 3, gy = f.y + Math.sin(e.a) * dm.h * 0.27 * r + Math.sin(T * 1.3 + e.ph) * 2;
+      const q = Math.min(1, dt * (e.pk > 0.2 ? 5 : 1.8)), vx = (gx - e.x) * q;
+      e.x += vx; e.y += (gy - e.y) * q;
+      e.fd = e.pk > 0.2 ? (f.x > e.x ? 1 : -1) : Math.abs(vx) > 0.4 ? Math.sign(vx) : f.dir;   // faces the skin while pecking
+    }
+    if (leave && out === P.fish.length) f.mPil = null;
+  }
+}
+function drawMolaKin(f) {
+  if (!f.mJel && !f.mPil) return;
+  const fs = MOLA.fs * UK, cw = cwAt(fs), lh = lhAt(fs);
+  ctx.save(); ctx.font = font(fs); ctx.textAlign = 'center'; ctx.shadowBlur = 0;
+  const j = f.mJel;
+  if (j && j.a > 0) {                  // a little see-through jelly: a bell and a few trailing strands that pulse
+    const p = Math.sin(j.t * 2.2 + j.ph) > 0;
+    ctx.globalAlpha = 0.6 * j.a; ctx.fillStyle = '#d6ecff'; ctx.fillText('(^)', j.x, j.y);
+    ctx.globalAlpha = 0.4 * j.a; ctx.fillStyle = '#f3c6e8'; ctx.fillText(p ? "'''" : "','", j.x, j.y + lh * 0.8);
+  }
+  if (f.mPil) for (const e of f.mPil.fish) {   // >:> banded black and white, facing its way
+    ctx.globalAlpha = 1 - 0.42 * (f.depth || 0);
+    const R = e.fd > 0, x0 = e.x - cw, y = e.y;
+    ctx.fillStyle = '#56606b'; ctx.fillText(R ? '>' : '<', x0, y);   // slate, not black, so it shows against the water ctx.fillText(R ? '>' : '<', x0 + cw * 2, y);
+    ctx.fillStyle = '#f4f2ea'; ctx.fillText(':', x0 + cw, y);
+  }
+  ctx.restore();
 }
 /* ---------------- v28: camouflage ----------------
    The Coconut Octopus (and any fish wearing the Camouflage dye) settles onto a rock, a decoration or the project and
@@ -3874,6 +3968,10 @@ function updateFish(f, dt, i) {
     tx = g.gx; ty = g.gy; f.tt = 0.3; maxS *= 1.1;
     if (Math.hypot(g.gx - f.x, g.gy - f.y) < 28 || g.t <= 0) dropGift(f, dm);
   }
+  else if (f.mJel && f.mJel.go && !asleep) {   // v29: a sunfish noses up to a passing jelly (molaKinStep slurps it)
+    const j = f.mJel; f.linger = 0; f.rested = false; f.tt = 0.5;
+    tx = clamp(j.x - f.dir * dm.w * 0.45, dm.w / 2 + 6, W - dm.w / 2 - 6); ty = j.y; maxS *= 1.3;
+  }
   else if (f.linger > 0) {             // v28: resting where it arrived, barely finning, drifting a little
     f.linger -= dt; maxS *= f.sandGo && !f.puffed ? 0.5 : 0.18; tx = f.lx + Math.sin(T * 0.4 + f.ph) * 4; ty = f.sandGo ? floorY - Math.max(0, Math.sin(T * 0.7 + f.ph)) * 3 : f.ly + Math.sin(T * 0.7 + f.ph) * 3;
     if (f.sandGo && !f.puffed && f.y > floorY - 3) {                   // touched down: a little puff of sand
@@ -4152,6 +4250,10 @@ function startle(px, py, radius, power, big, soft) {   // soft: just a gentle nu
     const dx = f.x - px, dy = f.y - py, d = Math.hypot(dx, dy) || 1;
     if (SPECIES[f.sp].sway) {      // v29: a sea dragon doesn't bolt: its leaves shiver, and it slowly turns to look
       if (d < radius) { f._quiv = T; if (big) f.dir = dx < 0 ? 1 : -1; if (!soft) { f.vx += dx / d * power * 0.15; f.vy += dy / d * power * 0.1; } }
+      continue;
+    }
+    if (f.sp === 'mola' && !f.bask) {   // v29: a sunfish doesn't bolt: it slowly turns to look at you and blinks (a tap still ends its sunbathing)
+      if (d < radius && big) { f.dir = dx < 0 ? 1 : -1; f.mLook = T + MOLA.look; f.vx *= 0.3; f.vy *= 0.3; f.tx = clamp(f.x + f.dir * 30 * UK, 30, W - 30); f.ty = f.y; f.tt = MOLA.look; f.hold = null; }
       continue;
     }
     if (f.trait === 'curious') {   // curious fish come to see what happened
@@ -7345,7 +7447,7 @@ function render() {
     for (const d of state.decor) if ((d.z || 0) === z) drawDecor(d);
     if (!follow) for (const f of state.fish) if (camoLayer(f) === z) drawCamo(f);   // v28: hiding on a decoration in this layer
     for (const p of state.plants) if ((p.z || 0) === z) drawPlant(p);
-    if (z === 0 && !follow) for (const f of state.fish) if (f.depth > 0.5 && !camoOn(f)) { drawFish(f); drawRadiant(f, 1); }   // v28: far fish swim behind the middle layer
+    if (z === 0 && !follow) for (const f of state.fish) if (f.depth > 0.5 && !camoOn(f)) { drawFish(f); drawRadiant(f, 1); if (f.sp === 'mola') drawMolaKin(f); }   // v28: far fish swim behind the middle layer
   }
   { const c = state.decor.find(d => d.type === 'cave'); if (c && c.z !== 2) drawEggs(c.x * W, duneY(c.x * W)); }
   if (!calmNow()) drawHikers('tank');   // v17 (v28: the calm tank leaves them out): hitchhikers on the sand, on stems and under rocks
@@ -7368,7 +7470,7 @@ function render() {
   for (const v of visitors) if (!VIS[v.type].emissive && !VIS[v.type].far) drawVisitor(v);
   // fish
   const sel = state.fish.find(f => f.id === selectedId);
-  if (!follow) { for (const f of state.fish) if (!(f.depth > 0.5) && !(camoOn(f) && camoLayer(f) !== null)) { drawFish(f); drawRadiant(f, 1); } if (!calmNow()) drawComps(); }   // v17: companions sit with their fish (v21.4: the follow cam draws both itself)
+  if (!follow) { for (const f of state.fish) if (!(f.depth > 0.5) && !(camoOn(f) && camoLayer(f) !== null)) { drawFish(f); drawRadiant(f, 1); if (f.sp === 'mola') drawMolaKin(f); } if (!calmNow()) drawComps(); }   // v17: companions sit with their fish (v21.4: the follow cam draws both itself)
   drawFrontLayer();
   if (!follow) for (const f of state.fish) { const z = camoLayer(f); if (z !== null && z >= 2) drawCamo(f); }   // v28: hiding on something in the front rows
   if (petting && performance.now() - petting.t > 150) {
@@ -8950,7 +9052,7 @@ function moveToBack(f) {
   if (!backCap()) { toast('Buy a Back Tank in Shop → Upgrades'); return false; }
   if (roomBack() <= 0) { toast(`The back tank is full (${backCap()} fish)`); return false; }
   unpair(f); state.fish = state.fish.filter(x => x !== f);
-  for (const k of ['hide', 'hideGoal', 'hold', 'admire', 'prey', 'climb', 'burrow', 'burrowAt', 'jump', 'emo', 'inspect', '_bv', 'wish', 'gift', 'bask', 'zap', 'camo']) f[k] = null;
+  for (const k of ['hide', 'hideGoal', 'hold', 'admire', 'prey', 'climb', 'burrow', 'burrowAt', 'jump', 'emo', 'inspect', '_bv', 'wish', 'gift', 'bask', 'zap', 'camo', 'mJel', 'mPil']) f[k] = null;
   if (fishCardId === f.id) closeFishCard(); if (selectedId === f.id) selectedId = null;
   state.back.push(f); backView(f).x = clamp(f.x, 30, W - 30); f._bv.show = true;
   { const c = compOn(f); if (c) { c.x = null; c.mom = null; } }   // v17: its companion goes with it
@@ -9216,7 +9318,8 @@ function pfFish(d) {
     let maxR = 0, x0 = 9, x1 = -9, y0 = 9, y1 = -9;
     for (const [x, y] of outer) maxR = Math.max(maxR, Math.hypot(x - root[0], y - root[1]));
     for (const [x, y] of poly) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-    return { kind, poly, root, maxR, bb: [x0 - .06, y0 - .12, x1 + .06, y1 + .12] };
+    const sw = d.finSwing && (kind === 'dorsal' || kind === 'anal') ? d.finSwing * maxR : 0;   // v29: room for a swinging fin
+    return { kind, poly, root, maxR, bb: [x0 - .06 - sw, y0 - .12, x1 + .06 + sw, y1 + .12] };
   });
   let ymax = T.TH * 1.15;
   for (let i = 0; i <= 40; i++) { const x = -1 + i / 20; ymax = Math.max(ymax, ht(x) * 1.05, hb(x) * 1.05); }
@@ -9296,8 +9399,12 @@ function pfFishSample(M, x, y, o) {
   const fy = o.puff && d.flare ? yp / (1 + 0.22 * o.puff) : yp, fx = o.puff && d.flare ? x / (1 + 0.08 * o.puff) : x;
   for (const f of M.fins) {
     const fb = f.bb; if (fx < fb[0] || fx > fb[2] || fy < fb[1] || fy > fb[3]) continue;
-    const yf = fy - 0.03 * Math.sin(o.fl + fx * 4);
-    if (pfPoly(f.poly, fx, yf)) { const dx = fx - f.root[0], dy = yf - f.root[1]; return pfFinHit(M, { kind: f.kind, dx, dy, r: Math.min(1, Math.hypot(dx, dy) / f.maxR) }, x, yp, o); }
+    let qx = fx, yf = fy - 0.03 * Math.sin(o.fl + fx * 4);
+    if (d.finSwing && (f.kind === 'dorsal' || f.kind === 'anal')) {   // v29: the sunfish's two tall fins beat together, swinging about their roots in step
+      const th = d.finSwing * Math.sin(o.tp * 0.45) * (f.kind === 'dorsal' ? 1 : -1), c = Math.cos(th), s = Math.sin(th), rx = qx - f.root[0], ry = yf - f.root[1];
+      qx = f.root[0] + rx * c + ry * s; yf = f.root[1] - rx * s + ry * c;
+    }
+    if (pfPoly(f.poly, qx, yf)) { const dx = qx - f.root[0], dy = yf - f.root[1]; return pfFinHit(M, { kind: f.kind, dx, dy, r: Math.min(1, Math.hypot(dx, dy) / f.maxR) }, x, yp, o); }
   }
   return pfTailHit(M, x, yp, o);
 }
@@ -9660,20 +9767,29 @@ const PF_SPECIES = {
   eel: () => pfElectric(),
   // v27: redrawn from a photo. A tall disc cut off square at the back, where a frilly clavus stands in for a tail, with a
   // tall pointed fin above and below, a small eye, a small round mouth and a little pectoral fin
-  mola: () => pfFish({ body: { H: .8, peak: .5, b: .5, ped: .72, kt: 1, kb: 1 }, wave: .006, rays: 28, shine: .2, gill: -9,
+  // v29 (Crim's photo): grey-brown back and fins, a pale silvery belly with faint creases, a grey band where the body meets
+  // the clavus, pale round scallops along it, and the two tall fins swinging together (finSwing)
+  mola: () => pfFish({ body: { H: .8, peak: .5, b: .5, ped: .72, kt: 1, kb: 1 }, wave: .006, rays: 28, shine: .2, gill: -9, finSwing: .16,
     top: [[-1, .72], [-.7, .84], [-.3, .88], [.1, .82], [.45, .67], [.7, .5], [.87, .32], [.96, .17], [1, .02]],
     bot: [[-1, .72], [-.7, .83], [-.3, .86], [.1, .8], [.45, .65], [.7, .47], [.87, .29], [.96, .14], [1, .02]],
-    tail: { type: 'clavus', T: .27, TH: .72, amp: .04, flow: .02, lobes: 4.5 },
-    fins: [['dorsal', -.12, -.68, -1, [[-.76, -.92], [-.86, -1.35], [-.84, -1.72], [-.7, -1.7], [-.44, -1.26], [-.2, -.96]]],
-      ['anal', -.12, -.68, 1, [[-.76, .92], [-.86, 1.35], [-.84, 1.72], [-.7, 1.7], [-.44, 1.26], [-.2, .96]]]],
-    pect: { x: .38, y: -.04, len: .22, wid: .1, ang: 2.95, flap: .3 }, eye: { x: .64, y: -.16, r: .065, iris: '#d6e2ea' },
+    tail: { type: 'clavus', T: .34, TH: .72, amp: .04, flow: .02, lobes: 4.5 },
+    fins: [['dorsal', -.14, -.66, -1, [[-.72, -.9], [-.76, -1.3], [-.72, -1.66], [-.58, -1.7], [-.4, -1.32], [-.22, -.94]]],   // v29: tall and nearly upright, leaning back a little
+      ['anal', -.14, -.66, 1, [[-.72, .9], [-.76, 1.3], [-.72, 1.66], [-.58, 1.7], [-.4, 1.32], [-.22, .94]]]],
+    pect: { x: .38, y: -.04, len: .22, wid: .1, ang: 2.95, flap: .3 }, eye: { x: .64, y: -.16, r: .065, iris: '#8d8b86' },
     front(x, yp) {
       if (pfEl(x, yp, .975, 0, .045, .055) < 1) return { k: ['b', .55, BLK], L: .6, ch: 'o' };   // a small round mouth
-      if (Math.abs(x - .46) < .02 && Math.abs(yp + .02) < .1) return { k: ['f', .4, BLK], L: .5, ch: ')' };   // the gill opening
+      if (Math.abs(x - .46) < .02 && Math.abs(yp + .02) < .1) return { k: ['d', .3, BLK], L: .6, ch: ')' };   // the gill opening
       return null;
     },
-    paint: (x, yn) => { const n = pfHash(Math.floor(x * 7 + 20), Math.floor(yn * 4 + 9)); if (x < -.93) return ['f', .35, 'b']; return n > .8 ? ['b', .3, 'f'] : yn > .3 ? ['b', .5, '#eef3f6'] : yn < -.5 ? ['b', .35, 'f'] : 'b'; },
-    fin: (k, r) => k === 'tail' ? (r < .12 ? ['f', .5, '#3d4852'] : ['b', .25 + r * .4, '#f4f8fa']) : ['f', .1 + r * .35, '#5d6b78'] }),
+    paint: (x, yn) => {
+      const n = pfHash(Math.floor(x * 7 + 20), Math.floor(yn * 4 + 9));
+      if (x < -.9) return ['d', .45, 'b'];                                  // the grey band before the clavus
+      if (yn < -.45) return n > .8 ? ['d', .4, 's'] : ['d', .35, 'b'];       // the darker back
+      if (yn > .3) return x > -.5 && Math.sin(yn * 34 + Math.sin(x * 8) * 1.4) > .88 ? ['l', .45, 's'] : 'l';   // the pale belly, faintly creased
+      return n > .8 ? ['b', .4, 's'] : yn > 0 ? ['b', .55, 'l'] : 'b';
+    },
+    fin: (k, r, x, yp, h) => k === 'tail' ? (r < .14 ? ['d', .5, '#4a4642'] : h && Math.abs(Math.cos(clamp(h.v / .72, -1, 1) * Math.PI * 4.5)) > .55 && r > .45 ? 'c' : ['c', .45, 'b'])   // pale round scallops
+      : k === 'pect' ? ['b', .45, 'f'] : ['f', .1 + r * .3, '#5f5a54'] }),   // (the little pectoral fin is skin-grey, as in the photo)
   shrimp: () => pfShrimp('r', null),
   snail: () => pfSnail('b', 's'),
   loach: () => pfEel(),
