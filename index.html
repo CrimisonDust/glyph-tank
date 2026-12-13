@@ -1172,6 +1172,17 @@ const otMask = lines => lines.map((l, r) => l.split('').map((ch, c) => {   // fl
 const OT_POSE = {};
 function otPose(flip, head = 'side') { const k = flip + '|' + head; if (!OT_POSE[k]) { const l = otLines(flip, head); OT_POSE[k] = mkVis([l], otMask(l), OT_PAL, OT_PAL.r, {}); } return OT_POSE[k]; }
 const OT_NOSE = [12.5, -0.7];             // its nostrils, at the tip of its beak (in cells from the middle of its letters, facing right)
+// v29: the Reef Shoal's letters (Crim): a round ball of orange anthias ><> with a few pink-violet males >=>. In the tank each
+// fish swims as its own glyph (shoalVisStep); these letters are its Fishdex picture and the size of the ball (where a tap finds it).
+const SHOAL_ART = [
+  ['      ><>  ><>     ', '   ><>  >=>  ><>   ', ' ><>  ><>  ><>  ><>', '   ><>  ><>  >=>   ', '      ><>  ><>     '],
+  ['     ><>  ><>      ', '    ><>  >=>  ><>  ', '><>  ><>  ><>  ><> ', '    ><>  ><>  >=>  ', '     ><>  ><>      ']];
+const SH_PAL = { o: '#ffa040', t: '#e0702a', p: '#ff5fae', v: '#9a5cff' };   // female body, her tail; male body, his tail
+const shoalMask = lines => lines.map(l => {
+  const m = l.split('').map(() => ' ');
+  for (let i = 0; i < l.length - 2; i++) if (l[i] === '>' && (l[i + 1] === '<' || l[i + 1] === '=')) { const ml = l[i + 1] === '='; m[i] = ml ? 'v' : 't'; m[i + 1] = m[i + 2] = ml ? 'p' : 'o'; i += 2; }
+  return m.join('');
+});
 /* Visitors. w: spawn weight [day, night] (0 = never). zone: where they travel.
    hint: shown in the Fishdex until you meet them. Each one you tap for the first time adds +2% income. */
 const VIS = {
@@ -1251,11 +1262,9 @@ const VIS = {
   oldturtle: { R: ['glide', 'down'].map(f => otPose(f).R[0]), L: ['glide', 'down'].map(f => otPose(f).L[0]),
     speed: 0.22, fs: 13, zone: 'mid', bob: 5, bg: 'restored', fund: 1000000, name: 'Old Turtle', w: [2, 0.5],
     hint: `Starts visiting once the Reef Fund reaches ${fullN(reefAt('nursery'))}. Very slow and very old; naps on the sand, more at night.` },
-  // v29: from the Reef Fund at 750,000 given: a shoal of anthias, tiny orange and pink reef fish that only come back to a living reef
-  shoal: mkVis([
-    ['  ><>   >=>  ', '>=>  ><>   ><', '   ><>  >=>  ', ' ><>   ><>   '],
-    ['   ><>  >=>  ', ' >=>  ><>  ><', '  ><>   >=>  ', '><>   ><>    ']],
-    { '=': '#ff6fa3' }, null, '#ff8a5b',
+  // v29: from the Reef Fund at 750,000 given: a shoal of anthias, tiny orange and pink reef fish that only come back to a living
+  // reef. It moves its own way (shoalVisStep): a ball of fish that wheels, pulses, snaps up plankton and dives into the coral.
+  shoal: mkVis(SHOAL_ART, shoalMask(SHOAL_ART[0]), SH_PAL, SH_PAL.o,
     { speed: 0.9, fs: 11, zone: 'mid', bob: 6, bg: 'restored', fund: 750000, name: 'Reef Shoal', w: [3, 0.6],
       hint: `Starts visiting once the Reef Fund reaches ${fullN(reefAt('shoal'))}. A whole school of tiny reef fish.` }),
   // v21.3: project visitors, only while that finished project is on display
@@ -1286,7 +1295,7 @@ const VIS = {
 const VIS_OCTO_HEAD = mkVis([['  .--._  ', ' (    °) ']], ['  mmmmm  ', ' mmmmmEm '], { m: '#ff7b72', E: '#ffffff' }, '#ff7b72', { speed: 0.35, fs: 18, zone: 'low', name: 'Octopus', w: [4, 6] });
 const VIS_KEYS = Object.keys(VIS);
 const VIS_LORE = {
-  shoal: 'Anthias: thousands of tiny orange and pink fish that wheel over a reef all at once, like one animal. They only come back when a reef is truly alive again.',
+  shoal: 'Anthias: orange-gold females, and a few pink-purple males with one long spine on the back fin. They wheel over the reef as one ball, dart out to snap up drifting plankton, and dive into the coral the moment anything startles them. They only come back when a reef is truly alive again.',
   oldturtle: 'The very old turtle from the Reef Fund council. Nobody knows quite how old it is, and in all that time it has never once voted. These days it mostly naps on the sand, comes up now and then for a long slow breath, and lets two little cleaner fish tidy its barnacles.',
   turtle: 'An old traveler passing through on its long journey between oceans.', ray: 'Glides along the bottom like a living kite.',
   crab: 'Always in a hurry, always sideways.', octopus: 'Eight arms, three hearts, and strong opinions about your decorations.',
@@ -2813,6 +2822,10 @@ function remapWorld(o) {
   }
   for (const f of state.back) if (f._bv) { f._bv.x = clamp(fx(f._bv.x), 26, W - 26); f._bv.lane = fy(f._bv.lane); }
   for (const v of visitors) { const V = VIS[v.type], a = V.R[0], fs = visFs(V); v.x = fx(v.x); v.y = v.y0 = fy(v.y0); v.loop = null; v.w = a.w * cwAt(fs); v.h = a.h * lhAt(fs); }
+  for (const v of visitors) if (v.sm) {    // v29: the Reef Shoal's fish and the depth it keeps to
+    v.sm.cy = fy(v.sm.cy); v.speck = null;
+    for (const f of v.fish) { f.x = fx(f.x); f.y = fy(f.y); if (f.hx != null) { f.hx = fx(f.hx); f.hy = duneY(f.hx) - 10 * UK; } }
+  }
   for (const list of [foods, pearls, bubbles, state.finds]) for (const q of list) { q.x = fx(q.x); q.y = fy(q.y); }
   for (const q of state.finds) if (q.rest) q.y = duneY(q.x) - 2;
   for (const h of state.hikers) { h.x = clamp(fx(h.x), 16, W - 16); h.y = fy(h.y); h.tx = null; h.dash = null; h.vy = null; }   // v17
@@ -4280,10 +4293,11 @@ function updateWorld(dt) {
   if (visitorT <= 0) { visitorT = rand(70, 200); if (visitors.length < 2) spawnVisitor(); }
   for (const v of visitors) {
     const V = VIS[v.type]; v.t += dt;
-    if (!v.loop && v.loops > 0 && v.type !== 'octopus' && v.type !== 'dugong' && v.type !== 'oldturtle') startVisitorLoop(v, V);
+    if (!v.loop && v.loops > 0 && v.type !== 'octopus' && v.type !== 'dugong' && v.type !== 'oldturtle' && v.type !== 'shoal') startVisitorLoop(v, V);
     if (v.type === 'octopus') octoVisStep(v, dt);   // v29: it swims its own way (jet pulses, settling; a tap makes it dart)
     else if (v.type === 'dugong') dugongVisStep(v, dt);   // v29: grazes, leaves trails, rises to breathe, keeps its little golden fish
     else if (v.type === 'oldturtle') oldTurtleVisStep(v, dt);   // v29: strokes and glides, rises to breathe, naps on the sand, keeps two cleaner fish
+    else if (v.type === 'shoal') shoalVisStep(v, dt);   // v29: a ball of anthias that wheels and pulses, snaps up plankton, dives into the coral when tapped
     else if (v.loop) visitorLoop(v, V, dt, k);
     else {
       const staying = v.stay && T < v.stay;
@@ -8556,11 +8570,84 @@ function drawOldTurtleVisitor(v) {
     ctx.fillStyle = '#7fd3ff'; ctx.fillText('=-', x + (R ? ecw : 0), y);
   }
 }
+/* v29: the Reef Shoal (Crim, from real anthias): a ball of about 35 fish, orange-gold females and a few pink-violet males,
+   each its own glyph. They wheel round the ball's middle as one, on a ring seen from slightly above, so the far side swims
+   the other way (drawn dimmer, behind); now and then the wheel slows and turns the other way, and the ball slowly pulses in
+   and out. Every few seconds a pale speck of plankton drifts just above it and the nearest fish darts out to snap it up. A
+   tap bursts the ball: every fish dives for the plants and decorations nearby (or the sand below), hides a moment, then
+   they rise and wheel again (no loop). It drifts to and fro over the reef for a while, then swims off. */
+const SHC = { n: 35, males: 6, life: [30, 45], fs: 10, spin: 1.1, flip: [10, 18], pulse: 0.15, plankton: [3, 6], hide: 2.2, regroup: 2.5 };
+function shoalVisStep(v, dt) {
+  const V = VIS.shoal, sp = visSp(V), k = dt * 60;
+  const m = v.sm || (v.sm = { k: 'mill', t: 0, spin: Math.random() < 0.5 ? 1 : -1, w: 0, rot: 0, flip: rand(...SHC.flip), pk: rand(...SHC.plankton), cy: clamp(v.y, surfY + 70, sandY - 110) });
+  if (v.life == null) {
+    v.life = rand(...SHC.life); m.w = m.spin * SHC.spin;
+    const every = Math.round(SHC.n / SHC.males);
+    v.fish = Array.from({ length: SHC.n }, (_, i) => ({ shoal: v, a: i / SHC.n * Math.PI * 6 + rand(-0.2, 0.2), rf: 0.35 + 0.65 * Math.sqrt(Math.random()), h: rand(-0.9, 0.9),
+      male: i % every === 0, x: v.x + rand(-20, 20), y: v.y + rand(-10, 10), d: v.dir, j: rand(0.8, 1.2), ph: rand(0, 6), z: 0 }));
+  }
+  const R = v.w * 0.42;                 // the ball's half-width, as wide as its letters
+  if (v.x - R > 0 && v.x + R < W) v.inside = true;
+  const staying = v.stay && T < v.stay, leaving = v.t > v.life && !staying;
+  m.t += dt;
+  if (v.loops > 0) {                    // tapped: the ball bursts and every fish dives for cover
+    v.loops = 0; m.k = 'dive'; m.t = 0; v.speck = null;
+    const near = [...state.plants, ...state.decor].map(p => p.x * W).filter(x => Math.abs(x - v.x) < 130 * UK);
+    for (const f of v.fish) { f.hx = clamp(near.length ? pick(near) + rand(-16, 16) * UK : f.x + rand(-26, 26) * UK, 8, W - 8); f.hy = duneY(f.hx) - rand(4, 22) * UK; }
+  }
+  if (!leaving && v.inside) { if (v.x - R < W * 0.03 && v.dir < 0) v.dir = 1; else if (v.x + R > W * 0.97 && v.dir > 0) v.dir = -1; }   // turns back at the sides until it's time to go
+  if (m.k === 'dive' && m.t > SHC.hide) { m.k = 'regroup'; m.t = 0; }
+  else if (m.k === 'regroup' && m.t > SHC.regroup) { m.k = 'mill'; m.t = 0; }
+  v.x += v.dir * sp * (m.k === 'dive' ? 0.1 : leaving ? 0.5 : 0.25) * (staying ? 0.6 : 1) * k;
+  v.y = m.cy + Math.sin(v.t * 0.45 + v.ph) * 10 * UK;
+  if ((m.flip -= dt) <= 0) { m.flip = rand(...SHC.flip); m.spin = -m.spin; }   // the wheel turns the other way
+  m.w += (m.spin * SHC.spin - m.w) * Math.min(1, dt * 0.5); m.rot += m.w * dt;
+  const pr = 1 + SHC.pulse * Math.sin(v.t * 1.1 + v.ph), Ry = R * 0.6;
+  if (m.k === 'mill' && !v.speck && !leaving && (m.pk -= dt) <= 0) {   // a speck of plankton just above the ball, for the nearest fish
+    m.pk = rand(...SHC.plankton); const s = v.speck = { x: v.x + rand(-0.8, 0.8) * R, y: v.y - Ry - rand(12, 24) * UK, t: 0, f: null };
+    let bd = 1e9; for (const f of v.fish) { const d = Math.hypot(f.x - s.x, f.y - s.y); if (d < bd) { bd = d; s.f = f; } }
+  }
+  if (v.speck && ((v.speck.t += dt) > 4 || m.k !== 'mill')) v.speck = null;
+  for (const f of v.fish) {
+    let tx, ty, lag;
+    if (m.k === 'dive') { tx = f.hx; ty = f.hy; lag = 5 * f.j; }
+    else {
+      const q = Math.sqrt(1 - f.h * f.h), th = f.a + m.rot, rr = R * pr * f.rf * q;
+      tx = v.x + rr * Math.cos(th) + Math.sin(T * 1.3 * f.j + f.ph) * 2 * UK;
+      ty = v.y + Ry * pr * f.h + rr * 0.3 * Math.sin(th);
+      f.z = Math.sin(th);               // > 0: the near side of the ring (lower down, drawn brighter and in front)
+      lag = m.k === 'regroup' ? 1.6 * f.j : 3 * f.j;
+      if (v.speck && v.speck.f === f) {
+        tx = v.speck.x; ty = v.speck.y; lag = 6;
+        if (Math.hypot(f.x - tx, f.y - ty) < 3 * UK) { parts.push({ x: tx, y: ty, vy: -0.15, ch: '·', color: '#fff6d8', t: 0, life: 0.35, a: 0.8 }); v.speck = null; }
+      }
+    }
+    const nx = f.x + (tx - f.x) * Math.min(1, dt * lag), mv = nx - f.x;
+    if (Math.abs(mv) > 0.12 * UK * k) f.d = mv > 0 ? 1 : -1;   // faces the way it's really going
+    f.x = nx; f.y += (ty - f.y) * Math.min(1, dt * lag);
+  }
+}
+function drawShoalVisitor(v) {
+  if (!v.fish) return;
+  const fs = SHC.fs * UK, cw = cwAt(fs), [gx, gy] = gradAt(v.x, v.y), m = v.sm;
+  ctx.font = font(fs);
+  if (v.speck) { ctx.globalAlpha = 0.9; ctx.fillStyle = '#fff6d8'; ctx.fillText('·', v.speck.x + gx - cw / 2, v.speck.y + gy); }
+  for (const near of [false, true]) for (const f of v.fish) {   // ><> or >=> facing its way: the far side of the ring first, dimmer
+    if ((f.z > 0) !== near) continue;
+    const hid = m.k === 'dive' && Math.hypot(f.x - f.hx, f.y - f.hy) < 5 * UK;
+    ctx.globalAlpha = hid ? 0.5 : m.k === 'dive' ? 1 : 0.55 + 0.45 * (f.z + 1) / 2;
+    const x = f.x + gx - cw * 1.5, y = f.y + gy, R = f.d > 0;
+    ctx.fillStyle = f.male ? SH_PAL.v : SH_PAL.t; ctx.fillText(R ? '>' : '<', x + (R ? 0 : cw * 2), y);
+    ctx.fillStyle = f.male ? SH_PAL.p : SH_PAL.o; ctx.fillText(f.male ? (R ? '=>' : '<=') : '<>', x + (R ? cw : 0), y);
+  }
+  ctx.globalAlpha = 1;
+}
 function drawVisitor(v) {
   if (fwDrawsVis(v)) return;
   if (v.type === 'octopus') { drawOctoVisitor(v); return; }
   if (v.type === 'dugong') { drawDugongVisitor(v); return; }
   if (v.type === 'oldturtle') { drawOldTurtleVisitor(v); return; }
+  if (v.type === 'shoal') { drawShoalVisitor(v); return; }
   const V = VIS[v.type], frames = v.dir > 0 ? V.R : V.L, fi = Math.floor(v.t * 2.5) % frames.length;
   const [gx, gy] = gradAt(v.x, v.y);
   const alpha = V.far ? V.far * (0.6 + 0.4 * LIGHT) : V.emissive ? 0.9 : 1;
@@ -10926,14 +11013,43 @@ function pfDugong() {
   };
   return M;
 }
+/* v29: the Reef Shoal's anthias up close (Crim). The male: magenta-pink with a violet back, an orange stripe from under his
+   eye, one long spine rising from the front of his dorsal fin, and a lyre tail with long streaming tips. The female:
+   smaller and orange-gold with a pale belly, a lilac stripe under her eye and a plain forked tail. */
+const ANT_TOP = [[-1, .11], [-.7, .23], [-.3, .38], [0, .43], [.35, .41], [.62, .31], [.84, .18], [.97, .07], [1, .02]];
+const ANT_BOT = [[-1, .11], [-.7, .24], [-.3, .39], [0, .45], [.35, .41], [.62, .29], [.84, .15], [.97, .06], [1, .02]];
+const antBand = (x, yn, x0, x1, w) => x > x0 && x < x1 && Math.abs(yn - (.05 + (.7 - x) * 1.3)) < w;   // a stripe from under the eye, down and back
+function pfAnthias(male) {
+  if (male) return pfFish({ body: { H: .34, peak: .45, b: .85, ped: .1, kt: 1, kb: 1 }, tail: { type: 'lyre', T: .95, TH: .58, amp: .28, flow: .1 },
+    top: ANT_TOP, bot: ANT_BOT,
+    fins: [['dorsal', .44, -.78, -1, [[-.86, -.5], [-.55, -.62], [-.1, -.62], [.16, -.6], [.24, -1.25], [.31, -.6], [.44, -.46]]],   // with the long spine
+      ['anal', -.18, -.8, 1, [[-.9, .52], [-.58, .68], [-.26, .6]]], ['pelvic', .3, .14, 1, [[.04, .74], [.2, .6]]]],
+    pect: { x: .36, y: .08, len: .26, wid: .08, ang: 2.5 }, eye: { x: .68, y: -.06, r: .11, iris: '#ffe08a' }, gill: .46,
+    paint: (x, yn) => antBand(x, yn, .3, .66, .1) ? '#ffa24a' : yn < -.45 ? ['#e8459a', pfSm(-.45, -.85, yn), '#8a4fd8'] : yn > .45 ? ['#e8459a', .45, '#ffb0d8'] : '#e8459a',
+    fin: (k, r) => k === 'tail' ? (r > .8 ? '#d9a0ff' : ['#ff5fae', r * .6, '#b47cff']) : k === 'pect' ? '#ffb070' : k === 'dorsal' ? ['#ff7fc0', r * .7, '#ffc080'] : '#ff6fb5' });
+  return pfFish({ body: { H: .32, peak: .45, b: .85, ped: .1, kt: 1, kb: 1 }, tail: { type: 'fork', T: .62, TH: .38, amp: .3, flow: .06 },
+    top: ANT_TOP.map(([x, y]) => [x, y * .95]), bot: ANT_BOT.map(([x, y]) => [x, y * .95]),
+    fins: [['dorsal', .4, -.76, -1, [[-.84, -.46], [-.5, -.56], [0, -.56], [.4, -.44]]], ['anal', -.18, -.78, 1, [[-.88, .48], [-.56, .6], [-.26, .56]]]],
+    pect: { x: .36, y: .08, len: .24, wid: .08, ang: 2.5 }, eye: { x: .68, y: -.06, r: .12, iris: '#ffe6b0' }, gill: .46,
+    paint: (x, yn) => antBand(x, yn, .36, .64, .08) ? '#c79cff' : yn < -.45 ? ['#ff9a3c', pfSm(-.45, -.85, yn) * .6, '#e8702a'] : yn > .4 ? ['#ff9a3c', .5, '#ffd8a8'] : '#ff9a3c',
+    fin: (k, r) => k === 'tail' ? (r > .82 ? '#ffd27a' : '#ffa848') : '#ffb35a' });
+}
+// the close-up and the card: the male, with the smaller female in front of him and below, each beating its own time
+function pfShoalPair() {
+  const PAIR = [[pfAnthias(false), .74, .78, .5, 1.7], [pfAnthias(true), 1, -.35, -.25, 0]].map(([S, s, ox, oy, dtp]) => ({ S, s, ox, oy, dtp, lo: null, lt: 0, o: null }));
+  const sub = (P, o) => {               // o for one fish: its own beat, and its eyes noted where they are in the picture
+    if (P.lo !== o || P.lt !== o.tp) { P.lo = o; P.lt = o.tp;
+      P.o = Object.assign({}, o, { tp: o.tp + P.dtp, fl: o.fl + P.dtp, px: o.px / P.s, eyes: o.eyes && { has: () => false, set: (key, E) => pfEyeNote(o, E.ex * P.s + P.ox, E.ey * P.s + P.oy, E.r * P.s, E.iris, E.dot) } }); }
+    return P.o;
+  };
+  const M = { x0: Math.min(...PAIR.map(P => P.S.x0 * P.s + P.ox)), x1: Math.max(...PAIR.map(P => P.S.x1 * P.s + P.ox)),
+    y0: Math.min(...PAIR.map(P => P.S.y0 * P.s + P.oy)), y1: Math.max(...PAIR.map(P => P.S.y1 * P.s + P.oy)) };
+  M.ax = (M.x0 + M.x1) / 2; M.ay = (M.y0 + M.y1) / 2;
+  M.sample = (x, y, o) => { for (const P of PAIR) { const q = P.S.sample((x - P.ox) / P.s, (y - P.oy) / P.s, sub(P, o)); if (q) return q; } return null; };
+  return M;
+}
 const PF_VIS = {
-  shoal: () => pfFish({ body: { H: .3, peak: .45, b: .85, ped: .09, kt: 1, kb: 1 }, tail: { type: 'fork', T: .6, TH: .34, amp: .32, flow: .05 },
-    top: [[-1, .09], [-.75, .15], [-.4, .24], [0, .29], [.35, .28], [.62, .22], [.84, .14], [.97, .06], [1, .02]],
-    bot: [[-1, .09], [-.75, .16], [-.4, .25], [0, .29], [.35, .27], [.62, .2], [.84, .12], [.97, .05], [1, .02]],
-    fins: [['dorsal', -.08, -.32, -1, [[-.4, -.3], [-.26, -.52], [-.14, -.48]]], ['anal', -.25, -.78, 1, [[-.84, .22], [-.62, .38], [-.3, .4]]]],
-    pect: { x: .38, y: .06, len: .22, wid: .07, ang: 2.5 }, eye: { x: .7, y: -.04, r: .11, iris: '#ffd0e0' }, gill: .48,
-    paint: (x, yn) => yn > .15 ? ['b', .8, '#ffd8c2'] : 'b',
-    fin: () => ['b', .85, '#ffb38a'] }),
+  shoal: pfShoalPair, shoalM: () => pfAnthias(true), shoalF: () => pfAnthias(false),   // shoalM/F: one fish of the ball, in the follow cam
   turtle: pfTurtle, oldturtle: pfOldTurtle, ray: pfStingray, crab: () => pfCrab({ col: '#ff6b4a', tip: '#7a2414' }), octopus: () => pfCoconut(OCTO_COMMON_CU), jelly: pfMoonJelly, otter: pfOtter, duck: pfDuck,
   combjelly: pfCombJelly, anglerfish: pfAngler, manta: pfManta, diver: pfDiver, whale: pfWhale, dugong: pfDugong, gannet: pfGannet, boneworm: pfBoneworms, vampsquid: pfVampSquid,
   ghostcrab: () => pfCrab({ col: '#d8f3ff', tip: '#6c8a9a', y0: -1.25, front(x, y) {     // the captain's hat
@@ -11318,6 +11434,10 @@ function fwCritter(kind, it) {
   if (it === merch) {
     const n = nightAmt(LIGHT), a = merchArts().R[0];
     return { M: pfModel('m', 'merchant'), sw: a.w * cwAt(merchFs()) * .9, x: it.x, y: it.y + (it.walking ? 0 : Math.sin(T * 2) * .6), dir: it.dir || -1, col: '#ff9b54', glow: null, em: 0, hide: false, ph: 0, st: { walk: !!it.walking, lamp: n } };
+  }
+  if (it.shoal) {                       // v29: one anthias of the Reef Shoal, its body about as long as its ><> in the tank
+    const [gx, gy] = gradAt(it.x, it.y);
+    return { M: pfModel('v', it.male ? 'shoalM' : 'shoalF'), sw: 4 * cwAt(SHC.fs * UK), x: it.x + gx, y: it.y + gy, dir: it.d || 1, col: SH_PAL.o, pal: null, octo: false, glow: null, em: 0, hide: false, ph: it.ph || 0, st: {} };
   }
   const V = VIS[it.type], [gx, gy] = gradAt(it.x, it.y);
   const octo = it.type === 'octopus';   // v29: sized by its head, as big as in the tank
@@ -12053,7 +12173,10 @@ function followDraw(now) {
   fwPlaceFood(places, inView);                                      // v24.6: flakes, pellets and bloodworms
   const glassP = [];                                                // v24.6: on the front glass, in front of everything
   for (const h of state.hikers) if (hikerUp(h) && inView(h.x, h.y)) { const P = fwPlaceCritter('hiker', h, Z, dt); if (HIKERS[h.key].home === 'glass') glassP.push(fwGlassSnail(P, h, dt)); else places.push(P); }
-  for (const v of visitors) if (fwDrawsVis(v) && inView(v.x, v.y)) places.push(fwPlaceCritter('visitor', v, Z, dt));
+  for (const v of visitors) if (fwDrawsVis(v)) {
+    if (v.fish) { for (const f of v.fish) if (inView(f.x, f.y)) places.push(fwPlaceCritter('visitor', f, Z, dt)); }   // v29: the Reef Shoal, fish by fish
+    else if (inView(v.x, v.y)) places.push(fwPlaceCritter('visitor', v, Z, dt));
+  }
   if (merch && inView(merch.x, merch.y)) places.push(fwPlaceCritter('visitor', merch, Z, dt));
   const fishP = [];
   for (const o of state.fish) { if (Math.abs(o.x - FW.cx) * Z < W + 200 && Math.abs(o.y - FW.cy) * Z < H + 200) { const P = fwPlace(o, false, Z, dt); places.push(P); fishP.push(P); } }
@@ -12754,8 +12877,9 @@ function fwTapCritter(X, Y, px, py) {
   for (const [dx, dy] of [[0, 0], [-8, 0], [8, 0], [0, -8], [0, 8], [-8, -8], [8, 8], [-8, 8], [8, -8]]) { P = follow.places.find(q => !q.curio && fwHit(q, X + dx, Y + dy)); if (P) break; }
   if (P && P.critter === 'visitor') {
     if (P.it === merch) { closeFollow(); openMerchant(); return true; }   // its shop opens over the tank
-    if (!visitors.includes(P.it)) return false;
-    tapVisitor(P.it); return true;
+    const v = P.it.shoal || P.it;       // v29: a fish of the Reef Shoal answers for the whole ball
+    if (!visitors.includes(v)) return false;
+    tapVisitor(v); return true;
   }
   if (P && P.critter === 'hiker') { tapHiker(P.it); return true; }
   if (P) return false;
