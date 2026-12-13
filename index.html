@@ -684,10 +684,14 @@ const SPECIES = {
     frames: [['  ,--.  ', '{(:.:.°)', "  `--'  "], ['  ,--.  ', '}(:.:.°)', "  `--'  "]],
     mask: ['  ssss  ', 'fsysysws', '  yyyy  '], pal: { s: '#857565', y: '#efe7d4', f: '#f0cf4f', w: '#ffffff' }, desc: 'Round, curious and a little spiky. Puffs up only when really frightened.',
     puff: [['   \\ | /   ', " \\.-'-'-./ ", '{(:.:.:.°)-', " /`-.-.-'\\ ", '   / | \\   ']], puffMask: ['   y y y   ', ' ysssssssy ', 'fsysysyswsy', ' yyyyyyyyy ', '   y y y   '] },
-  // rests on the sand and walks on its fins (the two pectoral fins below swap as it moves); long and slim, banded to the tail tip, both dorsal fins far back
-  shark: { name: 'Bamboo Shark', price: 600, rate: 3.4, speed: 0.6, fs: 15, cm: 100, bottom: true,
-    frames: [['    |\\    _|\\       ', '~~-=##==##==##==##°)', '           \\    /   '], ['    |\\    _|\\       ', '-~~=##==##==##==##°)', '           /    \\   ']],
-    mask: ['    dl    ddl       ', 'ddllddllddllddllddwl', '           d    d   '], pal: { l: '#d9b382', d: '#7a5233', w: '#ffffff' }, desc: 'A small banded shark. Rests on the sand a lot and now and then walks along on its fins.' },
+  // rests on the sand and walks on its fins (the two paddle fins below swap as it moves); long and slim, both dorsal fins far back
+  // v29.1 (Crim, from her photos of a brownbanded bamboo shark): a long tail, a blunt square snout with a whisker under it. Young
+  // ones are cream with bold chocolate bands (the 'young' pose); grown-ups fade to grey-brown with faint bands (the frames)
+  shark: { name: 'Bamboo Shark', price: 600, rate: 3.4, speed: 0.6, fs: 13, cm: 100, bottom: true, nocturnal: true,
+    frames: [['       |\\  _|\\            ', '~~~--==##==##==##==##=#°=]', '          \\      /      , '], ['       |\\  _|\\            ', '-~~~-==##==##==##==##=#°=]', '          /      \\      , ']],
+    mask: ['       fg  ffg            ', 'fgfgfggffggffggffggffgfwgg', '          f      f      g '],
+    youngMask: ['       dl  ddl            ', 'dldldllddllddllddllddldwll', '          d      d      l '],
+    pal: { l: '#eadcc3', d: '#7a5440', g: '#a08470', f: '#86695a', w: '#ffffff' }, desc: 'A small shark that hides by day and walks on its fins at night. Its bold bands fade as it grows up.' },
   // v27: a long dorsal fin along its back. v29 (Crim, from her photo): bright orange with dark-brown saddles, a deep red
   // tail, a grey-brown nose and a whisker below the eye. Brown, not black, so the bands still read on the blue water.
   // Orange stays first in `pal`: it's the glow colour and the first colour a variant swaps in.
@@ -761,7 +765,7 @@ const FRY_ART = {
   puffer: [[' ,. ', '{(°)'], [' ss ', 'fsEs']],
   koi: [['~((°>'], ['dokEn']],   // v29: deep red tail, a brown saddle, grey-brown nose
   lionfish: [['  \\\\ ', '{:)°>', ' // '], ['  rw ', 'wrwEr', ' wr ']],
-  shark: [['  |\\  ', '~=#=#°)'], ['  dl  ', 'dlddlwl']],
+  shark: [['  |\\    ', '~=#=#°=]', '      , '], ['  dl    ', 'ldldlwll', '      l ']],   // v29.1: banded like a young one, with a whisker
   eel: [['-=====°)', ' ~~~~   '], ['ddddddEo', ' ffff   ']],
   mola: [[" '^' ", '<(°)>', ' ,v, '], [' fff ', 'fbEbf', ' fff ']],   // v29: a real sunfish larva, a tiny spiky star
   octo: [['(:°)', '/)\\)'], ['msEm', 'aaaa']],
@@ -773,6 +777,7 @@ SPECIES.koi.gape = SPECIES.koi.frames.map(fr => fr.map(r => r.replace('°>', '°
 SPECIES.octo.head = SPECIES.octo.frames.map(fr => fr.slice(0, 2));   // v28: the tank draws its arms live, under this
 for (const k in SPECIES) { const S = SPECIES[k]; S.glowCol = Object.values(S.pal)[0]; S.pal.E = '#ffffff'; S.fry = [FRY_ART[k][0]]; S.fryMask = FRY_ART[k][1]; }
 SPECIES.angelfish.dark = SPECIES.angelfish.pale = SPECIES.angelfish.frames;   // v29.1: its mood bars: the same letters, darker or paler bars
+SPECIES.shark.young = SPECIES.shark.frames;   // v29.1: a young bamboo shark: the same letters with bold bands (youngMask)
 /* Fishdex flavor text: what each species is like (and how it behaves), and what each color looks like */
 const LORE = {
   tetra: 'A tiny flash of neon. Alone it’s shy, but in a group it’s fearless. Neon tetras swim as one school and turn together.',
@@ -795,7 +800,7 @@ const LORE = {
   puffer: 'Curious about everything. It hovers on its little fins, turns round on the spot to look, and crunches at rocks with its beak. Tap near it and it comes over to see you. It only puffs up when really frightened, and that wears it out: afterwards it rests on the sand for a while.',
   koi: 'Swims in slow, lazy loops through the upper tank, and koi like to follow one another in a line. Tame and friendly: tap the glass and it comes over to say hi. When it’s hungry it gulps at the surface, and now and then it sifts the sand with its whiskers. Said to bring good luck.',
   lionfish: 'Lurks beside rocks and stalks the small fish. It never catches them, but it never stops trying.',
-  shark: 'A small shark that spends much of the day lying on the sand. Now and then it walks along on its fins instead of swimming, and the little fish always give it plenty of room.',
+  shark: 'A small shark that hides by day, lying tucked beside a rock or the cave. At night it comes out and walks along the sand on its fins, nosing for crabs and shrimp, and the little fish always give it plenty of room. Tap near it and it scoots off a short way, then settles down again. Young ones are cream with bold brown bands that fade as it grows up, and its eggs are leathery cases called mermaid’s purses.',
   eel: 'Long, slow and very calm. Winds along the bottom like a ribbon. It breathes air, so every few minutes it rises for a gulp at the surface. It can swim backwards just by rippling its fin the other way, and it feels its way with faint electric pulses. Every so often a little spark runs up the nearest plant, and at night it glows faintly.',
   mola: 'The biggest fish you can keep. It has no real tail: it swims by flapping its two tall fins together, and slurps up any jelly that drifts past. On bright days it rises to the surface and lies on its side to sunbathe, and little striped fish come to pick it clean. Cleaner shrimp adore it. Its babies are tiny spiky stars.',
   octo: 'Not a fish either, and it knows it. Walks along the sand on its arms, then drapes itself over a rock, a decoration or a project and slowly turns the same color, until it looks like just another lumpy stone. Tap it and it flinches; poke it a third time and it gets up, stretches and wanders off somewhere else.',
@@ -3117,6 +3122,7 @@ function poseOf(f) { const S = SPECIES[f.sp], st = stageOf(f.xp); if (S.tank) re
   if (st > 0 && S.blink && f.mLook > T && f.mLook - T < 1.5 && f.mLook - T > 1.2) return 'blink';   // v29: the sunfish blinks as it looks at you
   if (st > 0 && S.gape && f.kGape > T) return 'gape';   // v29: a koi's mouth opening as it gulps or says hi
   if (st > 0 && f.sp === 'angelfish' && !f.var) { if (f.aDark > T) return 'dark'; if (LIGHT < 0.35) return 'pale'; }   // v29.1: its bars darken when startled and fade at night
+  if (st === 1 && f.sp === 'shark' && !f.var) return 'young';   // v29.1: bold bands until it grows up
   if (st > 0 && f.sp === 'snail' && f.sHide > T) return 'hide';   // v29.1: tucked into its shell
   return st === 0 ? 'fry' : (f.puff > 0 && S.puff ? 'puff' : 'frames'); }
 // size of a fish on screen; only changes with growth stage, puffing or a relayout, so it's memoized
@@ -3278,6 +3284,8 @@ function wakeNear(x, y, r, secs, friends) {
     f.wakeT = Math.max(f.wakeT || 0, secs);
   }
 }
+// v29.1: the bamboo shark's habits (AI.shark): how often it rests and noses the sand at night, and its scoot when tapped
+const SHARK = { restOdds: 0.25, noseEvery: [10, 25], nose: [3, 6], scootD: [80, 140], scootT: 2.5, scootK: 3.2, burst: 2.4, settle: [8, 15] };
 const coverSpots = () => state.decor.filter(d => d.z !== 3 && (DECOR[d.type].rock || d.type === 'castle' || d.type === 'cave' || d.type === 'log')).concat(projCover());   // v28: and what's built of the project
 /* ---------------- hidey-hole (Hollow Log) ----------------
    Shy fish swim to the log's opening, slip inside, peek out with their head showing, and come back
@@ -3680,20 +3688,50 @@ const AI = {
   lionfish: { speed: f => f.lfFace > T ? 0.15 : 1,   // v29: holds still while it faces a tap (see startle)
     target(f, S, dm) { const c = coverSpots(); if (!f.prey && c.length && Math.random() < 0.6) { const b = itemBox(pick(c)); f.tx = clamp(b.x + rand(-1, 1) * (b.w / 2 + 10), 30, W - 30); f.ty = b.y1 - dm.h / 2 - 8; f.tt = rand(8, 16); } } },
   // v25.1: rests on the sand a lot, walks along on its fins now and then, and the small fish give it room
+  // v29.1: nocturnal like the real bamboo shark: by day it lies tucked beside a rock, the cave, the castle or a log; at night it
+  // walks about on its fins and noses the sand for food (f.sNose); a tap makes it scoot off low and settle again (f.sScoot, see startle)
   shark: {
-    speed: f => f.walk > 0 ? 0.45 : 1,
-    target(f, S, dm) {
-      if (f.rest > 0) return;
-      if ((f.restCD || 0) <= 0 && Math.random() < 0.55) { f.rest = rand(15, 45); f.restCD = f.rest + rand(15, 40); f.walk = 0; f.tx = clamp(f.x + f.dir * rand(10, 40), 30, W - 30); f.ty = sandY; f.tt = rand(4, 8); return; }
+    speed: f => f.sScoot ? SHARK.scootK : isAsleep(f) && Math.hypot(f.tx - f.x, f.ty - f.y) > 30 ? 4 : f.walk > 0 ? 0.45 : 1,   // heads to its rock at a normal pace, like the pleco
+    target(f, S, dm, asleep) {
+      if (f.sScoot) { f.tx = f.sScoot.x; f.ty = duneY(f.sScoot.x) - dm.h / 2 - 1; f.tt = 1; return; }   // keeps its own goal (not the 88 px retarget's)
+      if (f.rest > 0 || f.sNose) { f.tx = f.x; f.ty = duneY(f.x) - dm.h / 2 - 1; f.tt = 1; return; }
+      if (asleep) {                    // by day: back to its rock (open sand if there's nothing to hide by)
+        const c = coverSpots(); f.walk = 0;
+        if (c.length) { const sp = f.restOn && coverOk(f.restOn) ? f.restOn : (f.restOn = pick(c)), b = itemBox(sp);
+          if (f.restSide == null) f.restSide = Math.random() < 0.5 ? -1 : 1;
+          f.tx = clamp(b.x + f.restSide * (b.w * 0.2 + dm.w * 0.3), dm.w / 2 + 14, W - dm.w / 2 - 14); }
+        else f.tx = clamp(f.x + rand(-40, 40), dm.w / 2 + 14, W - dm.w / 2 - 14);
+        f.ty = duneY(f.tx) - dm.h / 2 - 1; f.tt = rand(25, 45); return;
+      }
+      f.restOn = null; f.restSide = null;
+      if ((f.restCD || 0) <= 0 && Math.random() < SHARK.restOdds) { f.rest = rand(10, 25); f.restCD = f.rest + rand(25, 50); f.walk = 0; f.tx = clamp(f.x + f.dir * rand(10, 40), 30, W - 30); f.ty = sandY; f.tt = rand(4, 8); return; }
       f.ty = sandY - rand(4, 30);
-      if (Math.random() < 0.45) { f.walk = rand(4, 8); f.ty = sandY; f.tx = clamp(f.x + (Math.random() < 0.7 ? f.dir : -f.dir) * rand(60, 140), 30, W - 30); f.tt = f.walk; }
+      if (Math.random() < 0.65) { f.walk = rand(5, 10); f.ty = sandY; f.tx = clamp(f.x + (Math.random() < 0.7 ? f.dir : -f.dir) * rand(60, 160), 30, W - 30); f.tt = f.walk; }
     },
     tick(f, S, dm, dt, asleep, food) {
       f.restCD = (f.restCD || 0) - dt;
-      if (food) { f.rest = 0; f.walk = 0; }
-      const floor = duneY(f.x) - dm.h / 2 - 1;
+      if (food) { f.rest = 0; f.walk = 0; f.sNose = null; }
+      const floor = duneY(f.x) - dm.h / 2 - 1, snout = f.x + f.dir * dm.w * 0.47;
+      const grains = (n, x, sp) => { for (let i = 0; i < n; i++) parts.push({ x: x + rand(-4, 4), y: floor + dm.h / 2, vy: -rand(0.1, 0.35) * sp, vx: rand(-0.3, 0.3) * sp, ch: pick(['.', ',', "'", '·']), color: '#d8c39a', t: -rand(0, 0.1), life: rand(0.6, 1), a: 0.8 }); };
+      if (f.sScoot) {                  // a quick low burst away from the tap, then it lies down again
+        f.sScoot.t -= dt; f.rest = 0; f.sNose = null; f.walk = 0; f.linger = 0; f.rested = false; f.tx = f.sScoot.x; f.ty = floor; f.tt = 1;
+        const sd = Math.sign(f.sScoot.x - f.x) || f.dir; f.dir = sd; f.vx += (sd * SHARK.burst * UK - f.vx) * Math.min(1, dt * 5); f.vy += (Math.sign(floor - f.y) * 0.4 - f.vy) * Math.min(1, dt * 3);   // a quick burst along the sand
+        if (Math.random() < dt * 8) grains(1, f.x - f.dir * dm.w * 0.3, 0.8);
+        if (f.sScoot.t <= 0 || Math.abs(f.x - f.sScoot.x) < 12) { f.sScoot = null; f.rest = rand(...SHARK.settle); f.restCD = f.rest + rand(10, 20); grains(5, f.x, 1); }
+      }
       if (f.walk > 0) { f.walk -= dt; if (f.y > floor - 6 && Math.hypot(f.vx, f.vy) > 0.15 && Math.random() < dt * 2.2) parts.push({ x: f.x + f.dir * dm.w * rand(0.05, 0.3), y: floor + dm.h / 2, vy: -rand(0.1, 0.3), vx: rand(-0.2, 0.2), ch: pick(['.', ',', "'"]), color: '#d8c39a', t: 0, life: 0.7 }); }
-      if (f.rest > 0 && f.y > floor - 30) { f.rest -= dt; f.tx = f.x; f.ty = floor; f.tt = 1; f.vx *= 0.8; f.vy *= 0.8; f.y = lerp(f.y, floor, 0.05); }
+      if (f.sNose) {                   // nosing the sand: its head dips forward and back, and grains puff up at its snout
+        const n = f.sNose; n.t -= dt; f.walk = 0; f.linger = 0; f.rested = false;
+        f.tx = n.x + f.dir * Math.max(0, Math.sin(T * 5)) * 4; f.ty = floor; f.tt = 1; f.vx *= 0.85; f.vy *= 0.85; f.y = lerp(f.y, floor, 0.08);
+        if (Math.random() < dt * 4) grains(1 + (Math.random() < 0.4 ? 1 : 0), snout, 1);
+        if (n.t <= 0 || asleep) { f.sNose = null; f.tt = 0; }
+      } else if (!asleep && !food && !f.sScoot && !(f.rest > 0) && (f.noseT = (f.noseT ?? rand(...SHARK.noseEvery)) - dt) <= 0) {
+        f.noseT = rand(...SHARK.noseEvery);
+        if (f.y > floor - 12) f.sNose = { t: rand(...SHARK.nose), x: f.x };
+      }
+      if (asleep && !f.sScoot && !(f.rest > 0) && Math.hypot(f.tx - f.x, f.ty - f.y) > 20 && !(f.linger > 0)) f.tt = Math.max(f.tt, 1);   // no dozing off on the way to its rock
+      if (asleep && !f.sScoot && Math.hypot(f.tx - f.x, f.ty - f.y) < 16) { f.rest = Math.max(f.rest || 0, 0.5); f.vx *= 0.8; f.vy *= 0.8; }   // tucked in for the day: lies still
+      if (f.rest > 0 && f.y > floor - 30) { f.rest -= dt; if (!asleep) { f.tx = f.x; f.ty = floor; } f.tt = 1; f.vx *= 0.8; f.vy *= 0.8; f.y = lerp(f.y, floor, 0.05); }
       else if (f.rest > 0) { f.ty = floor; f.tt = Math.max(f.tt, 1); }
       if ((f.roomT = (f.roomT || 0) - dt) <= 0) {   // the little ones keep their distance (a nudge, no fright)
         f.roomT = 0.4;
@@ -4542,6 +4580,14 @@ function startle(px, py, radius, power, big, soft) {   // soft: just a gentle nu
     if (f.sp === 'koi') {   // v29: a koi isn't shoved: like a tame pond koi it comes over to where you tapped and mouths at you (a gulping one carries on)
       if (d < radius * 1.4 && big && !(f.kUp > 0)) { const dm = fishDims(f); f.kHi = T + rand(5, 6.5); f.kHx = px; f.kHy = clamp(py, surfY + dm.h / 2 + 8, sandY - 40); f.linger = 0; f.rested = false; f.hold = null; f.sandGo = false;
         f.kTx = clamp(px - (px < f.x ? -1 : 1) * dm.w * 0.5, dm.w / 2 + 14, W - dm.w / 2 - 14); f.tx = f.kTx; f.ty = f.kHy; f.tt = 5; }   // its mouth ends up at the spot
+      continue;
+    }
+    if (f.sp === 'shark') {   // v29.1: a bamboo shark scoots off low along the sand a short way, then lies down again
+      if (d < radius && big && !f.sScoot) { const dm = fishDims(f), lo = dm.w / 2 + 14, hi = W - dm.w / 2 - 14, away = dx < 0 ? -1 : 1, go = rand(...SHARK.scootD) * UK;
+        let x = clamp(f.x + away * go, lo, hi); if (Math.abs(x - f.x) < go * 0.4) x = clamp(f.x - away * go, lo, hi);   // backed against the glass: the other way
+        f.sScoot = { x, t: SHARK.scootT }; f.dir = x > f.x ? 1 : -1; f.rest = 0; f.walk = 0; f.sNose = null; f.linger = 0; f.rested = false; f.hold = null; f.tx = x; f.tt = 1;
+        f.wakeT = Math.max(f.wakeT || 0, SHARK.scootT + 1);
+        for (let i = 0; i < 6; i++) parts.push({ x: f.x + rand(-dm.w * 0.3, dm.w * 0.3), y: f.y + dm.h / 2 - 1, vx: rand(-0.4, 0.4), vy: -rand(0.1, 0.4), ch: pick(['.', '·', ',']), color: '#c9b48a', t: -rand(0, 0.1), life: rand(0.7, 1.1), a: 0.75 }); }
       continue;
     }
     if (f.sp === 'lionfish') {   // v29: a lionfish doesn't bolt: it turns to face the tap, spines toward it, and holds still a moment
@@ -8024,9 +8070,14 @@ function drawEggs(cx, base) {
     const [x, y] = eggPos(i, cx, base);
     const ready = e.hatchAt <= now;
     const wob = ready ? Math.sin(T * 9 + i) * 1.6 : 0;
-    ctx.fillStyle = ready ? '#fff8e1' : '#efe3c8';
+    const shark = e.sp === 'shark';   // v29.1: a bamboo shark's egg is a leathery case with curly corners (a mermaid's purse)
+    ctx.fillStyle = shark ? (ready ? '#c09a70' : '#a07a55') : ready ? '#fff8e1' : '#efe3c8';
     if (e.tierUp) { ctx.shadowColor = '#ffe066'; ctx.shadowBlur = 6 + 4 * Math.sin(T * 3 + i); }
-    ctx.fillText(ready ? '0' : 'o', x + wob, y);
+    if (shark) {                       // drawn small and tight, so it fits the nest's 9 px spacing
+      ctx.font = `700 10px ${FONT}`; ctx.strokeStyle = FISH_EDGE; ctx.lineWidth = 1.6; ctx.lineJoin = 'round';
+      for (const [c, o] of [['{', -3.4], ['=', 0], ['}', 3.4]]) { ctx.strokeText(c, x + wob + o, y); ctx.fillText(c, x + wob + o, y); }
+      ctx.font = `700 13px ${FONT}`;
+    } else ctx.fillText(ready ? '0' : 'o', x + wob, y);
     ctx.shadowBlur = 0;
   });
   ctx.textAlign = 'left';
@@ -10311,10 +10362,11 @@ const PF_SPECIES = {
     return M;
   },
   // v27: redrawn from photos. Long and slim, banded brown and cream to the tip of its long tail; both dorsal fins sit far
-  // back, broad paddle fins to rest and walk on, a blunt snout with barbels, a spiracle behind the eye and five gill slits
+  // back, broad paddle fins to rest and walk on, a blunt snout with barbels, a spiracle behind the eye and five gill slits.
+  // v29.1: a squarer snout; young ones (o.fry, o.juv) cream with bold chocolate bands, grown-ups grey-brown with faint ones
   shark: () => pfFish({ body: { H: .2, peak: .5, b: .6, ped: .06, kt: 1, kb: 1 }, wave: .05, rays: 16, gill: -9,
-    top: [[-1, .06], [-.6, .1], [-.2, .145], [.3, .16], [.62, .145], [.82, .115], [.93, .085], [.98, .05], [1, 0]],
-    bot: [[-1, .06], [-.6, .11], [-.2, .16], [.3, .165], [.62, .14], [.82, .1], [.93, .065], [.98, .035], [1, 0]],
+    top: [[-1, .06], [-.6, .1], [-.2, .145], [.3, .16], [.62, .145], [.82, .12], [.93, .105], [.985, .08], [1, .03]],
+    bot: [[-1, .06], [-.6, .11], [-.2, .16], [.3, .165], [.62, .14], [.82, .105], [.93, .085], [.985, .06], [1, 0]],
     tail: { type: 'shark', T: .72, TH: .2, amp: .12, flow: .05 }, shine: .6,
     fins: [['dorsal', -.14, -.42, -1, [[-.5, -.15], [-.46, -.38], [-.38, -.45], [-.28, -.37]]], ['dorsal', -.74, -.95, -1, [[-1.0, -.08], [-.97, -.3], [-.9, -.34], [-.82, -.25]]],
       ['pelvic', -.08, -.32, 1, [[-.38, .2], [-.33, .3], [-.2, .33], [-.1, .25]]], ['anal', -.78, -.95, 1, [[-.99, .09], [-.95, .2], [-.86, .19]]]],
@@ -10325,8 +10377,10 @@ const PF_SPECIES = {
       if (pfEl(x, yp, .67, -.075, .02, .016) < 1) return { k: BLK, L: .5, ch: '.' };   // the spiracle behind the eye
       return null;
     },
-    paint: (x, yn) => { const s = Math.sin(x * 15 + 2 + yn * .3); if (x < .84 && s > 0) return yn > .5 ? ['d', .4, 'l'] : s < .22 ? ['d', .3, BLK] : 'd'; return yn > .5 ? ['l', .45, '#f4ead8'] : 'l'; },
-    fin: (k, r, x) => Math.sin(x * 15 + 2) > 0 ? ['d', .15 + r * .2, 'l'] : ['l', r * .25, '#f4ead8'] }),
+    paint: (x, yn, o) => { const s = Math.sin(x * 15 + 2 + yn * .3), young = o.fry || o.juv;
+      if (!young) return x < .84 && s > 0 ? (yn > .5 ? ['f', .5, 'g'] : ['f', .3, '#5e4638']) : yn > .5 ? ['g', .45, '#d8c8b4'] : 'g';   // grown up: grey-brown, the bands only faint
+      if (x < .84 && s > 0) return yn > .5 ? ['d', .4, 'l'] : s < .22 ? ['d', .3, BLK] : 'd'; return yn > .5 ? ['l', .45, '#f4ead8'] : 'l'; },
+    fin: (k, r, x, yp, h, o) => { const b = Math.sin(x * 15 + 2) > 0; return o.fry || o.juv ? (b ? ['d', .15 + r * .2, 'l'] : ['l', r * .25, '#f4ead8']) : b ? ['f', .2 + r * .2, 'g'] : ['g', r * .25, '#d8c8b4']; } }),
   eel: () => pfElectric(),
   // v27: redrawn from a photo. A tall disc cut off square at the back, where a frilly clavus stands in for a tail, with a
   // tall pointed fin above and below, a small eye, a small round mouth and a little pectoral fin
@@ -11121,6 +11175,7 @@ function fwPlace(it, isComp, Z, dt) {
   const o = { t: T + (it.ph || 0), tp: A.tp, fl: A.fl, puff: A.puff, fry: !isComp && stageOf(it.xp) === 0, blink: ((T + (it.ph || 0) * 1.7) % 4.3) < .13,
     eyeCol: ctxC.eyeCol, px: follow.cw / k, curl: A.curl, drape: !isComp && camoOn(it) ? it.camo.k : 0, drapeW: it._drapeR || 1.4, eyes: new Map(), shell: isComp && !!it.shell, lit: isComp && (!COMPANIONS[it.key].blink || blinkOn(it)) };
   if ((!isComp && it.sp === 'octo' && stageOf(it.xp) > 0) || (isComp && it.key === 'octopus')) o.oc = octoPoseModel(it, Z, k, fc, fy, bob);   // v29 (the Mimic too)
+  if (!isComp && it.sp === 'shark') o.juv = stageOf(it.xp) === 1;   // v29.1: a young shark keeps its bold bands
   if (!isComp && it.sp === 'seadragon') { o.eggs = seaEggs(it); o.quiv = it._quiv ? Math.max(0, 1 - (T - it._quiv) / 1.3) : 0; }   // v29: a father's eggs, the leaves' shiver
   if (isComp && it.key === 'octopus') Object.assign(o.oc, { bur: it._bur || 0, lion: it._ilion || 0, flat: it._iflat || 0, snake: it._isnake || 0 });   // v29: its impressions
   return { it, isComp, M, k, sx, sy, fc, fy, rot, cr: Math.cos(-rot), sr: Math.sin(-rot), x0: sx - ext, x1: sx + ext, y0: sy - ext, y1: sy + ext, o, F: ctxC,
