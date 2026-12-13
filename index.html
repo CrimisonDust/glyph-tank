@@ -1122,6 +1122,15 @@ function mkVis(frames, cmapOrMask, pal, def, opts) {
   const L = frames.map(f => pal ? compileMasked(mirror(f), mirrorMask(cmapOrMask), pal, def) : compileMap(mirror(f), cmapOrMask || {}, def));
   return Object.assign({ R, L }, opts);
 }
+// v29: the Dugong's letters (two frames: the fluke beats up and down) and its color mask, worked out from the letters:
+// fluke and flipper darker, the back slate, the middle grey, the belly pink, the bristly pad cream
+const DUGONG_ART = [
+  ["           _..--~~~~~~-._        ", "\\_     _.-~'::::::::::::::`-.\"   ", " >=-~'::::::::::::::::::::::°:\\  ", "/    `~-._::::::::::::::::::::;) ", "          `-.___.--~-\\\\____.,,'  "],
+  ["           _..--~~~~~~-._        ", "/_     _.-~'::::::::::::::`-.\"   ", " >=-~'::::::::::::::::::::::°:\\  ", "\\    `~-._::::::::::::::::::::;) ", "          `-.___.--~-\\\\____.,,'  "]];
+const dugongMask = lines => lines.map((l, r) => l.split('').map((ch, c) => ch === ' ' ? ' ' : c < 6 || (r === 4 && ch === '\\') ? 'f' : ch === '°' ? 'e' : ch === '"' ? 'n' :
+  ch === ',' || ch === ';' ? 'p' : ch === ':' ? 'tmb'[r - 1] || 'm' : r >= 3 ? 'u' : 'o').join(''));
+// where its snout pad and nostrils sit, in cells from the middle of its letters (facing right)
+const DUG_SNOUT = [12.5, 2], DUG_NOSE = [13, -1.2];
 /* Visitors. w: spawn weight [day, night] (0 = never). zone: where they travel.
    hint: shown in the Fishdex until you meet them. Each one you tap for the first time adds +2% income. */
 const VIS = {
@@ -1189,13 +1198,12 @@ const VIS = {
     ['               tttttttttttttttttt      ', '  tt      tttttt                 tttt  ', ' tt  tttt                      t  e tt ', ' tttttttttt          tttttttttttbbbbbbt', '          ttttttttbbbbbbbbbbbbbbbbbbbb ', '                    ffff fffffbbbbbb   ', '                      fffff            '],
     { t: '#86aac2', b: '#e2edf1', f: '#d6e4ea', e: '#1b2630' }, '#86aac2',
     { speed: 0.16, fs: 22, zone: 'far', far: 0.16, name: 'Whale', w: [0.4, 0.4], hint: 'Extremely rare. Watch the far water.' }),
-  // v29: from the Reef Fund at 50,000 given. A plump grey-brown grazer with a whale-like tail and a broad snout turned down
-  dugong: mkVis([
-    ["      _.-~~~~~-._     ", "\\_.-~'::::::::::`-._  ", " >=::::::::::::::°:`. ", "/  `~-._\\\\_.-~~~-._.,)"],
-    ["      _.-~~~~~-._     ", "/_.-~'::::::::::`-._  ", " >=::::::::::::::°:`. ", "\\  `~-._\\\\_.-~~~-._.,)"]],
-    { '°': '#ffffff', ':': '#877b72', ',': '#e3d5c0', ')': '#c9b9a4' }, null, '#a39686',
+  // v29: from the Reef Fund at 50,000 given. Redrawn from Crim's two dugong GIFs: a long body thickest up front, no back
+  // fin, a whale-like fluke with pointed tips, a small paddle flipper, a small eye, nostrils on top, and the snout bent
+  // straight down onto a pale bristly pad. Slate grey above, fading to a pinkish belly. It moves its own way (dugongVisStep).
+  dugong: mkVis(DUGONG_ART, dugongMask(DUGONG_ART[0]), { t: '#73818c', m: '#9a98a0', b: '#d4b3ab', o: '#93a2ad', u: '#b8a6a4', f: '#66737d', e: '#eef3f6', n: '#c9d3da', p: '#efe2cf' }, '#93a2ad',
     { speed: 0.26, fs: 13, zone: 'low', bob: 4, bg: 'restored', fund: 50000, name: 'Dugong', w: [3, 1],
-      hint: `Starts visiting once the Reef Fund reaches ${fullN(reefAt('rubble'))}. Grazes low, mostly by day.` }),
+      hint: `Starts visiting once the Reef Fund reaches ${fullN(reefAt('rubble'))}. Grazes low, mostly by day, and comes up to breathe.` }),
   // v29: from the Reef Fund at 1,000,000 given: the very old turtle from the Fund's council. Mossy, barnacled and slow.
   oldturtle: mkVis([
     ['   _o____o_    ', '  /_|_o_|_|\\_  ', ' (~_~_~_~_~_)°>', "   `'   `'     "],
@@ -1246,7 +1254,7 @@ const VIS_LORE = {
   duck: 'Calm on top, paddling like crazy underneath.', combjelly: 'Rows of tiny hairs scatter light into rainbows as it drifts.',
   anglerfish: 'Lives in the dark and carries its own light to lure in a snack.', manta: 'A gentle giant that seems to fly through the water.',
   diver: 'A curious human, here to see your tank up close. Sometimes waves.', whale: 'So big it barely fits in the far water. A rare and lucky sight.',
-  dugong: 'A gentle grazer, cousin to the manatee. It drifts along the seagrass with its nose down, and leaves little trails behind it.',
+  dugong: 'A gentle grazer, cousin to the manatee. It drifts along the seagrass with its nose down and leaves little trails behind it, comes up now and then for a breath, and never travels without its escort of tiny golden fish.',
   ghostcrab: 'Still keeping watch over its old ship. Faintly glows, and never lets go of the hat.', gannet: 'Folds its wings and plunges in like an arrow, trailing bubbles.',
   boneworm: 'Tiny glowing worms that make their homes in old whale bones.', vampsquid: 'A deep-sea drifter with glowing blue eyes and a cape of webbed arms. Not actually a vampire.',
 };
@@ -4224,8 +4232,9 @@ function updateWorld(dt) {
   if (visitorT <= 0) { visitorT = rand(70, 200); if (visitors.length < 2) spawnVisitor(); }
   for (const v of visitors) {
     const V = VIS[v.type]; v.t += dt;
-    if (!v.loop && v.loops > 0 && v.type !== 'octopus') startVisitorLoop(v, V);
+    if (!v.loop && v.loops > 0 && v.type !== 'octopus' && v.type !== 'dugong') startVisitorLoop(v, V);
     if (v.type === 'octopus') octoVisStep(v, dt);   // v29: it swims its own way (jet pulses, settling; a tap makes it dart)
+    else if (v.type === 'dugong') dugongVisStep(v, dt);   // v29: grazes, leaves trails, rises to breathe, keeps its little golden fish
     else if (v.loop) visitorLoop(v, V, dt, k);
     else {
       const staying = v.stay && T < v.stay;
@@ -7263,6 +7272,7 @@ function render() {
     }
   }
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  drawDugTrails();                   // v29: the Dugong's feeding furrows, fading
   drawProject();                     // v21.3: a staged project sits behind all the decor
   if (!follow) for (const f of state.fish) if (camoLayer(f) === -1) drawCamo(f);   // v28: hiding on the project
   // decorations and plants behind the fish: back layer, then middle layer (the front layer is drawn after the fish)
@@ -8250,9 +8260,95 @@ function drawOctoVisPic(v, x, y) {      // v at x, y, resting on a floor just un
   v.x = x; v.y = y; octoFlat = y + lhAt(visFs(VIS.octopus)) * OV.restUp;
   try { drawOctoVisitor(v); } finally { octoFlat = null; }
 }
+/* v29: the Dugong (Crim, from her two GIFs). It cruises slowly along the lower tank, and every so often sinks until its
+   down-turned snout touches the sand and grazes along nose-down, puffing up sand and leaving a furrow that fades away.
+   About once a visit it tilts up and rises to the surface to breathe, nostrils just out of the water, then sinks back.
+   A few tiny golden fish keep just ahead of its nose and pick round its snout while it grazes. A tap makes it lift its
+   head and glide on a little while the little fish scatter and regroup (no loop-the-loop). After a while it swims off. */
+const DG = { grazeEvery: [6, 11], grazeFor: [9, 15], breatheAt: [16, 32], breatheFor: 2.4, life: [60, 90], grazeTilt: 0.3, riseTilt: -0.5, liftTilt: -0.22,
+  trailGap: 7, trailLife: 90, trailMax: 90, esc: [3, 5], escFs: 8 };
+let dugTrails = [];                     // the furrows it leaves in the sand: { x, y, t, ch } (not saved)
+function dugPt(v, P) {                  // a point on it (in cells from its middle, facing right) in the tank, tilted as it is now
+  const fs = visFs(VIS.dugong), px = v.dir * P[0] * cwAt(fs), py = P[1] * lhAt(fs), a = (v.tilt || 0) * v.dir;
+  return [v.x + px * Math.cos(a) - py * Math.sin(a), v.y + px * Math.sin(a) + py * Math.cos(a)];
+}
+function dugongVisStep(v, dt) {
+  const V = VIS.dugong, sp = visSp(V), lh = lhAt(visFs(V)), k = dt * 60;
+  const m = v.dm || (v.dm = { k: 'cruise', t: 0, next: rand(...DG.grazeEvery), breathe: rand(...DG.breatheAt), cy: rand(sandY - 110, sandY - 70) });
+  if (v.life == null) { v.life = rand(...DG.life); v.tilt = 0; v.esc = Array.from({ length: irand(...DG.esc) }, (_, i) => ({ ph: rand(0, 6), ox: rand(1.2, 3.8), oy: rand(-1.4, 0.8), x: v.x, y: v.y, j: rand(0.7, 1.3) })); }
+  const hw = Math.min(v.w * 0.5, W * 0.4);   // half its length: it turns back before its head or tail leaves the tank
+  if (v.x - hw > 0 && v.x + hw < W) v.inside = true;
+  const staying = v.stay && T < v.stay, leaving = v.t > v.life && !staying;
+  m.t += dt; v.scat = Math.max(0, (v.scat || 0) - dt);
+  if (v.loops > 0) { v.loops = 0; m.k = 'lift'; m.t = 0; v.scat = 1.6; m.ly = Math.max(surfY + 60, v.y - 30 * UK); }   // tapped: lifts its head and glides on, the little fish scatter
+  if (!leaving && v.inside) { if (v.x - hw < W * 0.02 && v.dir < 0) v.dir = 1; else if (v.x + hw > W * 0.98 && v.dir > 0) v.dir = -1; }   // turns back at the sides until it's time to go
+  let tilt = 0, vx = sp, ty = m.cy;
+  if (m.k === 'cruise') {
+    ty = m.cy + Math.sin(v.t * 1.1 + v.ph) * V.bob;
+    if (!leaving && v.inside && m.t > m.next && v.x > W * 0.15 && v.x < W * 0.85) { m.k = v.t > m.breathe && !m.breathed ? 'rise' : 'sink'; m.t = 0; }
+  } else if (m.k === 'sink' || m.k === 'graze') {   // nose down until the pad touches the sand, then creep along grazing
+    tilt = DG.grazeTilt; vx = sp * 0.6;
+    const [sx, sy] = dugPt(v, DUG_SNOUT), fl = duneY(sx) - 1;
+    ty = v.y + (fl - sy);
+    if (m.k === 'sink' && Math.abs(fl - sy) < 3 && Math.abs(v.tilt - tilt) < 0.05) { m.k = 'graze'; m.t = 0; m.dur = rand(...DG.grazeFor); }
+    if (m.k === 'graze') {
+      if (Math.random() < dt * 6) parts.push({ x: sx + rand(-5, 5) * UK, y: fl - 2, vy: -rand(0.12, 0.35), vx: rand(-0.25, 0.25), ch: pick(['·', '·', '°', '.', ':']), color: '#eadfc6', t: 0, life: rand(0.9, 1.8), a: 0.85 });
+      const last = dugTrails[dugTrails.length - 1];
+      if (!last || last.v !== v || Math.abs(last.x - sx) >= DG.trailGap * UK) { dugTrails.push({ v, x: sx, y: fl + 3, t: T, ch: (dugTrails.length & 1) ? '‿' : '~' }); if (dugTrails.length > DG.trailMax) dugTrails.shift(); }
+      if (m.t > m.dur || leaving) { m.k = 'cruise'; m.t = 0; m.next = rand(...DG.grazeEvery); }
+    }
+  } else if (m.k === 'rise') {          // tilts up and rises until its nostrils reach the surface
+    tilt = DG.riseTilt; vx = sp * 0.6;
+    const [, ny] = dugPt(v, DUG_NOSE);
+    ty = v.y + (surfY + 1 - ny);
+    if (ny <= surfY + 4 && Math.abs(v.tilt - tilt) < 0.08) { m.k = 'breathe'; m.t = 0; m.breathed = true; const [nx] = dugPt(v, DUG_NOSE); disturb(nx, surfY + 3, 2.2, 3); Snd.bubble(0.8); }
+  } else if (m.k === 'breathe') {       // a breath at the surface: a ripple, a little spray
+    tilt = DG.riseTilt * 0.8; vx = sp * 0.2;
+    const [nx, ny] = dugPt(v, DUG_NOSE); ty = v.y + (surfY + 2 - ny);
+    if (Math.random() < dt * 5) parts.push({ x: nx + rand(-3, 3), y: surfY - 2, vy: -rand(0.2, 0.45), vx: rand(-0.2, 0.2), ch: '·', color: '#e8f6ff', t: 0, life: rand(0.5, 0.9), glow: follow ? 1 : 0 });
+    if (m.t > DG.breatheFor) { m.k = 'dive'; m.t = 0; }
+  } else if (m.k === 'dive') {          // nose down again, back to the low water
+    tilt = 0.22; vx = sp * 0.9; ty = m.cy;
+    if (Math.abs(v.y - m.cy) < 8) { m.k = 'cruise'; m.t = 0; m.next = rand(...DG.grazeEvery); }
+  } else {                              // 'lift': tapped
+    tilt = DG.liftTilt; vx = sp * 1.5; ty = m.ly;
+    if (m.t > 2) { m.k = 'cruise'; m.t = 0; m.next = rand(...DG.grazeEvery); m.cy = clamp(v.y, sandY - 130, sandY - 60); }
+  }
+  v.tilt += (tilt - v.tilt) * Math.min(1, dt * 1.6);
+  v.x += v.dir * vx * (staying ? 0.6 : 1) * k;
+  const dy = clamp((ty - v.y) * Math.min(1, dt * (m.k === 'cruise' ? 1.2 : 2.5)), -0.9 * UK * k, 0.7 * UK * k); v.y += dy;
+  v.vy = dy / Math.max(k, 1e-3);
+  // the escort: each little fish heads for its own spot ahead of the nose (round the snout while it grazes) and lags a little
+  const cw = cwAt(visFs(V)), [sx, sy] = dugPt(v, m.k === 'graze' ? [DUG_SNOUT[0] + 3, DUG_SNOUT[1]] : [DUG_SNOUT[0] + 4, 0.4]), sc = 1 + v.scat * 3;
+  for (const e of v.esc) {
+    const w = m.k === 'graze' ? 1.4 : 1, gx = sx + v.dir * (m.k === 'graze' ? e.ox * 0.6 - 0.6 : e.ox) * cw * sc + Math.sin(T * 1.7 * e.j + e.ph) * cw * 0.6 * w;
+    const gy = sy + (m.k === 'graze' ? -Math.abs(e.oy) * 0.6 - 1 : e.oy) * lh * sc + Math.sin(T * 2.3 * e.j + e.ph * 2) * lh * 0.25 * w;
+    const f = Math.min(1, dt * (v.scat > 0 ? 4 : 2.2) * e.j); e.x += (gx - e.x) * f; e.y += (gy - e.y) * f;
+  }
+}
+function drawDugongVisitor(v) {
+  const V = VIS.dugong, fs = visFs(V), frames = v.dir > 0 ? V.R : V.L, fi = Math.floor(v.t * (v.dm && v.dm.k === 'graze' ? 1.2 : 2)) % frames.length;
+  const [gx, gy] = gradAt(v.x, v.y);
+  ctx.save(); ctx.translate(v.x + gx, v.y + gy); ctx.rotate((v.tilt || 0) * v.dir); drawArt(frames[fi], 0, 0, fs); ctx.restore();
+  if (!v.esc) return;
+  const efs = DG.escFs * UK, ecw = cwAt(efs); ctx.font = font(efs);
+  for (const e of v.esc) {              // ><> facing its way: a gold body, a darker tail
+    const x = e.x + gx - ecw * 1.5, y = e.y + gy, R = v.dir > 0;
+    ctx.fillStyle = '#b8892a'; ctx.fillText(R ? '>' : '<', x + (R ? 0 : ecw * 2), y);
+    ctx.fillStyle = '#f2c94c'; ctx.fillText('<>', x + (R ? ecw : 0), y);
+  }
+}
+function drawDugTrails() {              // the fading furrows, drawn on the sand under everything else
+  if (!dugTrails.length) return;
+  prune(dugTrails, d => T - d.t < DG.trailLife && T >= d.t);
+  ctx.font = font(12 * UK); ctx.fillStyle = '#e8d8b0';           // pale, like freshly turned sand
+  for (const d of dugTrails) { ctx.globalAlpha = 0.5 *Math.min(1, (T - d.t) * 2) * (1 - (T - d.t) / DG.trailLife); ctx.fillText(d.ch, d.x - cwAt(12 * UK) / 2, d.y); }
+  ctx.globalAlpha = 1;
+}
 function drawVisitor(v) {
   if (fwDrawsVis(v)) return;
   if (v.type === 'octopus') { drawOctoVisitor(v); return; }
+  if (v.type === 'dugong') { drawDugongVisitor(v); return; }
   const V = VIS[v.type], frames = v.dir > 0 ? V.R : V.L, fi = Math.floor(v.t * 2.5) % frames.length;
   const [gx, gy] = gradAt(v.x, v.y);
   const alpha = V.far ? V.far * (0.6 + 0.4 * LIGHT) : V.emissive ? 0.9 : 1;
@@ -10478,35 +10574,53 @@ function pfVampSquid() {                // a vampire squid: big blue eyes, ear-l
   };
   return M;
 }
-function pfDugong() {                   // v29: a dugong: a plump grey-brown body, a paddle flipper, a whale-like fluke, and a broad bristly snout turned down to graze
-  const TOP = '#8c8077', BEL = '#c9bcab', M = { x0: -1.72, x1: 1.12, y0: -.52, y1: .74, ax: 0, ay: 0 };
-  const cyAt = (x, t) => (x < -.2 ? .1 * Math.sin(t * 1.2 + x * 1.6) * ((-.2 - x) / 1.2) ** 2 : 0) + (x > .55 ? .3 * ((x - .55) / .5) ** 2 : 0);   // the tail end bends; the head dips toward the snout
+/* v29: the dugong, redrawn from Crim's two GIFs: a long body thickest up front with no back fin, a whale-like fluke with
+   pointed tips beating up and down, a paddle flipper, a small eye, two nostrils on top of the head, and the snout bent
+   straight down into a broad bristly pad. Slate grey above fading to a pinkish belly, with pale scratches. A few tiny
+   golden fish keep just ahead of its nose (round its snout while it grazes). It tilts as it does in the tank. */
+function pfDugong() {
+  const TOP = '#6f7d88', BEL = '#d7b6ad', DK = '#5f6c76', PAD = '#efe2cf', GOLD = '#f2c94c';
+  const M = { x0: -1.72, x1: 2.05, y0: -.55, y1: .8, ax: -.25, ay: 0, bodyW: 2.95 };   // sized by its body, so the little fish ahead don't shrink it; centered on its body, as its letters are
+  const cyAt = (x, t) => x < -.2 ? .1 * Math.sin(t * 1.2 + x * 1.6) * ((-.2 - x) / 1.2) ** 2 : 0;   // the tail end beats up and down
   const half = x => {                                                // body half-heights above and below the middle line
-    const s = (x + 1.15) / 2.2;
-    let ht = s < .45 ? .05 + .27 * Math.sin(Math.PI / 2 * s / .45) ** 1.3 : .32 - .15 * ((s - .45) / .55) ** 1.6;
-    let hb = s < .45 ? .05 + .3 * Math.sin(Math.PI / 2 * s / .45) ** 1.2 : .35 - .14 * ((s - .45) / .55) ** 1.6;
-    if (x > .88) { const q = Math.sqrt(Math.max(0, 1 - ((x - .88) / .17) ** 2)); ht *= q; hb *= q; }   // a broad, blunt muzzle
+    const s = (x + 1.15) / 2.25;
+    let ht = s < .5 ? .05 + .28 * Math.sin(Math.PI / 2 * s / .5) ** 1.3 : .33 - .1 * ((s - .5) / .5) ** 1.5;
+    const hb = s < .5 ? .05 + .3 * Math.sin(Math.PI / 2 * s / .5) ** 1.2 : .35 - .12 * ((s - .5) / .5) ** 1.5;
+    if (x > .72) ht *= Math.sqrt(Math.max(0, 1 - ((x - .72) / .38) ** 2.2));   // the forehead slopes down to the snout
     return [ht, hb];
   };
+  const ESC = [[1.42, .02, 0], [1.72, .2, 1.7], [1.5, .38, 3.1], [1.86, -.06, 4.4]];   // the little golden fish: where, and their own beat
   M.sample = (x, y, o) => {
-    const t = o.t;
-    { const ex = .62, e = pfEye(x, y, ex, cyAt(ex, t) - .1, .035, o, '#2a221c'); if (e) return e; }   // a small eye, high on the head
+    const t = o.t, gr = !!(o.st && o.st.graze);
+    if (x > 1.05) for (const [ex, ey, ph] of ESC) {
+      const fx = (gr ? ex - .22 : ex) + .05 * Math.sin(t * 1.7 + ph), fy = (gr ? ey * .5 + .3 : ey) + .04 * Math.sin(t * 2.3 + ph * 2);
+      const b = pfLeaf(x, y, fx - .08, fy, 0, .17, .05, .5); if (b) return { k: Math.abs(b.u - .4) < .06 ? [GOLD, .5, '#8a6a1c'] : b.v > .4 ? [GOLD, .4, '#fff2c0'] : GOLD, L: .65 + .3 * (1 - Math.abs(b.v)) };
+      const tl = pfLeaf(x, y, fx - .07, fy, Math.PI + .25 * Math.sin(t * 6 + ph), .07, .045, .3); if (tl) return { k: '#b8892a', L: .7, fin: true };
+    }
+    { const ex = .8, e = pfEye(x, y, ex, cyAt(ex, t) - .08, .03, o, '#1d2226'); if (e) return e; }   // a small eye
+    if (Math.hypot(x - 1.0, y + .12) < .028 || Math.hypot(x - 1.05, y + .08) < .024) return { k: '#2b3238', L: .6, ch: '"' };   // the nostrils, on top
     // the paddle flipper, sweeping slowly
-    { const f = pfLeaf(x, y, .4, .16, 2.1 + .2 * Math.sin(t * 1.1), .4, .09, .7); if (f) return { k: [TOP, .25, '#6e635b'], L: .5 + .3 * (1 - Math.abs(f.v)) - .2 * f.u, fin: true }; }
-    // the fluke: two wide pointed lobes, beating up and down with the tail
+    { const f = pfLeaf(x, y, .55, .22, 2.1 + .2 * Math.sin(t * 1.1), .38, .09, .7); if (f) return { k: [DK, .3, BEL], L: .5 + .3 * (1 - Math.abs(f.v)) - .2 * f.u, fin: true }; }
+    // the fluke: two wide pointed lobes, like a whale's, beating up and down with the tail
     { const tc = -1.15, tcy = cyAt(tc, t), sl = (cyAt(tc + .02, t) - cyAt(tc - .02, t)) / .04, a = Math.atan2(-sl, -1);
       for (const s of [-1, 1]) { const b = a + s * .55, f = pfLeaf(x, y, tc + .04, tcy, b, .52, .09, .5);
-        if (f) return { k: TOP, L: .55 - .15 * f.v * s, ch: Math.abs(f.v) > .8 ? pfStroke(Math.cos(b), Math.sin(b)) : null }; } }
-    if (x < -1.15 || x > 1.05) return null;
+        if (f) return { k: DK, L: .55 - .15 * f.v * s, ch: Math.abs(f.v) > .8 ? pfStroke(Math.cos(b), Math.sin(b)) : null }; } }
+    // the snout, bent straight down, ending in a broad bristly pad
+    { const dx = (x - .99) / .14, dy = (y - .2) / .2, d = dx * dx + dy * dy;
+      if (d < 1) {
+        const nz = Math.sqrt(1 - d);
+        if (dy > .45) { if (pfGrain(x, y, 30) > .55) return { k: PAD, L: .8, ch: pfGrain(x, y, 17) > .5 ? "'" : ',' }; return { k: [BEL, .6, PAD], L: .45 + .35 * nz }; }   // the pad and its bristles
+        if (x < .93 && Math.abs(y - .33) < .018) return { k: '#2b2226', L: .6, ch: '-' };   // the mouth, behind the pad
+        return { k: [TOP, pfSm(-.6, .4, dy), BEL], L: .15 + .85 * pfLit(dx * .6, dy * .6, nz) };
+      } }
+    if (x < -1.15 || x > 1.1) return null;
     const cy = cyAt(x, t), [ht, hb] = half(x);
     if (y < cy - ht || y > cy + hb) return null;
-    const ny = y < cy ? (y - cy) / ht : (y - cy) / hb, nz = Math.sqrt(Math.max(0, 1 - ny * ny)), nx = x > .88 ? (x - .88) / .17 : 0;
+    const ny = y < cy ? (y - cy) / ht : (y - cy) / hb, nz = Math.sqrt(Math.max(0, 1 - ny * ny)), nx = x > .72 ? (x - .72) / .38 : 0;
     let L = .14 + .88 * pfLit(nx * .7, ny, nz), ch = null;
     const belly = pfSm(.05, .55, ny);
     let k = belly > 0 ? [TOP, belly, BEL] : TOP;
-    if (x > .78 && ny > .1) { k = [TOP, .45, '#d8c8b4']; if (pfGrain(x, y, 30) > .7) return { k: '#efe4d2', L: .75, ch: pfGrain(x, y, 17) > .5 ? "'" : ',' }; }   // the bristly muzzle
-    if (x > .72 && x < 1 && Math.abs(y - (cy + hb * .72)) < .018) return { k: '#3a2e26', L: .6, ch: '-' };   // the mouth, underneath
-    if (pfGrain(x, y, 11) > .95) k = [TOP, .4, '#b3a597'];           // pale scratches from seagrass and sand
+    if (pfGrain(x, y, 11) > .95) k = [TOP, .45, '#c3ccd2'];           // pale scratches from seagrass and sand
     return { k, L, ch, sp: .1 * pfShine(x, y, .2, -.2, .06) };
   };
   return M;
@@ -10907,7 +11021,8 @@ function fwCritter(kind, it) {
   const V = VIS[it.type], [gx, gy] = gradAt(it.x, it.y);
   const octo = it.type === 'octopus';   // v29: sized by its head, as big as in the tank
   return { M: pfModel('v', it.type), sw: octo ? VIS_OCTO_HEAD.R[0].w * cwAt(visFs(V) * OV.headK) : V.R[0].w * cwAt(visFs(V)), x: it.x + gx, y: it.y + gy, dir: (it.type === 'otter' ? -1 : 1) * (it.dir || 1),   // the otter floats feet first
-    col: PF_VIS_COL[it.type] || '#ffffff', pal: PF_VIS_PAL[it.type] || null, octo, glow: V.emissive || null, em: V.emissive ? .3 : 0, hide: false, ph: it.ph || 0, st: { walk: true } };
+    col: PF_VIS_COL[it.type] || '#ffffff', pal: PF_VIS_PAL[it.type] || null, octo, glow: V.emissive || null, em: V.emissive ? .3 : 0, hide: false, ph: it.ph || 0,
+    st: { walk: true, graze: !!(it.dm && it.dm.k === 'graze') }, rot: it.type === 'dugong' ? (it.tilt || 0) * (it.dir || 1) : 0 };   // v29: the Dugong tilts as in the tank
 }
 const fwCritterDims = G => [G.sw, G.sw * (G.M.y1 - G.M.y0) / (G.M.x1 - G.M.x0)];
 function fwPlaceCritter(kind, it, Z, dt) {
@@ -10924,7 +11039,8 @@ function fwPlaceCritter(kind, it, Z, dt) {
   const o = { t: T + G.ph, tp: A.tp, fl: A.fl, puff: 0, blink: ((T + G.ph * 1.7) % 4.3) < .13, eyeCol: null, px: follow.cw / k, eyes: new Map(), lit: true, st: G.st };
   if (G.octo) o.oc = octoPoseModel(it, Z, k, fc, 1, G.y - it.y);   // v29: the visitor Octopus copies what it's doing in the tank, like the Coconut
   const pal = G.pal || { c: G.col }, F = { S: { pal }, V: null, gradV: false, pal, def: G.col, dye: null, DY: null, hue: 0, ph: 0, w: 4, rows: 1, glow: G.glow, eyeCol: null, emissiveVar: G.em > 0 };
-  return { it, isComp: false, critter: kind, M, k, sx, sy, fc, rot: 0, cr: 1, sr: 0, x0: sx - ext, x1: sx + ext, y0: sy - ext, y1: sy + ext, o, F, hk: 2e7 + fwOid(it), hide: G.hide };
+  const rot = G.rot || 0;
+  return { it, isComp: false, critter: kind, M, k, sx, sy, fc, rot, cr: Math.cos(-rot), sr: Math.sin(-rot), x0: sx - ext, x1: sx + ext, y0: sy - ext, y1: sy + ext, o, F, hk: 2e7 + fwOid(it), hide: G.hide };
 }
 // v24.5: a still thing (a curio, a pearl, an egg, a bottle) drawn up close as its model at tank point (x, y), sw tank pixels wide
 function fwPlaceThing(it, M, x, y, sw, col, st, hk, ph) {
