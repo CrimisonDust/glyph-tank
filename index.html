@@ -715,11 +715,16 @@ const SPECIES = {
     tank: [['   ·      ', ' · .· .   ', '    ·     ']], tankMask: ['   w      ', ' w sw s   ', '    w     '],
     tankFry: [[' | .  ', ' |·|°>', ' | |  ']], tankFryMask: [' k k  ', ' kwkks', ' k k  '], tankK: [0.75, 0.6], reach: [1.5, 2.3],
     desc: 'A Reef Fund rescue: pale cream with three bold black bars (one through its eye), long trailing fins and white pearl spots. Hangs almost still near cover.' },
-  // v29: from the Reef Fund at 175,000 given. A slim golden body, a long tube snout and leafy green flaps; small, so it
-  // fits a busy tank on a phone held upright. Tucks itself in among plants like a seahorse and sways like seaweed.
-  seadragon: { name: 'Leafy Sea Dragon', price: 1300, rate: 6.4, speed: 0.24, fs: 15, cm: 35, hover: true, fund: 175000,
-    frames: [[' ,~  ,~ ,  ', '~=<:=:=:°==', " '~  '~ '  "], ['  ~,  ~, , ', '-=<:=:=:°==', "  ~'  ~' ' "]],
-    mask: ['glglglglglg', 'gyylylylEyy', 'glglglglglg'], pal: { y: '#d7a44a', g: '#8fbf4a', l: '#d2e07a' },
+  // v29: from the Reef Fund at 175,000 given. Redrawn from Crim's photos (her design, 2026-12-12): a golden body with thin
+  // purple stripes, a long tube snout, a curled tail, and leaf stalks with lobed, olive-patched tips that sway like seaweed.
+  // In the tank it's drawn live (drawSeaDragon): its tank glyph holds the body and snout; the tail, leaves, eye, fins and a
+  // father's egg patch are drawn under it. The baby is a little brown twig. It never grips a plant (a seahorse's trick):
+  // it parks beside one and sways with it. The menus show the drawn picture; `frames` is the plain-letter fallback.
+  seadragon: { name: 'Leafy Sea Dragon', price: 1300, rate: 6.4, speed: 0.24, fs: 15, cm: 35, hover: true, sway: true, fund: 175000,
+    frames: [[" ,'  ,'  ,'   ", '~=:|::|::/°===', " '.  '.  '    "]],
+    mask: [' gg  gg  gg   ', 'bbbsbbsbbbbbbb', ' gg  gg  gg   '], pal: { b: '#e2b24c', s: '#b47cc8', g: '#b9cc4c', p: '#6f6b22', t: '#8a5a34', a: '#c9a36a' },
+    tank: [['         . ===', '~=:|::|::|/   ', '              ']], tankMask: ['         b bbb', 'bbbsbbsbbsb   ', '              '],
+    tankFry: [[' °=-', ' |  ', ',|  ', " |' ", ' ~  ']], tankFryMask: [' ptt', ' t  ', 'at  ', ' ta ', ' t  '], reach: [1.3, 2.6],
     desc: 'A Reef Fund rescue: a little golden dragon dressed in leafy flaps. Drifts slowly and hides among your plants.' },
 };
 /* baby (fry) art: tiny body, big eye */
@@ -749,7 +754,7 @@ const FRY_ART = {
   mola: [[' \\ ', '{(°)', ' / '], [' f ', 'fbEb', ' f ']],
   octo: [['(:°)', '/)\\)'], ['msEm', 'aaaa']],
   banggai: [[' /| ', '<|°>'], [' kk ', 'skks']],   // v29: a dark eye, like the drawn one
-  seadragon: [[',~,~', '=:°='], ['glgl', 'ylEy']],
+  seadragon: [[' °=', ',| ', ' |\'', ' ~ '], [' pt', 'at ', ' ta', ' t ']],   // v29: a little brown twig
 };
 SPECIES.octo.head = SPECIES.octo.frames.map(fr => fr.slice(0, 2));   // v28: the tank draws its arms live, under this
 for (const k in SPECIES) { const S = SPECIES[k]; S.glowCol = Object.values(S.pal)[0]; S.pal.E = '#ffffff'; S.fry = [FRY_ART[k][0]]; S.fryMask = FRY_ART[k][1]; }
@@ -780,7 +785,7 @@ const LORE = {
   mola: 'The biggest fish you can keep. Drifts about slowly, and on bright days it rises to the surface and lies on its side to sunbathe. Cleaner shrimp adore it.',
   octo: 'Not a fish either, and it knows it. Walks along the sand on its arms, then drapes itself over a rock, a decoration or a project and slowly turns the same color, until it looks like just another lumpy stone. Tap it and it flinches; poke it a third time and it gets up, stretches and wanders off somewhere else.',
   banggai: 'Found wild in just one small corner of the ocean, and bred in the Reef Fund nursery. It hangs almost perfectly still near cover, and the fathers carry the eggs in their mouths until they hatch.',
-  seadragon: 'A cousin of the seahorse that looks like a floating piece of seaweed. It barely moves its fins, drifts with the water, and hides among plants so well you can look straight at one and miss it. The fathers carry the eggs.',
+  seadragon: 'A cousin of the seahorse that looks like a floating piece of seaweed. It barely moves its fins and drifts with the water. It can’t hold on with its tail the way a seahorse does, so it parks beside a plant and sways along with it, hidden so well you can look straight at one and miss it. Tap near it and its leaves shiver. The fathers carry the eggs, in a pink patch under the tail, until they hatch.',
 };
 const COLOR_LORE = {
   classic: 'The look it has in the wild.',
@@ -3646,7 +3651,7 @@ function drawCamo(f) {
   const c = f.camo, k = clamp(c.k * (1 - 0.55 * c.flash), 0, 1), jx = c.jolt ? Math.sin(T * 47) * 2 * c.jolt : 0, jy = -3 * c.jolt;
   if (k < 0.98) { const x = f.x, y = f.y; f.x += jx; f.y += jy; drawFish(f, 1 - k); f.x = x; f.y = y; }
   const A = k > 0.02 && camoArt(f);
-  if (A && SPECIES[f.sp].tank) { const P = perchGeo(c.key); if (P) drawBanggai(f, f.x + jx, f.y + jy, { side: f.dir, sx: 1, ang: 0, sy: 1 }, k, 0, (px, py) => camoMute(perchColAt(P, px, py))); }   // v29: drawn, in the rock's colors
+  if (A && SPECIES[f.sp].tank) { const P = perchGeo(c.key); if (P) drawLiveParts(f, f.x + jx, f.y + jy, { side: f.dir, sx: 1, ang: 0, sy: 1 }, k, 0, (px, py) => camoMute(perchColAt(P, px, py))); }   // v29: drawn, in the rock's colors
   if (A) drawArt(A.a, f.x + jx, f.y + jy + A.oy, A.fs, k);
   if (A && c.spots && c.spots.length && c.ph === 'on') {             // the tapped patches, in its own colors
     const N = f.sp === 'octo' ? camoNatArt(f, A) : null;
@@ -3745,7 +3750,11 @@ function updateFish(f, dt, i) {
     if (f.hold) {
       f.hold.t -= dt;
       const [px, py] = plantPoint(f.hold.p, f.hold.seg);
-      f.x = lerp(f.x, px + 6, 0.08); f.y = lerp(f.y, py - dm.h * 0.38, 0.08); f.vx *= 0.8; f.vy *= 0.8;
+      if (S.sway) {                    // v29: a sea dragon can't grip: it parks beside the plant, a little off it, and sways along with it
+        if (f.hold.side == null) f.hold.side = f.x < px ? -1 : 1;
+        const gx = px + f.hold.side * (dm.w * 0.3 + 8) + Math.sin(T * 0.45 + f.ph) * 5, gy = py + Math.sin(T * 0.6 + f.ph * 2) * 4;
+        f.x = lerp(f.x, gx, 0.025); f.y = lerp(f.y, gy, 0.025); f.vx *= 0.85; f.vy *= 0.85;
+      } else { f.x = lerp(f.x, px + 6, 0.08); f.y = lerp(f.y, py - dm.h * 0.38, 0.08); f.vx *= 0.8; f.vy *= 0.8; }
       if (f.hold.t <= 0) { f.hold = null; f.holdT = rand(8, 20); f.tt = 0; }
       return finishFish(f, S, dm, dt, asleep, null);
     }
@@ -4092,6 +4101,10 @@ function startle(px, py, radius, power, big, soft) {   // soft: just a gentle nu
     if (lure && lure.id === f.id) continue;   // v23: a fish at the lure ignores your taps (so you can clear the shot)
     if (f.hide) { if (big && f.hide.ph === 'peek' && Math.hypot(f.x - px, f.y - py) < radius) f.startle = 1; continue; }   // ducks back in
     const dx = f.x - px, dy = f.y - py, d = Math.hypot(dx, dy) || 1;
+    if (SPECIES[f.sp].sway) {      // v29: a sea dragon doesn't bolt: its leaves shiver, and it slowly turns to look
+      if (d < radius) { f._quiv = T; if (big) f.dir = dx < 0 ? 1 : -1; if (!soft) { f.vx += dx / d * power * 0.15; f.vy += dy / d * power * 0.1; } }
+      continue;
+    }
     if (f.trait === 'curious') {   // curious fish come to see what happened
       if (big && d < radius * 1.5) { f.tx = px + rand(-20, 20); f.ty = clamp(py + rand(-15, 15), surfY + 30, sandY - 30); f.tt = 4; f.hold = null; }
       continue;
@@ -7579,6 +7592,7 @@ function fishPose(f, S) {
   const side = f._tv >= 0 ? 1 : -1, sx = Math.max(0.12, Math.abs(f._tv));
   let ta = 0;
   if (!S.crawl && !S.hover) ta = clamp(Math.atan2(f.vy, Math.abs(f.vx) + 0.35) * 0.55, -0.3, 0.3) * side;
+  if (S.sway) ta = (Math.sin(T * 0.7 + f.ph) * 0.06 + Math.sin(T * 0.31 + f.ph * 2) * 0.03) * side;   // v29: the sea dragon rocks like a piece of seaweed
   f._pa += (ta - f._pa) * Math.min(1, dt * 4);
   // v25.1: a basking sunfish tips over onto its side: seen from the glass it flattens to a disc lying on the water
   f._bk = (f._bk || 0) + (((f.bask && f.bask.ph === 'lie') ? 1 : 0) - (f._bk || 0)) * Math.min(1, dt * 1.1);
@@ -7632,7 +7646,7 @@ function drawFish(f, alpha = 1) {
     drawArt(set2[0], 0, 0, dm.fs, alpha, glow, blur, FISH_EDGE); ctx.restore(); return;
   }
   if (f.sp === 'octo' && stageOf(f.xp) > 0) { drawOcto(f, alpha, glow, blur, live); return; }   // v28: live arms
-  if (SPECIES[f.sp].tank) drawBanggai(f, x, y, PZ, alpha, hue);   // v29: its lines, fins and outline go under its glyph
+  if (SPECIES[f.sp].tank) drawLiveParts(f, x, y, PZ, alpha, hue);   // v29: its lines, fins and outline go under its glyph
   const posed = PZ.sx < 0.995 || Math.abs(PZ.ang) > 0.01 || PZ.sy < 0.995;
   const BD = BEND[f.sp];
   if (BD) {                            // v28: long bodies bend in a travelling wave instead of sliding along as a straight line
@@ -7742,6 +7756,76 @@ function drawBanggaiPass(f, x, y, PZ, alpha, hue, tint, edge) {
   ray(RX - 0.2, 0.28, 1.35, -0.02, -0.24, 0.85, 6);      // the bottom one: only a slight curve down
   ctx.restore();
 }
+/* v29: the Leafy Sea Dragon, drawn live (Crim's design, from her photos, 2026-12-12). Its tank glyph holds the body and the
+   snout; drawn under it:
+   - the tail, curling down and back;
+   - leaf stalks along the back, the belly, the neck and the tail: each a chain of dots that forks into three lobes, a dark
+     olive patch in the middle of each lobe and a pale tip. They sway like seaweed, and shiver for a moment after a tap;
+   - the dark red eye, and two little see-through fins fluttering;
+   - while it carries eggs (a father, after a Sea Dragon pair lays in the cave, until they hatch) a pink-orange patch of
+     them under its tail.
+   Dyes and Rare colors color the drawn parts the way they color its letters (the eye and the eggs stay as they are).
+   The baby is only its brown-twig glyph. Drawn twice, a thin dark outline first, like the Banggai. */
+function seaEggs(f) { return f.sp === 'seadragon' && stageOf(f.xp) > 0 && !!state.eggs && state.eggs.some(e => e.sp === 'seadragon' && e.parents && e.parents[0] === f.name); }
+function drawLiveParts(f, x, y, PZ, alpha, hue, tint = null) { (f.sp === 'seadragon' ? drawSeaDragon : drawBanggai)(f, x, y, PZ, alpha, hue, tint); }
+const SD_TAIL = [[0, 0.05], [-1.1, 0.45], [-1.7, 1.25], [-1.45, 2.05], [-0.75, 2.2], [-0.45, 1.65]];   // column, row (the body's row is 0)
+const SD_LEAVES = [   // column, row, angle (0 forward, -π/2 straight up), length in rows
+  [0.6, -0.45, -2.25, 1.3], [2.5, -0.5, -2.0, 1.9], [4.5, -0.5, -1.85, 2.1], [7.5, -0.5, -1.7, 1.8], [9.4, -1.0, -1.5, 1.3], [10.3, -1.45, -1.2, 0.9],
+  [1.5, 0.5, 2.3, 1.4], [3.5, 0.5, 2.05, 2.0], [5.5, 0.5, 1.9, 2.0], [8.4, 0.45, 1.75, 1.4], [-1.7, 1.25, 3.0, 1.0], [-1.0, 2.2, 2.1, 0.9]];
+function drawSeaDragon(f, x, y, PZ, alpha, hue, tint = null) {
+  if (stageOf(f.xp) === 0) return;                       // the baby: just its glyph
+  if (!tint) { ctx.save(); ctx.strokeStyle = 'rgba(3,14,22,0.35)'; ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(1, fishDims(f).fs * OCTO_EDGE_W); drawSeaDragonPass(f, x, y, PZ, alpha, hue, null, true); ctx.restore(); }
+  drawSeaDragonPass(f, x, y, PZ, alpha, hue, tint, false);
+}
+function drawSeaDragonPass(f, x, y, PZ, alpha, hue, tint, edge) {
+  const put = (t, px, py) => edge ? ctx.strokeText(t, px, py) : ctx.fillText(t, px, py);
+  const S = SPECIES[f.sp], dm = fishDims(f), cw = cwAt(dm.fs), lh = lhAt(dm.fs);
+  const bw = S.tank[0][0].length, d = PZ.side * PZ.sx, dd = (d >= 0 ? 1 : -1) * Math.max(0.12, Math.abs(d));
+  const V = f.var ? VARIANTS[f.var] : null, gradV = V && (V.grad || V.prism || V.aurora);
+  const pal = V && !gradV ? variantPal(S.pal, f.var, hue) : S.pal, dye = dyeOf(f), DY = dye && DYES[dye.k], dph = DY && DY.anim ? dyePhase(DY) : 0;
+  const X = c => d * (c + 0.5 - bw / 2) * cw;
+  const col = (key, px, py = 0) => {                     // like that column's letters
+    if (tint) return tint(x + px, y + py);
+    const c = clamp(px / (dd * cw) + bw / 2 - 0.5, 0, bw - 1), t = c / (bw - 1), base = gradV ? bodyColor(V, t, hue) : pal[key];
+    return dye ? dyeCell(base, dye, t, 1, Math.round(c), dph) : base;
+  };
+  const A = alpha * 0.95;
+  const dot = (px, py, key, s, ch = '•', a = 1, raw = null) => { if (edge && a < 0.9) return; ctx.globalAlpha = A * a; ctx.fillStyle = raw && !tint ? raw : col(key, px, py); ctx.font = font(Math.max(5, dm.fs * s)); put(ch, px, py); };
+  ctx.save(); ctx.translate(x, y); ctx.rotate(PZ.ang); ctx.scale(1, PZ.sy);
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const q = f._quiv ? Math.max(0, 1 - (T - f._quiv) / 1.3) : 0, ph = f.ph || 0;
+  // the tail: dots along the curl, thinning to the tip
+  { const P = SD_TAIL.map(([c, r]) => [X(c), r * lh]), L = [0];
+    for (let i = 1; i < P.length; i++) L.push(L[i - 1] + Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]));
+    const end = L[L.length - 1], step = cw * 0.55;
+    for (let s = step * 0.5, i = 1; s <= end; s += step) { while (i < P.length - 1 && L[i] < s) i++; const u = (s - L[i - 1]) / Math.max(1e-6, L[i] - L[i - 1]);
+      dot(P[i - 1][0] + (P[i][0] - P[i - 1][0]) * u, P[i - 1][1] + (P[i][1] - P[i - 1][1]) * u, 'b', 1.25 - 0.6 * s / end); } }
+  // the leaves
+  SD_LEAVES.forEach(([c, r, a0, L], i) => {
+    const sw = 0.16 * Math.sin(T * 1.1 + i * 1.7 + ph) + q * Math.sin(T * 31 + i * 2.3) * 0.16, Lp = L * lh;
+    let px = X(c), py = r * lh, a = a0;
+    const n = Math.max(2, Math.round(L * 2.2));
+    for (let j = 1; j <= n; j++) {                       // the stalk, bending more towards its end
+      a = a0 + sw * (0.4 + j / n); px += d * Math.cos(a) * Lp * 0.62 / n; py += Math.sin(a) * Lp * 0.62 / n;
+      dot(px, py, 'g', 0.85 - 0.15 * j / n);
+    }
+    for (const k of [-1, 0, 1]) {                        // three lobes: leaf, dark patch, pale tip
+      const la = a + k * 0.78 + sw * 0.4, lx = d * Math.cos(la), ly = Math.sin(la), r1 = Lp * (k ? 0.34 : 0.42);
+      dot(px + lx * r1 * 0.33, py + ly * r1 * 0.33, 'g', 0.85);
+      dot(px + lx * r1 * 0.66, py + ly * r1 * 0.66, 'p', 0.95);
+      dot(px + lx * r1, py + ly * r1, 'g', 0.7, '•', 0.8);
+    }
+  });
+  // the little see-through fins: one on the back, one behind the head
+  for (let j = 0; j < 3; j++) dot(X(5.6 + j * 0.45), (-0.62 - 0.22 * Math.abs(Math.sin(T * 7 + j * 0.9 + ph))) * lh, 'g', 0.75, '·', 0.6);
+  dot(X(9.1) - d * Math.abs(Math.sin(T * 8 + ph)) * cw * 0.25, 0.35 * lh, 'g', 0.75, '·', 0.6);
+  // a father's eggs, under the tail end of the body
+  if (seaEggs(f)) for (let k = 0; k < 11; k++) { const row = k < 5 ? 0 : k < 9 ? 1 : 2, cc = 0.9 + (row ? (k - (row === 1 ? 5 : 9)) * 0.75 + row * 0.35 : k * 0.75);
+    dot(X(cc), (0.72 + row * 0.38) * lh, 'b', 0.8, k % 3 ? 'o' : '•', 1, k % 2 ? '#f29a5b' : '#f6c08a'); }
+  // the dark red eye
+  ctx.globalAlpha = alpha; ctx.fillStyle = tint ? mixAny(tint(x + X(10), y - lh), '#f4efe2', 0.35) : '#5c1a12'; ctx.font = 'bold ' + font(dm.fs * 1.7); put('°', X(10), -lh + dm.fs * 1.7 * 0.22);
+  ctx.restore();
+}
 /* v29: menu pictures for the fish the tank draws live (the Banggai, and the grown Coconut Octopus). Every other fish shows
    as its letters in the shop, the Fishdex, the cards and the lists; these two get a picture drawn by the tank's own code
    (so dyes, Rare colors and the baby match), once, at rest (the octopus with its arms relaxed), and kept. It's sized in em
@@ -7760,7 +7844,7 @@ function drawLiveFish(f, x, y, glow = null, blur = 0) {   // draws f at its tank
   const S = SPECIES[f.sp]; f.x = x; f.y = y;
   if (S.head && stageOf(f.xp) > 0) { drawOcto(f, 1, glow, blur, false); return; }
   const dye = dyeOf(f), PZ = { side: f.dir, sx: 1, ang: 0, sy: 1 };
-  ctx.shadowBlur = 0; drawBanggai(f, x, y, PZ, 1, 2);   // (like the tank: only its glyph glows)
+  ctx.shadowBlur = 0; drawLiveParts(f, x, y, PZ, 1, 2);   // (like the tank: only its glyph glows)
   const set = artFor(S, f.var, poseOf(f), 2, dye, dye ? dyePhase(DYES[dye.k]) : 0);
   drawArt((f.dir < 0 ? set.L : set.R)[0], x, y, fishDims(f).fs, 1, glow, blur, FISH_EDGE);
 }
@@ -10142,6 +10226,7 @@ function fwPlace(it, isComp, Z, dt) {
   const o = { t: T + (it.ph || 0), tp: A.tp, fl: A.fl, puff: A.puff, fry: !isComp && stageOf(it.xp) === 0, blink: ((T + (it.ph || 0) * 1.7) % 4.3) < .13,
     eyeCol: ctxC.eyeCol, px: follow.cw / k, curl: A.curl, drape: !isComp && camoOn(it) ? it.camo.k : 0, drapeW: it._drapeR || 1.4, eyes: new Map(), shell: isComp && !!it.shell, lit: isComp && (!COMPANIONS[it.key].blink || blinkOn(it)) };
   if ((!isComp && it.sp === 'octo' && stageOf(it.xp) > 0) || (isComp && it.key === 'octopus')) o.oc = octoPoseModel(it, Z, k, fc, fy, bob);   // v29 (the Mimic too)
+  if (!isComp && it.sp === 'seadragon') { o.eggs = seaEggs(it); o.quiv = it._quiv ? Math.max(0, 1 - (T - it._quiv) / 1.3) : 0; }   // v29: a father's eggs, the leaves' shiver
   if (isComp && it.key === 'octopus') Object.assign(o.oc, { bur: it._bur || 0, lion: it._ilion || 0, flat: it._iflat || 0, snake: it._isnake || 0 });   // v29: its impressions
   return { it, isComp, M, k, sx, sy, fc, fy, rot, cr: Math.cos(-rot), sr: Math.sin(-rot), x0: sx - ext, x1: sx + ext, y0: sy - ext, y1: sy + ext, o, F: ctxC,
     burrow: !isComp && it.burrow, hide: !isComp && it.hide && it.hide.ph !== 'peek', buried: isComp && it.buried };
@@ -10405,27 +10490,63 @@ function pfCombJelly() {                // a comb jelly: a clear oval with rows 
   };
   return M;
 }
-function pfSeaDragon() {                // v29: a leafy sea dragon: a slim golden body in a gentle S, a long tube snout, and leafy flaps that sway like seaweed
-  const BODY = '#d7a44a', LEAF = '#8fbf4a', LEAF2 = '#d2e07a', M = { x0: -1.6, x1: 1.45, y0: -1.0, y1: 1.0, ax: 0, ay: 0 };
-  // the spine, tail tip to snout tip, with its thickness at each point: a thin curled tail, a deep chest, a bent neck, the head and the snout
-  const R = [.02, .035, .08, .12, .11, .07, .085, .03];
-  const spine = t => [[-1.5, .3 + .06 * Math.sin(t * .8)], [-1.15, .1], [-.65, .0], [-.1, .02], [.3, -.04], [.55, -.2], [.76, -.26], [1.38, -.22]].map(([x, y], i) => [x, y, R[i]]);
-  // leaf flaps: where each grows from, which way it points and how long it is (top ones up and back, bottom ones down and back)
-  const LEAVES = [[-1.2, .03, -2.1, .3], [-.68, -.08, -1.95, .46], [-.12, -.1, -1.85, .42], [.42, -.14, -1.7, .32], [.74, -.32, -1.45, .2],
-    [-.95, .12, 2.15, .34], [-.4, .1, 2.0, .5], [.12, .12, 1.9, .42], [.5, -.12, 1.75, .26]];
+/* v29: the Leafy Sea Dragon up close, redrawn from Crim's photos (2026-12-12), to match the tank: a golden body with thin
+   purple stripes across the chest and a paler belly, a bent neck, a long tube snout, a dark red eye, the tail curling down
+   and back, little see-through fins fluttering, and leaf stalks along the back, the belly, the neck and the tail, each
+   forking into three lobes with a dark olive patch and a pale tip. They sway like seaweed and shiver after a tap
+   (o.quiv). A father carrying eggs shows a patch of pink-orange beads under the tail (o.eggs). The baby is a brown twig,
+   upright, with three tiny leaves. Colors are the species' palette keys, so dyes and Rare colors work as on its letters. */
+function pfSeaDragon() {
+  const M = { x0: -1.85, x1: 1.45, y0: -1.05, y1: 1.05, ax: 0, ay: 0, bodyW: 2.6 };
+  const BODY = [[-1.2, .8, .018], [-1.42, .66, .026], [-1.46, .42, .04], [-1.25, .22, .065], [-.85, .08, .095], [-.4, .02, .12], [0, 0, .115], [.28, -.08, .085], [.47, -.25, .09], [.6, -.34, .1], [.7, -.36, .085]];
+  const SNOUT = [[.7, -.34, .045], [1.0, -.31, .032], [1.3, -.28, .03], [1.38, -.27, .042]];
+  const LEAVES = [[-1.1, .12, -2.25, .42], [-.72, .02, -2.0, .6], [-.3, -.06, -1.85, .66], [.08, -.08, -1.7, .55], [.4, -.3, -1.5, .38], [.6, -.42, -1.2, .28],
+    [-.95, .2, 2.3, .45], [-.55, .14, 2.05, .62], [-.12, .12, 1.9, .6], [.28, .02, 1.75, .4], [-1.44, .45, 3.0, .3], [-1.05, .82, 2.1, .26]];
+  const TWIG = [[.1, -.7, .035], [.04, -.4, .042], [-.02, 0, .045], [.03, .4, .035], [0, .7, .025], [-.12, .86, .018], [-.22, .8, .014]];
+  const TWIG_LEAVES = [[.05, -.35, -2.4, .17], [-.01, .1, 2.6, .15], [.03, .45, .5, .13]];
+  let gT = null, G = null;                              // the leaves' shape this frame (worked out once per frame, not per cell)
+  const geo = (t, q) => {
+    if (gT === t && G) return G; gT = t;
+    G = LEAVES.map(([px, py, a0, len], i) => {
+      const sw = .16 * Math.sin(t * 1.1 + i * 1.7) + q * Math.sin(t * 31 + i * 2.3) * .16, a1 = a0 + sw * .5, a2 = a0 + sw * 1.4, L = len * .62;
+      const c = [px + Math.cos(a1) * L * .5, py + Math.sin(a1) * L * .5], e = [c[0] + Math.cos(a2) * L * .5, c[1] + Math.sin(a2) * L * .5];
+      return { px, py, len, a: a2, e, stalk: pfCurve([px, py], c, e, len * .055, len * .04, 5) };
+    });
+    return G;
+  };
   M.sample = (x, y, o) => {
     const t = o.t;
-    { const e = pfEye(x, y, .73, -.28, .05, o, '#e8c060'); if (e) return e; }
-    { const T = pfTube(spine(t), x, y, o.px * .5);
-      if (T) { const nz = Math.sqrt(Math.max(0, 1 - T.n * T.n)), band = Math.sin(T.u * 46) > .75;
-        return { k: band ? [BODY, .55, '#f6e3a8'] : T.ny > .4 ? [BODY, .3, '#f0d08a'] : BODY, L: pfLit(T.nx, T.ny, nz), ch: T.u > .88 && T.n > .5 ? '-' : null }; } }
-    for (let i = 0; i < LEAVES.length; i++) {
-      const [px, py, a, len] = LEAVES[i], sw = .16 * Math.sin(t * 1.1 + i * 1.7), f = pfLeaf(x, y, px, py, a + sw, len, len * .32, .7);
-      if (f) { const edge = Math.abs(f.v) > .62, vein = Math.abs(f.v) < .14;
-        return { k: edge ? [LEAF, .5, LEAF2] : LEAF, L: .45 + .35 * (1 - Math.abs(f.v)) - .15 * f.u, fin: true, ch: vein ? pfStroke(Math.cos(a + sw), Math.sin(a + sw)) : edge && pfGrain(x, y, 24) > .5 ? '~' : null }; }
-      // a smaller leaf branching off near the tip of each big one
-      const bx = px + Math.cos(a + sw) * len * .7, by = py + Math.sin(a + sw) * len * .7, g = pfLeaf(x, y, bx, by, a + sw + (i % 2 ? .7 : -.7), len * .4, len * .14, .7);
-      if (g) return { k: [LEAF, .4, LEAF2], L: .5 + .3 * (1 - Math.abs(g.v)), fin: true };
+    if (o.fry) {                                        // the baby: a little brown twig, swaying
+      const xs = x + Math.sin(t * .8) * .06 * y;
+      { const e = pfEye(xs, y, .14, -.79, .028, o, '#2a1a10'); if (e) return e; }
+      { const b = pfBlob(xs, y, .12, -.77, .075, .065, 't'); if (b) return b; }
+      { const T = pfTube([[.16, -.8, .024], [.48, -.86, .018]], xs, y, o.px * .5); if (T) return pfTubeHit(T, 't'); }
+      { const T = pfTube(TWIG, xs, y, o.px * .5); if (T) return pfTubeHit(T, pfGrain(xs, y, 30) > .7 ? ['t', .4, '#4a2e18'] : 't', false, { ch: T.n > .55 ? pfStroke(T.dx, T.dy) : null }); }
+      for (const [px, py, a, len] of TWIG_LEAVES) { const f = pfLeaf(xs, y, px, py, a + Math.sin(t * 1.2 + px * 9) * .2, len, len * .3, .6); if (f) return { k: 'a', L: .55 + .3 * (1 - Math.abs(f.v)), fin: true }; }
+      return null;
+    }
+    { const e = pfEye(x, y, .63, -.37, .05, o, '#7a2a1a'); if (e) return e; }
+    { const T = pfTube(SNOUT, x, y, o.px * .5); if (T) return pfTubeHit(T, T.ny > .3 ? ['b', .3, '#f6e3a8'] : 'b', false, { ch: T.n > .6 ? '-' : null }); }
+    { const T = pfTube(BODY, x, y, o.px * .5);
+      if (T) { const nz = Math.sqrt(Math.max(0, 1 - T.n * T.n)), band = T.u > .35 && T.u < .85 && Math.sin(T.u * 70) > .72;
+        return { k: band ? 's' : T.ny > .35 ? ['b', .35, '#f6e3a8'] : 'b', L: pfLit(T.nx, T.ny, nz), ch: band ? pfStroke(-T.dy, T.dx) : null }; } }
+    if (o.eggs) {                                       // a father's eggs: pink-orange beads under the tail end of the body
+      const ex = (x + .85) / .3, ey = (y - .24) / .075;
+      if (ex * ex + ey * ey < 1) { const gx = (x + .85) / .055, gy = (y - .24) / .05, cx = Math.round(gx), cy = Math.round(gy), r = Math.hypot(gx - cx, gy - cy);
+        if (r < .48) return { k: pfHash(cx + 40, cy + 40) > .5 ? '#f29a5b' : '#f6c08a', raw: true, L: .7 + .3 * (1 - r * 2), ch: r < .25 ? 'o' : null }; }
+    }
+    { const f = pfLeaf(x, y, -.15, -.13, -1.65 + Math.sin(t * 8) * .15, .16, .06, .5); if (f) return { k: ['g', .5, '#ffffff'], L: .45, fin: true, ch: '|' }; }   // the little back fin
+    { const f = pfLeaf(x, y, .42, -.12, 2.4 + Math.sin(t * 9) * .2, .12, .05, .5); if (f) return { k: ['g', .5, '#ffffff'], L: .45, fin: true }; }               // and the one behind the head
+    const LG = geo(t, o.quiv || 0);
+    for (let i = 0; i < LG.length; i++) {
+      const g = LG[i], r = g.len * 1.15 + .12; if (Math.abs(x - g.px) > r || Math.abs(y - g.py) > r) continue;
+      { const T = pfTube(g.stalk, x, y, o.px * .45); if (T) return { k: ['g', .3, '#5b6a1e'], L: .6, fin: true, ch: pfStroke(T.dx, T.dy) }; }
+      for (const k of [-1, 0, 1]) {                     // three lobes: leaf, a dark patch in the middle, a pale tip
+        const len = g.len * (k ? .32 : .4), f = pfLeaf(x, y, g.e[0], g.e[1], g.a + k * .62, len, len * .34, .6);
+        if (!f) continue;
+        const patch = f.u > .3 && f.u < .7 && Math.abs(f.v) < .5, tip = f.u > .8;
+        return { k: patch ? 'p' : tip ? ['g', .5, '#eef3a0'] : 'g', L: .5 + .35 * (1 - Math.abs(f.v)), fin: true, ch: Math.abs(f.v) > .72 && pfGrain(x, y, 24) > .5 ? '~' : null };
+      }
     }
     return null;
   };
