@@ -676,7 +676,7 @@ const SPECIES = {
   // v27: round and spotted with a little tail and small fins; puffed, a ball of spines
   puffer: { name: 'Pufferfish', price: 500, rate: 3.0, speed: 0.55, fs: 20, cm: 30,
     frames: [['  ,--.  ', '{(:.:.°)', "  `--'  "], ['  ,--.  ', '}(:.:.°)', "  `--'  "]],
-    mask: ['  ssss  ', 'fsysysws', '  yyyy  '], pal: { s: '#857565', y: '#efe7d4', f: '#f0cf4f', w: '#ffffff' }, desc: 'Round, spiky, adorable. Puffs up when startled.',
+    mask: ['  ssss  ', 'fsysysws', '  yyyy  '], pal: { s: '#857565', y: '#efe7d4', f: '#f0cf4f', w: '#ffffff' }, desc: 'Round, curious and a little spiky. Puffs up only when really frightened.',
     puff: [['   \\ | /   ', " \\.-'-'-./ ", '{(:.:.:.°)-', " /`-.-.-'\\ ", '   / | \\   ']], puffMask: ['   y y y   ', ' ysssssssy ', 'fsysysyswsy', ' yyyyyyyyy ', '   y y y   '] },
   // rests on the sand and walks on its fins (the two pectoral fins below swap as it moves); long and slim, banded to the tail tip, both dorsal fins far back
   shark: { name: 'Bamboo Shark', price: 600, rate: 3.4, speed: 0.6, fs: 15, cm: 100, bottom: true,
@@ -785,7 +785,7 @@ const LORE = {
   betta: 'Flares its fins at any rival betta and builds little bubble nests at the surface.',
   discus: 'Gentle and a little nervous. Discus stay close together and near cover: rocks, tall plants and the castle.',
   archer: 'A sharpshooter. Spits jets of water at bugs flying over the tank, knocks them down and snaps them up.',
-  puffer: 'Curious about everything. Swims up to inspect every rock and plant, and puffs up when startled.',
+  puffer: 'Curious about everything. It hovers on its little fins, turns round on the spot to look, and crunches at rocks with its beak. Tap near it and it comes over to see you. It only puffs up when really frightened, and that wears it out: afterwards it rests on the sand for a while.',
   koi: 'Swims in slow, lazy loops through the upper tank, and koi like to follow one another in a line. Tame and friendly: tap the glass and it comes over to say hi. When it’s hungry it gulps at the surface, and now and then it sifts the sand with its whiskers. Said to bring good luck.',
   lionfish: 'Lurks beside rocks and stalks the small fish. It never catches them, but it never stops trying.',
   shark: 'A small shark that spends much of the day lying on the sand. Now and then it walks along on its fins instead of swimming, and the little fish always give it plenty of room.',
@@ -3310,6 +3310,21 @@ function updateBug(dt) {
   }
 }
 function drawBug() { if (!bug) return; ctx.font = font(10); ctx.fillStyle = '#d4e157'; ctx.textAlign = 'center'; ctx.fillText(Math.sin(T * 30) > 0 ? '`*´' : ',*,', bug.x, bug.y); ctx.textAlign = 'left'; }
+// v29: the pufferfish's habits (AI.puffer, and its tap branch in startle). Times in seconds, distances in px.
+const PUFF = {
+  near: 55,            // a tap this close (or within ~half its length) is real danger: it puffs
+  hold: 4,             // how long it stays puffed
+  cd: 45,              // then it can't puff again for this long (a near tap just makes it come and look)
+  tired: [10, 20],     // resting on the sand afterwards
+  sink: 40,            // how fast it sinks to the sand once it has let the water out
+  look: [3.5, 5],      // how long it stays where you tapped
+  face: 1.8,           // facing the spot you tapped before it starts looking round
+  spot: [5, 9],        // nosing at a rock or plant
+  goSpot: 25, goLook: 15,   // it's slow: give up on reaching its spot after this long, and stop where it is
+  crunch: 0.5,         // odds it crunches at a hard decoration (not plants)
+  turn: [3, 6],        // hovering: turns round every this often
+  backOdds: 0.3, backFor: [1, 1.6], backV: 0.35,   // ...or backs up a little instead
+};
 const AI = {
   tetra: { target(f) { const g = groupGoal('tetra', 12); f.tx = clamp(g.x + rand(-35, 35), 30, W - 30); f.ty = clamp(g.y + rand(-25, 25), surfY + 30, sandY - 30); f.tt = rand(2, 4); } },
   danio: {
@@ -3416,13 +3431,76 @@ const AI = {
   banggai: {   // v29: picks a spot by cover and hangs there almost still (in the wild, among sea urchin spines)
     target(f) { const c = [...coverSpots(), ...tallPlants()]; if (c.length && Math.random() < 0.75) { const b = itemBox(pick(c)); f.tx = clamp(b.x + rand(-35, 35), 30, W - 30); f.ty = clamp(b.y1 - rand(20, 90), surfY + 60, sandY - 30); } },
   },
+  /* v29 (Crim): a real puffer. It only puffs in real danger (a tap right on it, a clam snapping beside it), then can't
+     again for a while, and afterwards sinks to rest on the sand, tired. It hovers on its little fins: at a stop it turns
+     round on the spot and now and then backs up. It noses up to rocks and decorations, and crunches at the hard ones
+     with its beak. A tap a little way off makes it come over and look (see startle). One goal at a time in f.pGo:
+     'spot' (inspecting), 'look' (a tap) or 'tired'; when it arrives it rests there (linger) and the goal ends with it. */
   puffer: {
-    target(f, S, dm) {
+    speed: f => f.pGo && f.pGo.kind === 'look' && !f.pGo.arr ? 1.3 : 1,
+    target(f, S, dm, asleep) {
+      const g = f.pGo;
+      if (g && !g.arr) { f.tx = g.x; f.ty = g.y; return; }   // busy: keep heading for its own spot
+      if (g || asleep) return;
       const items = [...state.decor, ...state.plants];
-      f.inspect = items.length && Math.random() < 0.5 ? pick(items) : null;
-      if (f.inspect) { const b = itemBox(f.inspect), side = b.x > f.x ? -1 : 1; f.tx = clamp(b.x + side * (b.w / 2 + dm.w * 0.6), 30, W - 30); f.ty = clamp(rand(b.y0, b.y1), surfY + 40, sandY - 30); f.tt = rand(5, 9); }
+      if (!items.length || Math.random() >= 0.5) return;
+      const it = pick(items), b = itemBox(it), side = b.x > f.x ? -1 : 1, hard = state.decor.includes(it);
+      const x = clamp(b.x + side * (b.w / 2 + dm.w * 0.42), dm.w / 2 + 14, W - dm.w / 2 - 14);
+      const y = clamp(rand(b.y0, b.y1), surfY + dm.h / 2 + 8, duneY(x) - dm.h / 2 - 4);
+      f.pGo = { kind: 'spot', x, y, face: -side, t: rand(...PUFF.spot), crunch: hard && Math.random() < PUFF.crunch, go: PUFF.goSpot };
+      f.tx = x; f.ty = y; f.tt = 10;
     },
-    tick(f, S, dm, dt) { if (f.inspect && Math.hypot(f.tx - f.x, f.ty - f.y) < 20) { f.vx *= 0.9; f.vy *= 0.9; if (Math.random() < dt * 0.25) setEmo(f, '?', '#bde0fe', 1.2, 'bob'); } },
+    tick(f, S, dm, dt, asleep, food) {
+      f.pCD = Math.max(0, (f.pCD || 0) - dt);
+      const puffing = f.puff > 0;
+      if (puffing) { f.pGo = null; f.pBack = 0; f.linger = 0; f.rested = false; }
+      else if (f.pWas) {                 // it has just let the water out: sink to the sand and rest there, tired
+        f.pGo = { kind: 'tired', arr: true, pant: 3, rest: rand(...PUFF.tired) };
+        f.linger = 30; f.lx = f.x; f.sandGo = true; f.puffed = false; f.rested = true; f.pBack = 0;   // its rest starts when it touches down
+      }
+      f.pWas = puffing;
+      if (puffing) return;
+      const g = f.pGo;
+      if (g && (food || (asleep && g.kind !== 'tired'))) { f.pGo = null; f.tt = 0; return; }
+      if (g && !g.arr) {                 // on its way (updateFish steers it, so the usual "near enough" can't send it elsewhere)
+        f.tx = g.x; f.ty = g.y;
+        if ((g.go -= dt) <= 0 || Math.hypot(g.x - f.x, g.y - f.y) < Math.max(14, dm.w * 0.2)) {   // there (or close enough after a while): stop and stay
+          g.arr = true; f.linger = g.kind === 'look' ? rand(...PUFF.look) : g.t; f.lx = f.x; f.ly = f.y; f.rested = true; g.t0 = f.linger;
+          if (g.kind === 'spot' && !g.crunch) setEmo(f, '?', '#bde0fe', 1.2, 'bob');
+        }
+        return;
+      }
+      if (g && !(f.linger > 0)) { f.pGo = null; f.sandGo = false; f.tt = 0; return; }   // its stop is over
+      if (!(f.linger > 0) || asleep) { f.pBack = 0; return; }
+      if (g && g.kind === 'tired') {     // resting on the sand, out of breath for the first few seconds
+        f.sandGo = true; f.pBack = 0;
+        const floor = duneY(f.x) - dm.h / 2 - 1;
+        if (!f.puffed) { f.y = Math.min(floor, f.y + PUFF.sink * UK * dt); f.vy = 0; f.linger = Math.max(f.linger, 1); }   // it sinks all the way down (too slow a swimmer to get there under its own steam)
+        else { if (g.rest) { f.linger = g.rest; g.rest = 0; } f.y = lerp(f.y, floor, 0.1); f.vy = 0; f.vx *= 0.8; }   // lying on the sand: other fish don't pull it about
+        if (g.pant > 0) { g.pant -= dt; if (Math.random() < dt * 1.6) spawnBubble(f.x + f.dir * dm.w * 0.45, f.y - 2, 0); }
+        return;
+      }
+      if (g && g.kind === 'spot') {      // nosing at a rock or a plant, facing it
+        f.dir = g.face;
+        if (g.crunch && (g.peck = (g.peck ?? 0.4) - dt) <= 0) {   // a peck with its beak, and a few crumbs fall
+          g.peck = rand(0.45, 0.8); f.vx += g.face * 0.4 * UK;
+          const mx = f.x + g.face * dm.w * 0.5;
+          for (let i = 0; i < 3; i++) parts.push({ x: mx + rand(-3, 3), y: f.y + rand(-2, 3), vx: rand(-0.25, 0.25), vy: rand(0.1, 0.35), ch: pick(['.', '·', ',', "'"]), color: '#d6cab4', t: -i * 0.04, life: rand(0.6, 1), a: 0.8 });
+        }
+        return;
+      }
+      if (g && g.kind === 'look' && g.t0 - f.linger < PUFF.face) { f.dir = g.fx < f.x ? -1 : 1; return; }   // first it faces the spot you tapped
+      // hovering: it turns round on the spot every few seconds, and now and then backs up a little without turning
+      if (f.pBack > 0) {
+        f.pBack -= dt; f.vx = -f.dir * PUFF.backV * UK; f.lx = f.x; f.backD = 0;
+        if (f.x < dm.w / 2 + 14 || f.x > W - dm.w / 2 - 14) f.pBack = 0;
+        return;
+      }
+      if ((f.pTurn = (f.pTurn ?? rand(...PUFF.turn)) - dt) <= 0) {
+        f.pTurn = rand(...PUFF.turn);
+        if (Math.random() < PUFF.backOdds) f.pBack = rand(...PUFF.backFor); else { f.dir = -(f.dir || 1); f.backD = 0; }
+      }
+    },
   },
   hatchet: {   // skims the surface; now and then leaps out of the water
     target(f, S, dm) { f.ty = surfY + dm.h / 2 + rand(2, 18); f.tt = rand(2, 5); },
@@ -4091,6 +4169,9 @@ function updateFish(f, dt, i) {
     const j = f.mJel; f.linger = 0; f.rested = false; f.tt = 0.5;
     tx = clamp(j.x - f.dir * dm.w * 0.45, dm.w / 2 + 6, W - dm.w / 2 - 6); ty = j.y; maxS *= 1.3;
   }
+  else if (f.pGo && !f.pGo.arr && !asleep && !(f.puff > 0)) {   // v29: a puffer heading for its own spot (AI.puffer stops it there)
+    f.linger = 0; f.rested = false; f.sandGo = false; f.tt = 0.5; tx = f.pGo.x; ty = f.pGo.y;
+  }
   else if (f.linger > 0) {             // v28: resting where it arrived, barely finning, drifting a little
     f.linger -= dt; maxS *= f.sandGo && !f.puffed ? 0.5 : 0.18; tx = f.lx + Math.sin(T * 0.4 + f.ph) * 4; ty = f.sandGo ? floorY - Math.max(0, Math.sin(T * 0.7 + f.ph)) * 3 : f.ly + Math.sin(T * 0.7 + f.ph) * 3;
     if (f.sandGo && !f.puffed && f.y > floorY - 3) {                   // touched down: a little puff of sand
@@ -4165,7 +4246,7 @@ function updateFish(f, dt, i) {
     if (((S.school || tr === 'social') && o.sp === f.sp && od < (calm && S.school ? 200 : 110)) || (tr === 'social' && !o.hold && od < 130)) { cx += o.x; cy += o.y; avx += o.vx; avy += o.vy; n++; }
   }
   const coh = calm && S.school ? 0.004 : 0.0016;
-  if (n && !food && !f.burrowAt && !f.camo) {   // v28: heading off to hide, it doesn't drift with the group
+  if (n && !food && !f.burrowAt && !f.camo && !f.pGo) {   // v28: heading off to hide, it doesn't drift with the group (v29: nor does a puffer busy with its own spot: it's too slow to pull free)
     ax += ((cx / n - f.x) * coh + (avx / n - f.vx) * 0.03); ay += ((cy / n - f.y) * coh + (avy / n - f.vy) * 0.03); }
   if (f.mate && !food && !S.crawl && !f.camo) { const m = mateOf(f); if (m) { const mx = m.x - f.x, my = m.y - f.y, md = Math.hypot(mx, my) || 1; if (md > 70) { ax += mx / md * 0.012; ay += my / md * 0.008; } } }
   f.vx += ax * k; f.vy += ay * k;
@@ -4388,6 +4469,20 @@ function startle(px, py, radius, power, big, soft) {   // soft: just a gentle nu
       if (d < radius && big) { f.dir = dx < 0 ? 1 : -1; f.lfFace = T + rand(1.5, 2.5); f.vx *= 0.3; f.vy *= 0.3; f.tx = f.x; f.ty = f.y; f.tt = 2; f.prey = null; f.hold = null; }
       continue;
     }
+    if (f.sp === 'puffer' && big) {   // v29: right on top of it, it puffs (then not again for a while); a little way off, it comes to look
+      if (f.puff > 0 || d > radius * 1.4) continue;
+      const dm = fishDims(f), g = f.pGo;
+      if (d < Math.max(PUFF.near, dm.w * 0.55) && !(f.pCD > 0)) {
+        f.puff = PUFF.hold; f.pCD = PUFF.cd; f.pGo = null; f.linger = 0; f.hold = null;
+        f.vx += dx / d * 1.2; f.vy += dy / d * 0.6; setEmo(f, '!', '#ffffff', 0.8, 'pop');
+      } else if (g && g.kind === 'tired') f.dir = dx < 0 ? 1 : -1;   // too tired to come over: it only turns to look
+      else {
+        const side = px < f.x ? -1 : 1, x = clamp(px - side * dm.w * 0.6, dm.w / 2 + 14, W - dm.w / 2 - 14);
+        f.pGo = { kind: 'look', x, y: clamp(py, surfY + dm.h / 2 + 8, duneY(x) - dm.h / 2 - 4), fx: px, go: PUFF.goLook };
+        f.linger = 0; f.hold = null; f.pBack = 0;
+      }
+      continue;
+    }
     if (f.trait === 'curious') {   // curious fish come to see what happened
       if (big && d < radius * 1.5) { f.tx = px + rand(-20, 20); f.ty = clamp(py + rand(-15, 15), surfY + 30, sandY - 30); f.tt = 4; f.hold = null; }
       continue;
@@ -4403,7 +4498,6 @@ function startle(px, py, radius, power, big, soft) {   // soft: just a gentle nu
       }
       f.startle = Math.max(f.startle, 0.6 + 0.6 * (1 - d / R)); f.tt = 0; f.hold = null;
       if (big && d < R * 0.55 && !(f.emo && f.emo.kind === 'pulse')) setEmo(f, '!', '#ffffff', 0.8, 'pop');
-      if (f.sp === 'puffer' && big && d < R * 0.8 && f.puff <= 0) f.puff = 3.5;
     }
   }
 }
@@ -9787,7 +9881,7 @@ const PF_SPECIES = {
       if (!inBall(x, yp)) return null;
       // spines all over: each one points out from the middle, so the ones facing you are just dots
       const g = .2, row = Math.round(yp / g), sh = (row & 1) ? g / 2 : 0, cx = Math.round((x - sh) / g) * g + sh, cy = row * g, d0 = Math.hypot(cx, cy) || 1;
-      const ux = cx / d0, uy = cy / d0, len = .12 * p * Math.min(1, d0 * 1.05);
+      const ux = cx / d0, uy = cy / d0, len = .2 * p * Math.min(1, d0 * 1.05);   // v29: longer, like a porcupinefish (Crim's photo)
       const dx = x - cx, dy = yp - cy, al = dx * ux + dy * uy, pp = Math.abs(-dx * uy + dy * ux);
       if (len < .045) return Math.hypot(dx, dy) < .03 ? { k: ['y', .3, '#ffffff'], L: .95, ch: 'o' } : null;
       if (al > -.012 && al < len && pp < .02 * (1 - al / (len + .02))) return { k: al > len * .55 ? ['y', .25, '#ffffff'] : ['s', .25, 'y'], L: .92, ch: pfStroke(ux, uy) };
@@ -9795,12 +9889,12 @@ const PF_SPECIES = {
     },
     back(x, yp, o, M) {                                 // and all round its edge when it puffs
       if (o.puff < .05) return null;
-      const p = o.puff, N = 34, st = Math.PI * 2 / N, n = Math.round(Math.atan2(yp, x) / st), as = n * st;
+      const p = o.puff, N = 28, st = Math.PI * 2 / N, n = Math.round(Math.atan2(yp, x) / st), as = n * st;
       if (Math.abs(as) > 2.75) return null;
       const ux = Math.cos(as), uy = Math.sin(as), inside = r => { const X = r * ux, Y = r * uy; if (X <= -1 || X >= 1) return false; const b = Math.sqrt(1 - X * X); return Y >= -(M.ht(X) + (b - M.ht(X)) * p) && Y <= M.hb(X) + (b - M.hb(X)) * p; };
       let lo = 0, hi = 2; for (let i = 0; i < 8; i++) { const m = (lo + hi) / 2; if (inside(m)) lo = m; else hi = m; }
-      const Ls = (.2 + .06 * (n & 1)) * o.puff, al = x * ux + yp * uy - lo, pp = Math.abs(-x * uy + yp * ux);
-      if (al < -.03 || al > Ls || pp > .035 * (1 - al / Ls) + .004) return null;
+      const Ls = (.38 + .1 * (n & 1)) * o.puff, al = x * ux + yp * uy - lo, pp = Math.abs(-x * uy + yp * ux);   // v29: long spines (were .2-.26)
+      if (al < -.03 || al > Ls || pp > .045 * (1 - al / Ls) + .005) return null;
       return { k: al > Ls * .5 ? ['y', .2, '#ffffff'] : ['s', .3, 'y'], L: .85, ch: pfStroke(ux, uy) };
     },
     paint(x, yn, o) {
@@ -10655,7 +10749,7 @@ function fwPlace(it, isComp, Z, dt) {
   { const tgt = (it.dir || 1) > 0 ? 0 : Math.PI, w = 11, steps = Math.max(1, Math.ceil(dt / 0.016)), h = dt / steps;
     for (let s = 0; s < steps; s++) { A.av += ((tgt - A.ang) * w * w - 2 * w * A.av) * h; A.ang += A.av * h; } }
   A.face = Math.cos(A.ang);
-  A.puff += clamp((!isComp && it.puff > 0 ? 1 : 0) - A.puff, -dt * 2, dt * 2);
+  A.puff += clamp((!isComp && it.puff > 0 ? 1 : 0) - A.puff, -dt * (!isComp && it.sp === 'puffer' ? 0.7 : 2), dt * 2);   // v29: a puffer lets the water out slowly
   const S = isComp ? null : SPECIES[it.sp], dmw = fwSpriteW(it, isComp);
   let sw = dmw;
   if (!isComp && M.tall) sw = fishDims(it).h * (M.x1 - M.x0) / (M.y1 - M.y0);

@@ -12,6 +12,7 @@ Creatures redrawn from real photos, one at a time, with habits like the real ani
 - **Lionfish:** a tap makes it turn to face you and hold still instead of fleeing.
 - **Electric Eel:** it rises to gulp air every few minutes, swims backwards without turning round, and sends faint pulses that make small fish twitch. A tap sets off a crackle of sparks.
 - **Koi:** bright orange with dark saddles, a deep red tail and a whisker. Koi follow one another in a line, a hungry one gulps at the surface, it sifts the sand with its whiskers, and a tap brings it over to say hi.
+- **Pufferfish:** it only puffs up when a tap lands right on it, and afterwards it rests on the sand before it can puff again. It hovers and turns on the spot, crunches at rocks with its beak, and a tap a little way off brings it over to look. Its spines are longer in the close-up.
 - No two fish or visitors share the exact same glyph any more, and the Fishdex text is updated to match.
 
 ## v29.0 (2026-12-09)
