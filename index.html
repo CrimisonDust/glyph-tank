@@ -1321,6 +1321,31 @@ const GN_MASK = {
 const GN_PAL = { w: '#f4f4ef', y: '#f2cf7a', e: '#1b1b1b', b: '#a9bccd', k: '#2a2c3d' };   // white, yellow head, eye, bill, wingtips
 const GN_POSE = {};
 function gnPose(k) { if (!GN_POSE[k]) { const n = k === 'arrow' ? 5 : 14, l = GN_ART[k].map(s => s.padEnd(n)); GN_POSE[k] = mkVis([l], GN_MASK[k].map(s => s.padEnd(n)), GN_PAL, GN_PAL.w, {}); } return GN_POSE[k]; }
+/* v29.1: the Sea Otter's letters (Crim, from her otter pictures): floating on its back, a dark chocolate body with a
+   lighter brown rim, a cream head with white eyes and a grey nose, webbed back feet sticking up, paws on its chest
+   holding its favourite shell. Every pose is 19 wide, head on the right; b is its body row (drawn on the water line).
+   Belly-down for rolling over and diving; upright looking at you when tapped. A mum carries her pup (:::°) on her chest. */
+const SO_ART = {
+  float:   { b: 1, r: ['    \\\\    _@_', ' ~==(::::::::)(°w°)'], m: ['    FF    FSF', ' BEEEBBBBBBBBEHWNWH'] },
+  float2:  { b: 1, r: ['    \\|    _@_', ' ~==(::::::::)(°w°)'], m: ['    FF    FSF', ' BEEEBBBBBBBBEHWNWH'] },
+  crack:   { b: 2, r: ["          @ '", '    \\\\   _(__)_', ' ~==(::::::::)(°o°)'], m: ['          S D', '    FF   FRRRRF', ' BEEEBBBBBBBBEHWNWH'] },
+  hit:     { b: 2, r: ["         '*'", '    \\\\   _(@_)_', ' ~==(::::::::)(°o°)'], m: ['         DDD', '    FF   FRSRRF', ' BEEEBBBBBBBBEHWNWH'] },
+  eat:     { b: 1, r: ['    \\\\    _,_', ' ~==(::::::::)(°o°)'], m: ['    FF    FSF', ' BEEEBBBBBBBBEHWNWH'] },
+  eat2:    { b: 1, r: ['    \\\\    _._', ' ~==(::::::::)(°w°)'], m: ['    FF    FSF', ' BEEEBBBBBBBBEHWNWH'] },
+  groom:   { b: 1, r: ['    \\\\', ' ~==(::::::::)({w})'], m: ['    FF', ' BEEEBBBBBBBBEHFNFH'] },
+  groom2:  { b: 1, r: ['    \\\\', ' ~==(::}{::::)(-w-)'], m: ['    FF', ' BEEEBBFFBBBBEHWNWH'] },
+  belly:   { b: 1, r: ['   .-~~~~~~~-.', '~~==(::::::::)(°>-'], m: ['   EEEEEEEEEEE', 'BBEEEBBBBBBBBEHWNN'] },
+  belly2:  { b: 1, r: ['   .-~~~~~~~-.', '-~==(::::::::)(°>-'], m: ['   EEEEEEEEEEE', 'BBEEEBBBBBBBBEHWNN'] },
+  doze:    { b: 1, r: ['    \\\\', ' ~==(::::::::)(}w{)'], m: ['    FF', ' BEEEBBBBBBBBEHFNFH'] },
+  dozeK:   { b: 1, r: ['    \\\\', ' ~==(:~:~:~:~)(}w{)', '         )', '        ('], m: ['    FF', ' BEEEBKBKBKBKEHFNFH', '         K', '        K'] },
+  pup:     { b: 1, r: ['    \\\\   (:::°)', ' ~==(::::::::)(°w°)'], m: ['    FF   PPPPWP', ' BEEEBBBBBBBBEHWNWH'] },
+  pupG:    { b: 1, r: ['    \\\\  }(:::°){', ' ~==(::::::::)(°w°)'], m: ['    FF  FPPPPWPF', ' BEEEBBBBBBBBEHWNWH'] },
+  pupDoze: { b: 1, r: ['    \\\\   (:::°)', ' ~==(::::::::)(}w{)'], m: ['    FF   PPPPWP', ' BEEEBBBBBBBBEHFNFH'] },
+  pupLook: { b: 1, r: ['    \\\\   (:::°)', ' ~==(::::::::)(°o°)'], m: ['    FF   PPPPWP', ' BEEEBBBBBBBBEHWNWH'] },
+  look:    { b: 1, r: ['       (°w°)', '      _(:::)_', '       (:::)'], m: ['       HWNWH', '      FEBBBEF', '       EBBBE'] } };
+const SO_PAL = { B: '#5c4232', E: '#94705a', F: '#7a5a46', H: '#eadfc8', N: '#b9a58c', W: '#ffffff', S: '#f2e9e4', R: '#b5a898', K: '#7fb069', P: '#d2b48c', D: '#d6ecff' };
+const SO_POSE = {};
+function soPose(k) { if (!SO_POSE[k]) { const A = SO_ART[k]; SO_POSE[k] = mkVis([A.r.map(s => s.padEnd(19))], A.m.map(s => s.padEnd(19)), SO_PAL, SO_PAL.B, {}); } return SO_POSE[k]; }
 /* Visitors. w: spawn weight [day, night] (0 = never). zone: where they travel.
    hint: shown in the Fishdex until you meet them. Each one you tap for the first time adds +2% income. */
 const VIS = {
@@ -1346,11 +1371,10 @@ const VIS = {
   // v29: relaxed and wide (its Fishdex picture and the size a tap finds); in the tank it pulses through its poses (jellyVisStep)
   jelly: mkVis([jellyLines('wide', 'wide')], jellyMask(jellyLines('wide', 'wide')), JELLY_PAL, JELLY_PAL.d,
     { speed: 0.16, fs: 15, zone: 'high', bob: 16, emissive: '#e6eeff', name: 'Moon Jelly', w: [2, 10], hint: 'Drifts in after dark.' }),
-  otter: mkVis([
-    ['   _@_    ', "c(°°)====~"],
-    ['   _@_    ', "c(°°)===~~"]],
-    { '@': '#ffd6a5', '_': '#ffd6a5', '°': '#fff', '~': '#7f5539' }, null, '#9c6644',
-    { speed: 0.22, fs: 16, zone: 'surface', bob: 1.5, bg: 'kelp', name: 'Sea Otter', w: [4, 0], hint: 'Naps on the surface on sunny days.' }),
+  // v29.1: redrawn from Crim's pictures (SO_ART); its letters here are it floating with its shell (the Fishdex shows that).
+  // In the tank it lives its own way (otterVisStep): cracks shells on its rock, dives for snacks, grooms and rolls, dozes.
+  otter: { R: [soPose('float').R[0]], L: [soPose('float').L[0]],
+    speed: 0.22, fs: 13, zone: 'surface', bob: 1.5, bg: 'kelp', name: 'Sea Otter', w: [4, 0], hint: 'Naps on the surface on sunny days.' },
   duck: mkVis([
     [' .-----. ', '(_______)', '  \\/ \\/  '],
     [' .-----. ', '(_______)', '  /\\ /\\  ']],
@@ -1431,7 +1455,7 @@ const VIS_LORE = {
   oldturtle: 'The very old turtle from the Reef Fund council. Nobody knows quite how old it is, and in all that time it has never once voted. These days it mostly naps on the sand, comes up now and then for a long slow breath, and lets two little cleaner fish tidy its barnacles.',
   turtle: 'An old traveler passing through on its long journey between oceans.', ray: 'A blue-spotted ray that glides just above the sand, waves rippling along the edges of its disc. It fans the sand to dig out crabs and worms, and sometimes buries itself until only its eye and tail show. Tap it and it bolts off in a puff of sand, then hides under the sand nearby.',
   crab: 'Always in a hurry, always sideways.', octopus: 'Eight arms, three hearts, and strong opinions about your decorations. Resting, it turns pale and bumpy to match the sand; startle it and it flushes dark red. It likes to pick up little treasures and carry them around.',
-  jelly: 'No brain, no worries. It squeezes its bell to bob upward, then sinks slowly while the water carries it. The four pink rings showing through its dome are where it makes its eggs.', otter: 'Floats on its back with a favorite shell on its belly. Living the good life.',
+  jelly: 'No brain, no worries. It squeezes its bell to bob upward, then sinks slowly while the water carries it. The four pink rings showing through its dome are where it makes its eggs.', otter: 'Floats on its back with a favorite shell on its chest. It dives to the sand for a snack, cracks it open on a rock, then grooms and rolls over and over to keep its thick fur dry. Mums carry their pup on their chest. Living the good life.',
   duck: 'Calm on top, paddling like crazy underneath.', combjelly: 'Rows of tiny hairs scatter light into rainbows as it drifts.',
   anglerfish: 'Hangs still in the dark with a glowing lure on its forehead, wiggling it to draw little fish close. When one comes near the light it gulps it in a flash. Tap it and it puts its light out and sinks into the dark, then slowly lights up again.', manta: 'A gentle giant that flies through the water on slow beats of its huge wings. When it finds a cloud of plankton it unrolls the fins on its head into scoops and somersaults through it, mouth wide open. It\'s curious, too: now and then it swims right up to the glass to look at you.',
   diver: 'A curious human, here to see your tank up close. Sometimes waves.', whale: 'So big it barely fits in the far water. A rare and lucky sight.',
@@ -4845,7 +4869,7 @@ function updateWorld(dt) {
   if (visitorT <= 0) { visitorT = rand(70, 200); if (visitors.length < 2) spawnVisitor(); }
   for (const v of visitors) {
     const V = VIS[v.type]; v.t += dt;
-    if (!v.loop && v.loops > 0 && v.type !== 'octopus' && v.type !== 'dugong' && v.type !== 'oldturtle' && v.type !== 'shoal' && v.type !== 'jelly' && v.type !== 'manta' && v.type !== 'ray' && v.type !== 'gannet' && v.type !== 'anglerfish') startVisitorLoop(v, V);
+    if (!v.loop && v.loops > 0 && v.type !== 'octopus' && v.type !== 'dugong' && v.type !== 'oldturtle' && v.type !== 'shoal' && v.type !== 'jelly' && v.type !== 'manta' && v.type !== 'ray' && v.type !== 'gannet' && v.type !== 'anglerfish' && v.type !== 'otter') startVisitorLoop(v, V);
     if (v.type === 'octopus') octoVisStep(v, dt);   // v29: it swims its own way (jet pulses, settling; a tap makes it dart)
     else if (v.type === 'dugong') dugongVisStep(v, dt);   // v29: grazes, leaves trails, rises to breathe, keeps its little golden fish
     else if (v.type === 'oldturtle') oldTurtleVisStep(v, dt);   // v29: strokes and glides, rises to breathe, naps on the sand, keeps two cleaner fish
@@ -4855,6 +4879,7 @@ function updateWorld(dt) {
     else if (v.type === 'ray') rayVisStep(v, dt);   // v29.1: glides low with rippling edges, feeds in the sand, buries itself, bolts when tapped
     else if (v.type === 'gannet') gannetVisStep(v, dt);   // v29.1: flies in, plunges in as an arrow, chases a fish, floats and swallows, darts when tapped
     else if (v.type === 'anglerfish') anglerVisStep(v, dt);   // v29.1: hangs still, its lure pulsing; lures in a little fish and gulps it; puts its light out when tapped
+    else if (v.type === 'otter') otterVisStep(v, dt);   // v29.1: floats on its back; dives for a snack and cracks it on its rock, grooms and rolls, dozes; looks at you when tapped
     else if (v.loop) visitorLoop(v, V, dt, k);
     else {
       const staying = v.stay && T < v.stay;
@@ -9562,6 +9587,143 @@ function drawGannetVisitor(v) {
   ctx.save(); ctx.translate(v.x + gx, v.y + gy); ctx.rotate((v.tilt || 0) * v.dir);
   drawArt(v.dir > 0 ? a.R[0] : a.L[0], 0, 0, fs, 1, GN.glow, 4, FISH_EDGE); ctx.restore();
 }
+/* v29.1: the Sea Otter (Crim, from her otter pictures). It drifts in on its back, feet first, its favourite shell on its
+   chest, and spends its visit on the real otter's habits, with a little floating in between:
+   - diving for a snack: it rolls over, swims head first down to the sand, digs in a puff of sand, and comes back up;
+   - cracking it: on its back, a rock on its chest, it bangs the shell on it (sparks), then eats, crumbs drifting down;
+   - grooming: paws rubbing its face and its fur, then a roll or two over and over in a splash of drops;
+   - dozing (once a visit): paws over its eyes, little z's; wrapped in a kelp strand when the Kelp Forest is up.
+   About one visit in four it's a mum with a pup on her chest: she doesn't dive, she grooms her pup instead.
+   A tap: it rolls over in a splash and pops up to look at you, then carries on (a diving otter comes up first; a mum
+   just lifts her head). It turns back at the sides and stays while you keep tapping. Each habit sets its own goal. */
+const SO = { life: [50, 80], float: [3, 6], dig: [1.2, 2], crack: [4, 7], bang: 0.6, eat: [2, 3], groom: [3.5, 5.5], rolls: [1, 3], doze: [7, 11],
+  look: 2.6, pupChance: 0.25, glow: 'rgba(234,223,200,0.28)', spark: '#fff6d8', crumb: '#f2e9e4', zzz: '#bde0fe' };
+const soFloatY = lh => surfY - 0.4 * lh;   // its body row, floating: just above the surface line, so the line doesn't hide its dark fur
+const soUnder = m =>!!m && (m.k === 'down' || m.k === 'dig' || m.k === 'up');   // belly down, head first, under the water
+function soPoseNow(v) {                  // which letters it shows now
+  const m = v.om;
+  if (!m) return 'float';
+  if (soUnder(m)) return Math.floor(v.t / 0.35) % 2 ? 'belly2' : 'belly';
+  if (m.k === 'roll' || m.k === 'tapRoll') return Math.floor(m.t / 0.3) % 2 ? 'float' : 'belly';
+  if (m.k === 'crack') return m.hit > 0 ? 'hit' : 'crack';
+  if (m.k === 'eat') return Math.floor(m.t / 0.4) % 2 ? 'eat' : 'eat2';
+  if (m.k === 'groom') return Math.floor(m.t / 0.5) % 2 ? 'groom' : 'groom2';
+  if (m.k === 'doze') return v.pup ? 'pupDoze' : m.kelp ? 'dozeK' : 'doze';
+  if (m.k === 'pupGroom') return Math.floor(m.t / 0.45) % 2 ? 'pupG' : 'pup';
+  if (m.k === 'look') return v.pup ? 'pupLook' : 'look';
+  return v.pup ? 'pup' : Math.floor(v.t / 0.8) % 2 ? 'float2' : 'float';
+}
+function soNext(v, leaving) {            // what it does next
+  const m = v.om; m.t = 0;
+  if (leaving) { m.k = 'out'; v.dir = v.x < W / 2 ? -1 : 1; return; }
+  if (m.snack) { m.k = 'crack'; m.dur = rand(...SO.crack); m.bt = 0.3; return; }
+  const opts = v.pup ? [['pupGroom', 0.55], ['doze', m.dozed ? 0 : 0.45]] : [['dive', 0.4], ['groom', 0.35], ['doze', m.dozed ? 0 : 0.25]];
+  let r = Math.random() * opts.reduce((s, o) => s + o[1], 0), k = opts[0][0];
+  for (const [kk, w] of opts) { r -= w; if (r <= 0) { k = kk; break; } }
+  if (k === 'dive') { m.k = 'down'; v.dir = -v.dir; gnSplash(v.x, 4, false); return; }   // rolls over: now head first, the way its head points
+  m.k = k; m.dur = rand(...(k === 'doze' ? SO.doze : SO.groom));
+  if (k === 'doze') { m.dozed = true; m.kelp = state.bg === 'kelp'; m.zt = 0.8; }
+  if (k === 'groom') m.rolls = irand(...SO.rolls);
+}
+function soFloat(v) { const m = v.om; m.k = 'float'; m.t = 0; m.dur = rand(...SO.float); }
+function soTap(v) {                      // tapped: it rolls over in a splash and pops up to look at you
+  const m = v.om;
+  if (m.k === 'down' || m.k === 'dig') { m.k = 'up'; m.t = 0; m.tapQ = true; for (let i = 0; i < 8; i++) spawnBubble(v.x + rand(-12, 12) * UK, v.y + rand(-6, 6) * UK, rand(0, 0.6)); return; }
+  if (m.k === 'up') { m.tapQ = true; return; }
+  if (m.k === 'look') { m.t = 0; return; }   // already looking at you: it keeps looking
+  if (m.k === 'tapRoll') return;
+  gnSplash(v.x, v.pup ? 3 : 6, false);
+  if (v.pup) { m.k = 'look'; m.t = 0; return; }   // a mum with her pup doesn't roll: she just lifts her head
+  m.k = 'tapRoll'; m.t = 0;
+}
+function otterVisStep(v, dt) {
+  const V = VIS.otter, sp = visSp(V), fs = visFs(V), lh = lhAt(fs), cw = cwAt(fs), k = dt * 60;
+  const m = v.om || (v.om = { k: 'in', t: 0, dur: 0, snack: false, dozed: false, hit: 0 });
+  if (v.life == null) { v.life = rand(...SO.life); if (v.pup == null) v.pup = Math.random() < SO.pupChance; v.tx = rand(0.25, 0.75) * W; v.vx = sp; v.tilt = 0; }
+  const hw = 9.5 * cw;
+  if (v.x - hw > 0 && v.x + hw < W) v.inside = true;
+  const staying = v.stay && T < v.stay, leaving = v.t > v.life && !staying;
+  m.t += dt; m.hit = Math.max(0, m.hit - dt);
+  if (v.loops > 0) { v.loops = 0; soTap(v); }
+  const hd = soUnder(m) ? v.dir : -v.dir;                 // which way its head points
+  const chestX = v.x + hd * 2.5 * cw;                     // where its paws (and the rock) are
+  const fy = soFloatY(lh);
+  let vx = 0, ty = fy + Math.sin(v.t * 1.4 + v.ph) * 1.5 * UK, tilt = 0;
+  if (m.k === 'in') {                   // paddles in on its back, feet first
+    vx = sp * 3.5;
+    if (v.inside && (v.dir > 0 ? v.x > v.tx : v.x < v.tx)) soFloat(v);
+  } else if (m.k === 'float') {         // floating, paddling its feet now and then
+    vx = sp * 0.25;
+    if (m.t > m.dur) soNext(v, leaving);
+  } else if (m.k === 'out') vx = sp * 3.5;   // paddles off
+  else if (m.k === 'down') {            // head first down to the sand, bubbles streaming up
+    ty = null; tilt = 0.45; vx = sp * 1.6;
+    v.y += 1.4 * UK * k;
+    if (Math.random() < dt * 6) spawnBubble(v.x - v.dir * 6 * cw, v.y - 4 * UK, rand(0, 0.4));
+    const fl = duneY(v.x) - 1.3 * lh;
+    if (v.y >= fl) { v.y = fl; m.k = 'dig'; m.t = 0; m.dur = rand(...SO.dig); m.pt = 0; }
+  } else if (m.k === 'dig') {           // nose in the sand, digging for something good
+    ty = null; tilt = 0.3; vx = sp * 0.1;
+    v.y = duneY(v.x) - 1.3 * lh;
+    if ((m.pt -= dt) <= 0) { m.pt = 0.3; const nx = v.x + v.dir * 7 * cw; raySand(nx, duneY(nx), 4, 6, 0.5); }
+    if (m.t > m.dur) { m.k = 'up'; m.t = 0; m.snack = true; }
+  } else if (m.k === 'up') {            // back up to the surface, holding its snack
+    ty = null; tilt = -0.5; vx = sp * 0.8;
+    v.y -= (m.tapQ ? 2.2 : 1.5) * UK * k;
+    if (Math.random() < dt * 5) spawnBubble(v.x - v.dir * 6 * cw, v.y, rand(0, 0.4));
+    if (v.y <= fy) {
+      v.y = fy; v.dir = -v.dir; v.tilt = 0; gnSplash(v.x, 5, false);   // rolls onto its back again, head the same side
+      if (m.tapQ) { m.tapQ = false; m.k = 'look'; m.t = 0; } else soNext(v, false);
+    }
+  } else if (m.k === 'crack') {         // the rock on its chest: bang, bang, bang
+    vx = sp * 0.08;
+    if ((m.bt -= dt) <= 0) {
+      m.bt = SO.bang; m.hit = 0.16;
+      for (let i = 0; i < 3; i++) parts.push({ x: chestX + rand(-4, 4) * UK, y: v.y - 1.6 * lh, vx: rand(-0.5, 0.5) * UK, vy: -rand(0.2, 0.6) * UK, ch: pick(['*', "'", '·']), color: SO.spark, t: 0, life: 0.45, glow: 1 });
+    }
+    if (m.t > m.dur) { m.k = 'eat'; m.t = 0; m.dur = rand(...SO.eat); m.ct = 0; }
+  } else if (m.k === 'eat') {           // munching, crumbs drifting down into the water
+    vx = sp * 0.08;
+    if ((m.ct -= dt) <= 0) { m.ct = 0.4; parts.push({ x: chestX + rand(-5, 5) * UK, y: surfY + 6, vx: rand(-0.1, 0.1) * UK, vy: rand(0.15, 0.3) * UK, ch: pick(['.', '·', ',']), color: SO.crumb, t: 0, life: rand(1.2, 2), a: 0.8 }); }
+    if (m.t > m.dur) { m.snack = false; soFloat(v); }
+  } else if (m.k === 'groom') {         // paws rubbing its face and fur, a few drops flying
+    vx = sp * 0.1;
+    if (Math.random() < dt * 2.5) drops.push({ x: v.x + rand(-6, 6) * cw * 0.5, y: surfY - 4, vx: rand(-0.6, 0.6) * UK, vy: -rand(1, 2) * UK, ch: pick(["'", '.']) });
+    if (m.t > m.dur) { m.k = 'roll'; m.t = 0; gnSplash(v.x, 5, false); }
+  } else if (m.k === 'roll' || m.k === 'tapRoll') {   // over and over in a splash
+    vx = sp * 0.15;
+    if (Math.random() < dt * 8) drops.push({ x: v.x + rand(-8, 8) * cw * 0.5, y: surfY - 3, vx: rand(-0.8, 0.8) * UK, vy: -rand(1.2, 2.4) * UK, ch: pick(["'", '.', ',']) });
+    if (m.k === 'tapRoll' ? m.t > 0.9 : m.t > m.rolls * 0.6) { if (m.k === 'tapRoll') { m.k = 'look'; m.t = 0; } else soFloat(v); }
+  } else if (m.k === 'doze') {          // paws over its eyes, little z's
+    vx = sp * 0.04;
+    if ((m.zt -= dt) <= 0) { m.zt = 1.6; parts.push({ x: v.x + hd * 4.5 * cw, y: v.y - 1.2 * lh, vx: 0.12 * UK, vy: -0.25 * UK, ch: 'z', color: SO.zzz, t: 0, life: 1.6, a: 0.85 }); }
+    if (m.t > m.dur) soFloat(v);
+  } else if (m.k === 'pupGroom') {      // a mum grooming her pup
+    vx = sp * 0.08;
+    if (Math.random() < dt * 1.5) drops.push({ x: chestX + rand(-6, 6) * UK, y: surfY - 4, vx: rand(-0.5, 0.5) * UK, vy: -rand(0.8, 1.6) * UK, ch: "'" });
+    if (m.t > m.dur) soFloat(v);
+  } else if (m.k === 'look') {          // head up, looking at you
+    vx = 0;
+    if (m.t > SO.look) soFloat(v);
+  }
+  if (!leaving && v.inside && !soUnder(m) && m.k !== 'out') {   // floating, it turns back at the sides (nearer the middle while you keep tapping)
+    const e = staying ? 0.1 : 0.02;
+    if (v.x - hw < W * e && v.dir < 0) v.dir = 1; else if (v.x + hw > W * (1 - e) && v.dir > 0) v.dir = -1;
+  }
+  if (soUnder(m) && (v.x < W * 0.08 && v.dir < 0 || v.x > W * 0.92 && v.dir > 0)) vx = 0;   // under the water it stays in the tank
+  v.tilt += (tilt - v.tilt) * Math.min(1, dt * 3);
+  v.vx += (vx - v.vx) * Math.min(1, dt * 2);
+  v.x += v.dir * v.vx * (staying && !soUnder(m) ? 0.5 : 1) * k;
+  if (ty != null) v.y += (ty - v.y) * Math.min(1, dt * 4);
+  const a = soPose(soPoseNow(v)).R[0]; v.w = a.w * cw; v.h = a.h * lh;   // what a tap finds
+}
+function drawOtterVisitor(v) {
+  const fs = visFs(VIS.otter), lh = lhAt(fs), k = soPoseNow(v), a = soPose(k), hd = soUnder(v.om) ? v.dir : -v.dir;
+  const [gx, gy] = v.y > surfY + 6 ? gradAt(v.x, v.y) : [0, 0];
+  const off = (a.R[0].h / 2 - SO_ART[k].b - 0.5) * lh;   // the sprite's middle, from its body row
+  ctx.save(); ctx.translate(v.x + gx, v.y + gy); ctx.rotate((v.tilt || 0) * hd);
+  drawArt(hd > 0 ? a.R[0] : a.L[0], 0, off, fs, 1, SO.glow, 4, FISH_EDGE); ctx.restore();
+}
 /* v29: the Reef Shoal (Crim, from real anthias): a ball of about 35 fish, orange-gold females and a few pink-violet males,
    each its own glyph. They wheel round the ball's middle as one, on a ring seen from slightly above, so the far side swims
    the other way (drawn dimmer, behind); now and then the wheel slows and turns the other way, and the ball slowly pulses in
@@ -9679,6 +9841,7 @@ function drawVisitor(v) {
   if (v.type === 'ray') { drawRayVisitor(v); return; }
   if (v.type === 'gannet') { drawGannetVisitor(v); return; }
   if (v.type === 'anglerfish') { drawAnglerVisitor(v); return; }
+  if (v.type === 'otter') { drawOtterVisitor(v); return; }
   const V = VIS[v.type], frames = v.dir > 0 ? V.R : V.L, fi = Math.floor(v.t * 2.5) % frames.length;
   const [gx, gy] = gradAt(v.x, v.y);
   const alpha = V.far ? V.far * (0.6 + 0.4 * LIGHT) : V.emissive ? 0.9 : 1;
@@ -11947,20 +12110,45 @@ function pfMoonJelly() {                // v29 (Crim, from her photos): a clear 
   };
   return M;
 }
+/* v29.1: the Sea Otter up close, recoloured to match its tank letters (Crim): a dark chocolate body with lighter brown
+   fur glints, a cream head, a grey-brown nose, webbed back feet up. What it's doing comes in o.st: st.crack (a rock on
+   its chest, the shell banging down on it), st.doze (paws over its eyes), st.pup (a mum's pup lying on her chest),
+   st.kelp (wrapped in a kelp strand), st.belly (rolled over, head first: no feet or paws up). */
+function soCloseSt(it) {
+  const m = it.om; if (!m) return { pup: !!it.pup };
+  return { crack: m.k === 'crack', doze: m.k === 'doze', pup: !!it.pup, kelp: m.k === 'doze' && !!m.kelp && !it.pup, belly: soUnder(m) || ((m.k === 'roll' || m.k === 'tapRoll') && Math.floor(m.t / 0.3) % 2 === 0) };
+}
 function pfOtter() {                    // a sea otter floating on its back, a shell held on its chest, feet up, whiskers out
-  const C = '#9c6644', FC = '#ffd6a5', DK = '#5e3a22', M = { x0: -1.35, x1: 1.45, y0: -.7, y1: .45, ax: 0, ay: 0 };
+  const C = '#5c4232', GL = '#94705a', FC = '#eadfc8', DK = '#7a5a46', M = { x0: -1.35, x1: 1.45, y0: -.85, y1: .45, ax: 0, ay: 0 };
   M.sample = (x, y, o) => {
-    const rm = o.px * .5; y -= Math.sin(o.t * 1.2) * .03;
-    { const eh = pfEye(x, y, .98, -.2, .045, o, '#1a1208'); if (eh) return eh; }
+    const st = o.st || {}, rm = o.px * .5; y -= Math.sin(o.t * 1.2) * .03;
+    if (st.doze && !st.belly) { const b = pfBlob(x, y, 1.0, -.2, .13, .09, DK); if (b) { b.ch = '}'; return b; } }   // a paw over its eyes
+    else { const eh = pfEye(x, y, .98, -.2, .045, o, '#1a1208'); if (eh) return eh; }
     { const eh = pfDotEye(x, y, 1.22, -.08, Math.max(.055, rm), o); if (eh) return eh; }   // nose
-    for (const s of [0, 1]) { const b = pfBlob(x, y, .12 + s * .26, -.36, .07, .06, DK); if (b) return b; }   // paws
-    { const b = pfBlob(x, y, .25, -.42, .17, .1, '#f2e9e4'); if (b) { if (((x * 30 + 50) | 0) % 2) b.ch = ')'; return b; } }   // its favorite shell
+    if (!st.belly) {
+      if (st.pup) {                       // her pup lying on her chest, its pale face to the front
+        { const eh = pfEye(x, y, .5, -.45, .03, o, '#1a1208'); if (eh) return eh; }
+        { const b = pfBlob(x, y, .48, -.42, .11, .09, '#e2cda6'); if (b) return b; }
+        { const b = pfBlob(x, y, .15, -.4, .28, .12, '#d2b48c'); if (b) { b.ch = pfHash(Math.floor(x * 30 + 50), Math.floor(y * 30 + 50)) > .5 ? "'" : ':'; return b; } }
+      }
+      if (st.crack) {                     // the shell banging down on the rock on its chest
+        const up = Math.abs(Math.sin(o.t * 5.2)) * .2;
+        { const b = pfBlob(x, y, .27, -.6 - up, .12, .08, '#f2e9e4'); if (b) { if (((x * 30 + 50) | 0) % 2) b.ch = ')'; return b; } }
+        { const b = pfBlob(x, y, .25, -.38, .2, .1, '#b5a898'); if (b) { b.ch = '_'; return b; } }
+      }
+      for (const s of [0, 1]) { if (st.doze && s) continue; const b = pfBlob(x, y, .12 + s * .26, -.36 - (st.crack ? .1 : 0), .07, .06, DK); if (b) return b; }   // paws
+      if (!st.crack && !st.pup && !st.doze) { const b = pfBlob(x, y, .25, -.42, .17, .1, '#f2e9e4'); if (b) { if (((x * 30 + 50) | 0) % 2) b.ch = ')'; return b; } }   // its favorite shell
+    }
     { const b = pfBlob(x, y, 1.0, -.06, .28, .22, FC); if (b) { if (Math.abs(y + .0) < .02 && x > 1.08) b.ch = '-'; return b; } }   // the pale face
     for (const s of [-1, 1]) { const h = pfLeg([[1.15, s * .02, .006], [1.42, -.04 + s * .08, .004]], x, y, rm, '#fff8f0', .9); if (h) return h; }   // whiskers
-    { const b = pfBlob(x, y, .84, -.27, .07, .06, C); if (b) return b; }   // ear
+    { const b = pfBlob(x, y, .84, -.27, .07, .06, GL); if (b) return b; }   // ear
     { const T = pfTube([[-.75, -.02, .22], [-.2, -.08, .28], [.4, -.1, .27], [.85, -.1, .2]], x, y);
-      if (T) { const nz = Math.sqrt(1 - T.n * T.n), fur = pfHash(Math.floor(x * 18 + 40), Math.floor(y * 18 + 40)) > .75; return { k: T.ny < -.4 ? [C, .35, FC] : fur ? [C, .3, '#6b4226'] : C, L: pfLit(T.nx, T.ny, nz) }; } }
-    for (const s of [0, 1]) { const h = pfArm([[-.7, -.12, .07], [-.95, -.38 - s * .05 + Math.sin(o.t * 2 + s) * .05, .05]], x, y, DK); if (h) return h; }   // hind feet up
+      if (T) {
+        if (st.kelp && ((x * 3.2 + 10.3) % 1) < .22) return { k: '#7fb069', L: .7, ch: '~' };   // the kelp strand wrapped round it
+        const nz = Math.sqrt(1 - T.n * T.n), fur = pfHash(Math.floor(x * 18 + 40), Math.floor(y * 18 + 40)) > .75;
+        return { k: T.ny < -.4 ? [C, .4, GL] : fur ? [C, .35, GL] : C, L: pfLit(T.nx, T.ny, nz) };
+      } }
+    if (!st.belly) for (const s of [0, 1]) { const h = pfArm([[-.7, -.12, .07], [-.95, -.38 - s * .05 + Math.sin(o.t * 2 + s) * .05, .05]], x, y, DK); if (h) return h; }   // hind feet up
     return pfArm([[-.85, .05, .1], [-1.3, .12 + Math.sin(o.t * 1.5) * .05, .04]], x, y, [C, .2, DK]);   // tail
   };
   return M;
@@ -12789,13 +12977,14 @@ function fwCritter(kind, it) {
   }
   const V = VIS[it.type], [gx, gy] = gradAt(it.x, it.y);
   const octo = it.type === 'octopus';   // v29: sized by its head, as big as in the tank
-  return { M: pfModel('v', it.type), sw: octo ? VIS_OCTO_HEAD.R[0].w * cwAt(visFs(V) * OV.headK) : V.R[0].w * cwAt(visFs(V)), x: it.x + gx, y: it.y + gy, dir: (it.type === 'otter' ? -1 : 1) * (it.dir || 1),   // the otter floats feet first
+  return { M: pfModel('v', it.type), sw: octo ? VIS_OCTO_HEAD.R[0].w * cwAt(visFs(V) * OV.headK) : V.R[0].w * cwAt(visFs(V)), x: it.x + gx, y: it.y + gy, dir: (it.type === 'otter' && !soUnder(it.om) ? -1 : 1) * (it.dir || 1),   // the otter floats feet first (diving, head first)
     col: PF_VIS_COL[it.type] || '#ffffff', pal: PF_VIS_PAL[it.type] || null, octo, glow: V.emissive || null, em: V.emissive ? .3 : 0, hide: false, ph: it.ph || 0,
     st: { walk: true, sq: it.type === 'jelly' && it.jm ? it.jm.sq : undefined, graze: !!(it.dm && it.dm.k === 'graze'), nap: it.type === 'oldturtle' && otNapping(it), blink: it.type === 'oldturtle' && /blink|nap/.test(otHead(it)),
       feed: !!(it.mm && it.mm.k === 'feed') || !!(it.rm && it.rm.k === 'feed'), look: !!(it.mm && it.mm.k === 'glass'),   // v29.1: the Manta (or the Stingray) feeding, the Manta looking at you
       bury: it.rm ? it.rm.bury : 0,   // v29.1: how far under the sand the Stingray is
-      gulp: !!(it.am && (it.am.k === 'lunge' || it.am.k === 'chew')), lit: it.am ? it.am.light : 1 },   // v29.1: the Anglerfish's mouth shut on a catch, how bright its lure is
-    rot: it.type === 'dugong' || it.type === 'oldturtle' || it.type === 'manta' || it.type === 'ray' ? (it.tilt || 0) * (it.dir || 1) : 0 };   // v29: the Dugong, the Old Turtle (and the Manta's rolls) tilt as in the tank
+      gulp: !!(it.am && (it.am.k === 'lunge' || it.am.k === 'chew')), lit: it.am ? it.am.light : 1,   // v29.1: the Anglerfish's mouth shut on a catch, how bright its lure is
+      ...(it.type === 'otter' ? soCloseSt(it) : {}) },   // v29.1: what the Sea Otter is doing (rock, doze, pup, kelp, belly down)
+    rot: it.type === 'dugong' || it.type === 'oldturtle' || it.type === 'manta' || it.type === 'ray' || it.type === 'otter' ? (it.tilt || 0) * (it.dir || 1) : 0 };   // v29: the Dugong, the Old Turtle (and the Manta's rolls) tilt as in the tank
 }
 const fwCritterDims = G => [G.sw, G.sw * (G.M.y1 - G.M.y0) / (G.M.x1 - G.M.x0)];
 function fwPlaceCritter(kind, it, Z, dt) {
