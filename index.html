@@ -527,7 +527,7 @@ const OFFLINE_CAP = 12 * 3600, OFFLINE_RATE = 0.5;   // v28.3: fish earn half as
 const KEY = 'glyphTank.v1';
 
 /* ---------------- ASCII art ---------------- */
-const MIR = { '<': '>', '>': '<', '(': ')', ')': '(', '[': ']', ']': '[', '{': '}', '}': '{', '/': '\\', '\\': '/', '`': "'", "'": '`' };
+const MIR = { '<': '>', '>': '<', '(': ')', ')': '(', '[': ']', ']': '[', '{': '}', '}': '{', '/': '\\', '\\': '/', '`': "'", "'": '`', 'ò': 'ó', 'ó': 'ò' };   // v29.1: ò/ó: the seahorse's glancing eye
 function mirror(lines) {
   const w = Math.max(...lines.map(l => l.length));
   return lines.map(l => l.padEnd(w).split('').reverse().map(c => MIR[c] ?? c).join(''));
@@ -662,9 +662,14 @@ const SPECIES = {
     frames: [['   /|`. ', '>=(:|:°>', "   \\|,' "], ['   /|`. ', '}=(:|:°>', "   \\|,' "]],
     mask: ['   kksk ', 'skkbkbwb', '   kksk '], darkMask: ['   KKsK ', 'sKKbKbwb', '   KKsK '], paleMask: ['   qqsq ', 'sqqbqbwb', '   qqsq '],
     pal: { s: '#a9b6c6', b: '#eef3f8', w: '#ffffff', k: '#4a4038', K: '#262019', q: '#8a8178' }, desc: 'Elegant, tall-finned, a little aloof, with bold dark bars.' },
-  seahorse: { name: 'Seahorse', price: 220, rate: 1.9, speed: 0.28, fs: 13, cm: 15, hover: true,
-    frames: [['  ,_  ', ' (°=- ', '  )\\  ', ' ((   ', '  \\)  ', "  ~'  "], ['  ,_  ', ' (°=- ', '  )\\  ', ' ((   ', '  \\)  ', "  '~  "]],
-    mask: ['  oo  ', ' owoo ', '  oo  ', ' oo   ', '  oo  ', '  oo  '], pal: { o: '#f4a261', w: '#ffffff' }, desc: 'Drifts upright and lingers near plants.' },
+  // v29.1: from Crim's photo (shape "A, slim", her pick 2026-12-16): golden yellow with red-orange dots and a pale patch,
+  // a little crown, the head bent forward on its neck with a long tube snout, a back fin that flutters (the two frames),
+  // a ringed belly and a tail that ends in a tight curl. Poses: tuck (tapped while holding on), snap (a head flick at
+  // food), glance (its eye looking back), pouch (a dad carrying eggs). It takes on its plant's colour while it holds on.
+  seahorse: { name: 'Seahorse', price: 220, rate: 1.9, speed: 0.28, fs: 13, cm: 15, hover: true, mouthY: -0.36,
+    frames: [['  ,^, ', ' (°==-', '  )\\  ', ' {(:) ', '  (:) ', '   )/ ', "  @'  "], ['  ,^, ', ' (°==-', '  )\\  ', ' <(:) ', '  (:) ', '   )/ ', "  @'  "]],
+    mask: ['  ggg ', ' gwggg', '  gg  ', ' fgdg ', '  gdp ', '   gg ', '  gg  '], tuckMask: ['  ggg ', ' gwg  ', '  gg  ', ' fgdg ', '  gdp ', '   gg ', '  gg  '],
+    pal: { g: '#f2b134', d: '#ff6a3d', p: '#fff0cf', f: '#ffe7a0', w: '#ffffff' }, desc: 'Golden and upright, it curls its tail round a plant stalk and watches the world drift by.' },
   // v29.1: from Crim's photos of a pink-and-white (leucistic) axolotl, side-on: a low crest along the back, three
   // feathery gill stalks sweeping back above and below the neck, a wide flat head with a little smile, four short legs
   // that step as it walks, and a paddle tail. Resting, it keeps still and its gills flutter (the sit / flutter poses).
@@ -761,7 +766,7 @@ const FRY_ART = {
   clownfish: [['~|°>'], ['owEo']],
   pleco: [['=#°;'], ['bBEg']],
   angelfish: [[' ,. ', '>(°>', " `' "], [' ks ', 'kkEb', ' ks ']],   // v29.1: barred like its parents
-  seahorse: [[' ,', '(°', ' )', ' ~'], [' o', 'oE', ' o', ' o']],
+  seahorse: [[' ^ ', '(°-', ' :)', "@' "], [' g ', 'gEg', ' dg', 'gg ']],   // v29.1: a tiny curled seahorse (not the sea dragon's twig)
   axolotl: [['  \\\\ ', '<=(°)'], ['  gg ', 'ffpEp']],   // v29.1: a tiny side-on baby with its gills
   betta: [['}(°>'], ['pbEb']],
   discus: [['(~°)'], ['crEc']],
@@ -787,6 +792,23 @@ SPECIES.shark.young = SPECIES.shark.frames;   // v29.1: a young bamboo shark: th
   A.flutter = [A.frames[0], F];          // v29.1: ... and now and then its gills flutter (the back stalks lift)
   A.gape = A.frames.map(fr => fr.map(r => r.replace('°_)', '°o)')));   // v29.1: its mouth open wide as it sucks in food
 }
+{ const H = SPECIES.seahorse, row = (i, s) => H.frames.map(fr => fr.map((r, j) => j === i ? s : r));
+  H.tuck = row(1, ' (°\\  ');            // v29.1: tapped while holding on: head tucked down to its chest
+  H.snap = row(1, ' (°===');             // v29.1: the head flick that snaps up food
+  H.glance = row(1, ' (ò==-');           // v29.1: its eye glancing back
+  H.pouch = row(4, '  (:D ');            // v29.1: a dad's pouch, round with eggs
+}
+// v29.1: a seahorse holding a plant slowly takes on that plant's colour. Each pose gets tinted copies in 4 steps, each
+// with its own palette (artFor0 reads S[key + 'Pal']), made the first time they're needed and cached like any pose.
+const SH_TINT = { kelp: '#3f9a5c', fern: '#4c9a6a', eelgrass: '#7fae48', cabomba: '#6fbf4a', rotala: '#d0604a' };
+function seahorseTintKey(base, type, step) {
+  const H = SPECIES.seahorse, k = base + '~' + type + step;
+  if (!H[k]) { const c = SH_TINT[type] || SH_TINT.kelp, m = step / 4 * 0.6;
+    H[k + 'Mask'] = H[base + 'Mask'] || H.mask;
+    H[k + 'Pal'] = Object.fromEntries(Object.entries(H.pal).map(([q, v]) => [q, q === 'w' || q === 'E' ? v : mixHex(v, c, q === 'd' ? m * 0.5 : m)]));
+    H[k] = H[base]; }
+  return k;
+}
 /* Fishdex flavor text: what each species is like (and how it behaves), and what each color looks like */
 const LORE = {
   tetra: 'A tiny flash of neon. Alone it’s shy, but in a group it’s fearless. Neon tetras swim as one school and turn together.',
@@ -801,7 +823,7 @@ const LORE = {
   clownfish: 'Picks a favorite plant and calls it home. Other fish who wander too close get chased off.',
   pleco: 'A night owl. Spends the day stuck to a rock or the castle, then cruises the bottom after dark.',
   angelfish: 'Silver with bold dark bars, like a zebra. Glides between tall plants like it owns the place, and likes to swim alongside other angelfish. Its bars darken when something startles it, and fade at night.',
-  seahorse: 'Holds onto plant stems with its tail and watches the world drift by.',
+  seahorse: 'A little golden horse of the sea with a crown on its head. It swims upright, pushed along by the fin on its back, and curls its tail round a plant stalk to hang there, slowly taking on the plant’s colour. Its eyes look about on their own. It waits for food to drift close, then snaps it up with a quick flick of its head. Tap near it and it tucks its head in, or drifts a moment before grabbing hold of a plant again. In the morning two grown seahorses meet to dance and link tails. The fathers carry the eggs, in a round pouch on the belly, until they hatch.',
   axolotl: 'Not actually a fish, but nobody has told it. Plods along the bottom on four little legs, climbs onto rocks and sits perfectly still for ages, its feathery gills fluttering. Every so often it swims up to gulp a breath of air, and when food sinks near its face it lunges and sucks it in. Tap near it and it flicks off a short way, then settles down again.',
   betta: 'Flares its fins at any rival betta and builds little bubble nests at the surface.',
   discus: 'Gentle and a little nervous. Discus stay close together and near cover: rocks, tall plants and the castle.',
@@ -1028,7 +1050,7 @@ function artFor0(S, v, key = 'frames', hue = 0, dye = null, ph = 0) {
       return compile(lines, (r, c) => isEye(m, r, c) ? (V.eye || '#ffffff') : bodyColor(V, flip ? 1 - c / w : c / w, hue)); };
     return (S.cache[ck] = { R: frames.map(f => make(f, mask, false)), L: frames.map(f => make(mirror(f), mirrorMask(mask), true)) });
   }
-  const pal = v ? variantPal(S.pal, v, hue) : S.pal, def = Object.values(pal)[0];
+  const pal = v ? variantPal(S.pal, v, hue) : S[key + 'Pal'] || S.pal, def = Object.values(pal)[0];   // v29.1: a pose may bring its own palette (the seahorse's plant colour)
   return (S.cache[ck] = {
     R: frames.map(f => compileMasked(f, mask, pal, def)),
     L: frames.map(f => compileMasked(mirror(f), mirrorMask(mask), pal, def)),
@@ -3251,6 +3273,11 @@ function poseOf(f) { const S = SPECIES[f.sp], st = stageOf(f.xp); if (S.tank) re
   if (st > 0 && f.sp === 'angelfish' && !f.var) { if (f.aDark > T) return 'dark'; if (LIGHT < 0.35) return 'pale'; }   // v29.1: its bars darken when startled and fade at night
   if (st === 1 && f.sp === 'shark' && !f.var) return 'young';   // v29.1: bold bands until it grows up
   if (st > 0 && f.sp === 'snail' && f.sHide > T) return 'hide';   // v29.1: tucked into its shell
+  if (st > 0 && f.sp === 'seahorse') {   // v29.1: tucked, snapping, glancing back or a dad's full pouch; tinted by the plant it holds (own colour only)
+    const k = f.shTuck > T ? 'tuck' : f.shSnap > T ? 'snap' : f.shLook > T && f.shGz && f.shGz[0] < 0 ? 'glance' : seaEggs(f) ? 'pouch' : 'frames';
+    const q = !f.var && !dyeOf(f) && f.shTintType ? Math.round((f.shTint || 0) * 4) : 0;
+    return q > 0 ? seahorseTintKey(k, f.shTintType, q) : k;
+  }
   if (st > 0 && f.sp === 'axolotl' && (f.still > 0 || f.linger > 0 || isAsleep(f)) && Math.hypot(f.vx, f.vy) < 0.15 && !f.eBreath)   // v29.1: sitting still,
     return Math.sin(T * 0.6 + f.ph * 3) > 0.1 ? 'flutter' : 'sit';                                                           // its gills fluttering now and then
   return st === 0 ? 'fry' : (f.puff > 0 && S.puff ? 'puff' : 'frames'); }
@@ -4310,6 +4337,99 @@ function snailClimb(f, dm, dt, asleep) {
   else { f.y += sp; if (f.y >= floorY) { f.y = floorY; f.climb = null; f.climbSide = 0; f.tt = 0; f.climbCD = rand(90, 240); f.x += c.side < 0 ? dm.w / 2 : -dm.w / 2; } }
 }
 
+/* v29.1 (Crim, from real seahorses): it swims upright, pushed along by its fluttering back fin; it holds on to a stalk
+   with its tail and slowly takes on that plant's colour; each eye moves on its own, so now and then it glances back or
+   up; it waits for food to drift close to its snout (holding on if it is) and snaps it up with a flick of the head; a
+   tap makes it tuck its head and freeze if it's holding on, or drift a little and then grab the nearest plant; a dad's
+   belly is round with eggs while his pair's eggs wait; and in the morning two grown seahorses meet for a little dance:
+   they sway face to face, then turn side by side and link tails. */
+const SH = { look: 1.1, lookEvery: [4, 10], snap: 0.32, snapCD: 0.9, snapR: 1.4, waitR: 3.2, tuck: [3, 5], drift: [1.8, 2.8], grabR: 260, reach: 32,
+  tintIn: 1 / 14, tintOut: 1 / 8, danceBefore: 12, meet: 14, sway: 6, link: 4.5 };
+const SH_GAZE = [[-1, 0], [-0.6, -0.8], [0.9, -0.45], [0.3, 0.95]];   // back, up and back, forward and up, down
+let shDanceDay = null;                 // the day the morning dance happened (not saved: a reload in the morning may dance again)
+function seahorseGrab(f, dm, maxD) {   // curl its tail round the nearest tall stalk within reach
+  const p = tallPlants().filter(p => Math.abs(p.x * W - f.x) < maxD).sort((a, b) => Math.abs(a.x * W - f.x) - Math.abs(b.x * W - f.x))[0];
+  if (!p) return false;
+  const n = p.type === 'kelp' ? plantSegs(p) : 7; f.hold = { p, seg: irand(3, Math.max(3, n - 3)), t: rand(10, 28) }; f.linger = 0; f.rested = false;
+  return true;
+}
+function seahorseDanceEnd(D) { for (const q of state.fish) if (q.shDance === D) { q.shDance = null; q.tt = 0; q.holdT = rand(2, 5); } }
+function seahorseDanceStart(f) {
+  shDanceDay = todayKey();
+  const all = state.fish.filter(o => o !== f && o.sp === 'seahorse' && stageOf(o.xp) > 0 && !o.hide && !o.shDance && !o.shDrift && !isAsleep(o));
+  const o = all.find(o => o.id === f.mate) || all.sort((a, b) => Math.hypot(a.x - f.x, a.y - f.y) - Math.hypot(b.x - f.x, b.y - f.y))[0];
+  if (!o) return false;
+  const D = { a: f.id, b: o.id, ph: 'meet', t: 0, x: clamp((f.x + o.x) / 2, 90, W - 90), y: clamp((f.y + o.y) / 2, surfY + 80, sandY - 100), face: 1 };
+  for (const q of [f, o]) { q.shDance = D; q.hold = null; q.linger = 0; q.rested = false; q.shTuck = 0; }
+  return true;
+}
+function seahorseDance(f, dm, dt) {
+  const D = f.shDance, first = D.a === f.id, o = state.fish.find(q => q.id === (first ? D.b : D.a));
+  if (!o || o.shDance !== D) { seahorseDanceEnd(D); return false; }
+  const side = first ? -1 : 1;
+  if (first) {
+    D.t += dt;
+    if (D.ph === 'meet' && (D.t > SH.meet || (Math.abs(Math.abs(f.x - o.x) - dm.w * 1.5) < 8 && Math.abs(f.y - o.y) < 8))) { D.ph = 'sway'; D.t = 0; }
+    else if (D.ph === 'sway' && D.t > SH.sway) { D.ph = 'link'; D.t = 0; D.face = pick([-1, 1]); heart(D.x, D.y - dm.h * 0.7, -0.35, 1.6); }
+    else if (D.ph === 'link' && D.t > SH.link) { heart(D.x, D.y - dm.h * 0.7, -0.3, 1.4); seahorseDanceEnd(D); return false; }
+  }
+  let gx, gy;
+  if (D.ph === 'meet') { gx = D.x + side * dm.w * 0.75; gy = D.y; if (Math.abs(f.x - gx) < dm.w) f.dir = -side; }
+  else if (D.ph === 'sway') {           // face to face, rising and sinking together, drawing apart and close again
+    const a = D.t * 1.1; gx = D.x + side * dm.w * (0.62 + 0.14 * Math.sin(a * 0.7)); gy = D.y + Math.sin(a) * 10 * UK; f.dir = -side;
+    if (first && Math.random() < dt * 0.5) heart(D.x, D.y - dm.h * 0.6, -0.3, 1.2);
+  } else { gx = D.x + side * dm.w * 0.42; gy = D.y + Math.sin(D.t * 0.9) * 4 * UK; f.dir = D.face; }   // side by side, tails curled together (drawSeahorseLink)
+  const ex = gx - f.x, ey = gy - f.y, ed = Math.hypot(ex, ey), s = Math.min(ed, SH.reach * 1.2 * UK * dt), k = Math.max(dt * 60, 1e-3);
+  if (ed > 0.5) { f.x += ex / ed * s; f.y += ey / ed * s; f.vx = ex / ed * s / k; f.vy = ey / ed * s / k; } else { f.vx *= 0.8; f.vy *= 0.8; }
+  return true;
+}
+// the seahorse's own habits, run before the holding-on code. true = it moved itself this frame (f._shFood: food it's snapping up)
+function seahorseStep(f, S, dm, dt, food, lu, asleep) {
+  const k = dt * 60;
+  f._shFood = null; f._shWait = false;
+  if (f.hold) { f.shTintType = f.hold.p.type; f.shTint = Math.min(1, (f.shTint || 0) + dt * SH.tintIn); }   // the plant's colour creeps in while it holds on,
+  else if (f.shTint > 0) f.shTint = Math.max(0, f.shTint - dt * SH.tintOut);                                   // and fades again after it lets go
+  if ((f.shLookT = (f.shLookT ?? rand(...SH.lookEvery)) - dt) <= 0) {   // each eye moves on its own: now and then it glances about
+    f.shLookT = rand(...SH.lookEvery) * (asleep ? 3 : 1);
+    if (!asleep) { f.shLook = T + SH.look; f.shGz = pick(SH_GAZE); }
+  }
+  if (food && !lu && !f.shDrift) {     // food: it waits for a bit to drift close to its snout, then a flick of the head snaps it up
+    const fd = nearestFood(f, S, false);
+    if (fd) {
+      const mx = f.x + f.dir * dm.w * 0.42, my = f.y + S.mouthY * dm.h, d = Math.hypot(fd.x - mx, fd.y - my);
+      f._shWait = d < dm.w * SH.waitR;
+      if (f._shWait && f.hold && (fd.x - f.x) * f.dir < -dm.w * 0.3) f.dir = -f.dir;   // holding on, it turns to watch it come
+      if (!(f.shSnap > T) && (fd.x - f.x) * f.dir > -dm.w * 0.2 && d < dm.w * SH.snapR && !(f.shSnapCD > T)) {
+        f.shSnap = T + SH.snap; f.shSnapCD = T + SH.snapCD; f.shLook = 0;
+        for (let i = 0; i < 3; i++) parts.push({ x: mx + f.dir * rand(2, 6), y: my + rand(-3, 3), vx: f.dir * rand(0.2, 0.5), vy: rand(-0.2, 0.2), ch: pick(['·', '.', "'"]), color: '#bfe6f2', t: 0, life: 0.35 });
+      }
+      if (f.shSnap > T) { fd.x += (mx - fd.x) * Math.min(1, dt * 16); fd.y += (my - fd.y) * Math.min(1, dt * 16); f._shFood = fd; }
+    }
+  }
+  if (f.shDrift) {                     // tapped while swimming: it lets itself drift a moment, tail uncurled, then grabs the nearest plant
+    if (food || lu) { f.shDrift = null; return false; }
+    f.shDrift.t -= dt; f.vx *= Math.pow(0.96, k); f.vy += (0.12 * UK - f.vy) * Math.min(1, dt * 1.5);
+    f.x = clamp(f.x + f.vx * k, dm.w / 2 + 4, W - dm.w / 2 - 4); f.y = clamp(f.y + f.vy * k, surfY + dm.h / 2 + 3, duneY(f.x) - dm.h / 2 - 1);
+    if (f.shDrift.t <= 0) { f.shDrift = null; f.tt = 0; if (!seahorseGrab(f, dm, SH.grabR * UK)) f.holdT = rand(4, 8); }
+    return true;
+  }
+  if (f.shDance) {
+    if (food || lu || asleep || (petting && Math.hypot(petting.x - f.x, petting.y - f.y) < petRadius(f))) seahorseDanceEnd(f.shDance);
+    else return seahorseDance(f, dm, dt);
+  }
+  if (stageOf(f.xp) > 0 && !asleep && !NIGHT && !food && !lu && shDanceDay !== todayKey() && new Date().getHours() < SH.danceBefore && !(f.shTuck > T)) seahorseDanceStart(f);   // a morning greeting
+  return false;
+}
+function drawSeahorseLink(f, dm, alpha) {   // the two tails curled round each other, between the pair
+  const o = state.fish.find(q => q.id === f.shDance.b); if (!o) return;
+  const cw = cwAt(dm.fs), lh = lhAt(dm.fs), ax = f.x - f.dir * cw * 0.5, bx = o.x - o.dir * cw * 0.5, y = (f.y + o.y) / 2 + lh * 3;
+  const n = Math.max(1, Math.round(Math.abs(bx - ax) / cw) - 1), x0 = Math.min(ax, bx);
+  ctx.save(); ctx.globalAlpha = alpha * clamp(f.shDance.t / 0.6, 0, 1); ctx.font = font(dm.fs); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.strokeStyle = FISH_EDGE; ctx.lineWidth = Math.max(1.5, dm.fs / 8); ctx.lineJoin = 'round'; ctx.fillStyle = SPECIES.seahorse.pal.g;
+  for (let i = 1; i <= n; i++) { const x = x0 + Math.abs(bx - ax) * i / (n + 1); ctx.strokeText('~', x, y); ctx.fillText('~', x, y); }
+  ctx.restore();
+}
+
 function updateFish(f, dt, i) {
   const S = SPECIES[f.sp], k = dt * 60, dm = fishDims(f), ai = AI[f.sp];
   if (f.wakeT > 0) f.wakeT -= dt;
@@ -4368,7 +4488,9 @@ function updateFish(f, dt, i) {
   if (f.sp === 'octo' && octoStep(f, S, dm, dt, food, lu, asleep)) return finishFish(f, S, dm, dt, asleep, f._feed ? food : null);   // v29: its own day of moods
   // --- seahorse: grab a kelp/fern stalk with its tail and hang there
   if (S.hover) {
-    if (f.hold && (food || lu || f.startle > 0 || !state.plants.includes(f.hold.p) || (petting && Math.hypot(petting.x - f.x, petting.y - f.y) < petRadius(f)))) f.hold = null;
+    const sh = f.sp === 'seahorse';
+    if (sh && seahorseStep(f, S, dm, dt, food, lu, asleep)) return finishFish(f, S, dm, dt, asleep, f._shFood);   // v29.1: drifting after a tap, or the morning dance
+    if (f.hold && ((food && !(sh && f._shWait)) || lu || f.startle > 0 || !state.plants.includes(f.hold.p) || (petting && Math.hypot(petting.x - f.x, petting.y - f.y) < petRadius(f)))) f.hold = null;   // (v29.1: a seahorse holds on while food drifts its way)
     if (f.hold) {
       f.hold.t -= dt;
       const [px, py] = plantPoint(f.hold.p, f.hold.seg);
@@ -4376,9 +4498,13 @@ function updateFish(f, dt, i) {
         if (f.hold.side == null) f.hold.side = f.x < px ? -1 : 1;
         const gx = px + f.hold.side * (dm.w * 0.3 + 8) + Math.sin(T * 0.45 + f.ph) * 5, gy = py + Math.sin(T * 0.6 + f.ph * 2) * 4;
         f.x = lerp(f.x, gx, 0.025); f.y = lerp(f.y, gy, 0.025); f.vx *= 0.85; f.vy *= 0.85;
+      } else if (sh) {                 // v29.1: it swims over at its own unhurried pace, then its tail curls round the stalk and it hangs there
+        const hx = px + f.dir * cwAt(dm.fs) * 0.5, hy = py - dm.h * 0.4, ex = hx - f.x, ey = hy - f.y, ed = Math.hypot(ex, ey);
+        if (ed > 8) { const s = Math.min(ed, SH.reach * UK * dt), kk = Math.max(k, 1e-3); f.x += ex / ed * s; f.y += ey / ed * s; f.vx = ex / ed * s / kk; f.vy = ey / ed * s / kk; f.hold.t += dt; }
+        else { f.x = lerp(f.x, hx, 0.08); f.y = lerp(f.y, hy, 0.08); f.vx *= 0.8; f.vy *= 0.8; }
       } else { f.x = lerp(f.x, px + 6, 0.08); f.y = lerp(f.y, py - dm.h * 0.38, 0.08); f.vx *= 0.8; f.vy *= 0.8; }
-      if (f.hold.t <= 0) { f.hold = null; f.holdT = rand(8, 20); f.tt = 0; }
-      return finishFish(f, S, dm, dt, asleep, null);
+      if (f.hold.t <= 0 && !(sh && f.shTuck > T)) { f.hold = null; f.holdT = rand(8, 20); f.tt = 0; }
+      return finishFish(f, S, dm, dt, asleep, sh ? f._shFood : null);
     }
     f.holdT -= dt;
     if (f.holdT <= 0 && !food) {
@@ -4427,7 +4553,7 @@ function updateFish(f, dt, i) {
     } else maxS = Math.max(maxS, UK * S.speed) * 1.35;
     if (lu.life <= 0 && lure === lu) lure = null;
   }
-  else if (food) { tx = food.x - f.dir * dm.w * 0.35; ty = food.y; maxS *= (1.25 + f.hunger * 0.6) * (tr === 'greedy' ? 1.25 : 1) * (food.for === f.id ? 1.7 : food.type === 'worms' ? 1.2 : 1); }
+  else if (food) { tx = food.x - f.dir * dm.w * 0.35; ty = food.y - (S.mouthY || 0) * dm.h; maxS *= (1.25 + f.hunger * 0.6) * (tr === 'greedy' ? 1.25 : 1) * (food.for === f.id ? 1.7 : food.type === 'worms' ? 1.2 : 1); }
   else if (pet) { tx = pet.tx; ty = pet.ty; maxS *= pet.speed; f.tt = 0.3; f.hold = null; }
   else if (f.hideGoal && (T > f.hideGoal.until || !hideOk(f.hideGoal.d) || f.startle > 0)) { f.hideGoal = null; f.tt = 0; }
   else if (f.hideGoal) {               // heading for a log's opening
@@ -4554,7 +4680,7 @@ function updateFish(f, dt, i) {
 function finishFish(f, S, dm, dt, asleep, food) {
   // eat
   if (food) {
-    const mxp = f.x + f.dir * dm.w * 0.42, myp = S.crawl ? f.y + dm.h / 2 : f.y;   // snails eat at the sand line
+    const mxp = f.x + f.dir * dm.w * 0.42, myp = S.crawl ? f.y + dm.h / 2 : f.y + (S.mouthY || 0) * dm.h;   // snails eat at the sand line; v29.1: a seahorse's snout is up by its head
     if (Math.hypot(food.x - mxp, food.y - myp) < 8 + dm.fs * 0.45 + (S.crawl ? 6 : 0)) {
       food.eaten = true; const F = FOOD[food.type];
       f.hunger = Math.max(0, f.hunger - F.val); f.wakeT = Math.max(f.wakeT || 0, 8);   // stays up a bit after eating
@@ -4733,6 +4859,14 @@ function startle(px, py, radius, power, big, soft) {   // soft: just a gentle nu
     const dx = f.x - px, dy = f.y - py, d = Math.hypot(dx, dy) || 1;
     if (SPECIES[f.sp].sway) {      // v29: a sea dragon doesn't bolt: its leaves shiver, and it slowly turns to look
       if (d < radius) { f._quiv = T; if (big) f.dir = dx < 0 ? 1 : -1; if (!soft) { f.vx += dx / d * power * 0.15; f.vy += dy / d * power * 0.1; } }
+      continue;
+    }
+    if (f.sp === 'seahorse') {     // v29.1: a seahorse doesn't bolt: holding on, it tucks its head and freezes; swimming, it drifts a moment, then grabs the nearest plant
+      if (d < radius && big && !soft) {
+        if (f.shDance) seahorseDanceEnd(f.shDance);
+        if (f.hold) { f.shTuck = T + rand(...SH.tuck); f.shLook = 0; f.hold.t = Math.max(f.hold.t, 6); }
+        else { f.shDrift = { t: rand(...SH.drift) }; f.vx = dx / d * 0.5 * UK; f.vy = dy / d * 0.3 * UK; f.linger = 0; f.rested = false; f.shSnap = 0; }
+      } else if (d < radius && !soft) { f.vx += dx / d * power * 0.1; f.vy += dy / d * power * 0.06; }
       continue;
     }
     if (f.sp === 'mola' && !f.bask) {   // v29: a sunfish doesn't bolt: it slowly turns to look at you and blinks (a tap still ends its sunbathing)
@@ -8379,10 +8513,11 @@ function drawFish(f, alpha = 1) {
   const PZ = fishPose(f, S);
   const frames = PZ.side > 0 ? set.R : set.L;
   const sp = Math.hypot(f.vx, f.vy);
-  const fi = frames.length > 1 && !(f.rest > 0 && sp < 0.15) ? (Math.floor(T * (2 + sp * 5) + f.ph) % 2) : 0;   // v25.1: a resting shark keeps still
+  const shS = f.sp === 'seahorse' && !f.hold && !f.shDrift && sp > 0.06;   // v29.1: a seahorse swimming: its back fin flutters fast and it bobs along
+  const fi = frames.length > 1 && !(f.rest > 0 && sp < 0.15) ? (Math.floor(T * (shS ? 10 : 2 + sp * 5) + f.ph) % 2) : 0;   // v25.1: a resting shark keeps still
   const a = frames[fi % frames.length];
   const [gx, gy] = gradAt(f.x, f.y);
-  const bob = S.hover ? Math.sin(T * 1.1 + f.ph) * 5 : Math.sin(T * 2 + f.ph) * 1.2;
+  const bob = S.hover ? (shS ? Math.sin(T * 3.2 + f.ph) * 2 : Math.sin(T * 1.1 + f.ph) * (f.sp === 'seahorse' && (f.hold || f.shDance) ? 1 : 5)) : Math.sin(T * 2 + f.ph) * 1.2;
   const x = f.x + gx * 0.9, y = f.y + bob + gy * 0.9;
   let glow = null, blur = 0;
   const pulse = glowPulse(f);           // v20: rests with a faint glow; every few seconds a brighter glow swells and fades
@@ -8420,6 +8555,7 @@ function drawFish(f, alpha = 1) {
   }
   if (f.sp === 'octo' && stageOf(f.xp) > 0) { drawOcto(f, alpha, glow, blur, live); return; }   // v28: live arms
   if (SPECIES[f.sp].tank) drawLiveParts(f, x, y, PZ, alpha, hue);   // v29: its lines, fins and outline go under its glyph
+  if (f.sp === 'seahorse' && f.shDance && f.shDance.ph === 'link' && f.shDance.a === f.id) drawSeahorseLink(f, dm, alpha);   // v29.1
   const posed = PZ.sx < 0.995 || Math.abs(PZ.ang) > 0.01 || PZ.sy < 0.995;
   const BD = BEND[f.sp];
   if (BD) {                            // v28: long bodies bend in a travelling wave instead of sliding along as a straight line
@@ -8539,7 +8675,7 @@ function drawBanggaiPass(f, x, y, PZ, alpha, hue, tint, edge) {
      them under its tail.
    Dyes and Rare colors color the drawn parts the way they color its letters (the eye and the eggs stay as they are).
    The baby is only its brown-twig glyph. Drawn twice, a thin dark outline first, like the Banggai. */
-function seaEggs(f) { return f.sp === 'seadragon' && stageOf(f.xp) > 0 && !!state.eggs && state.eggs.some(e => e.sp === 'seadragon' && e.parents && e.parents[0] === f.name); }
+function seaEggs(f) { return (f.sp === 'seadragon' || f.sp === 'seahorse') && stageOf(f.xp) > 0 && !!state.eggs && state.eggs.some(e => e.sp === f.sp && e.parents && e.parents[0] === f.name); }   // v29.1: a seahorse dad's pouch too
 function drawLiveParts(f, x, y, PZ, alpha, hue, tint = null) { (f.sp === 'seadragon' ? drawSeaDragon : drawBanggai)(f, x, y, PZ, alpha, hue, tint); }
 const SD_TAIL = [[0, 0.05], [-1.1, 0.45], [-1.7, 1.25], [-1.45, 2.05], [-0.75, 2.2], [-0.45, 1.65]];   // column, row (the body's row is 0)
 const SD_LEAVES = [   // column, row, angle (0 forward, -π/2 straight up), length in rows
@@ -10868,7 +11004,7 @@ function pfCurve(p0, c, p1, r0, r1, n = 8) {
    follow cam sets every eye afterwards in ASCII at its true position: rim, iris, pupil and a glint (v22.1). */
 function pfEyeNote(o, ex, ey, r, iris, dot) {
   if (!o.eyes) return; const key = ex * 1000 + ey;
-  if (!o.eyes.has(key)) o.eyes.set(key, { ex, ey, r, iris: iris || '#e8e8e0', dot });
+  if (!o.eyes.has(key)) o.eyes.set(key, { ex, ey, r, iris: iris || '#e8e8e0', dot, gz: o.gz || null });   // v29.1: gz: where the eye is looking (the seahorse's glance)
 }
 function pfEye(x, y, ex, ey, r, o, iris) {
   pfEyeNote(o, ex, ey, r, o.eyeCol || iris, false);
@@ -11558,23 +11694,31 @@ function pfSeahorse() {
   const spMemo = new Map(), knobMemo = new Map();
   const spine = cu => { const q = Math.round(clamp(cu, 0, 1) * 40); let s = spMemo.get(q); if (s) return s; const t = q / 40, e = t * t * (3 - 2 * t);
     s = HEAD.concat(CURL.map((p, i) => [OPEN[i][0] + (p[0] - OPEN[i][0]) * e, OPEN[i][1] + (p[1] - OPEN[i][1]) * e, p[2]])); spMemo.set(q, s); return s; };
+  // v29.1: from Crim's photo: golden with small red-orange dots and a pale patch; the long snout angles down; a dad's pouch
+  // swells below the belly; tapped while holding on, it tucks its head down (o.tuck); a snap flicks the head up and
+  // pushes the snout out (o.snap); its eye glances about (o.gz, in fwEye)
   M.sample = (x, y, o) => {
     const SP = spine(o.curl ?? 1);
     const eh = pfEye(x, y, .14, -.9, .065, o, '#ffe3c2'); if (eh) return eh;
-    { const T = pfTube([[.16, -.84, .085], [.66, -.74, .06], [.7, -.73, .065]], x, y); if (T) { const nz = Math.sqrt(1 - T.n * T.n); return { k: 'o', L: pfLit(T.nx, T.ny, nz) }; } }   // snout
-    if (pfEl(x, y, .06, -.9, .2, .17) < 1) { const nx = (x - .06) / .2, ny = (y + .9) / .17, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)); return { k: 'o', L: pfLit(nx, ny, nz) }; }
-    for (let i = 0; i < 4; i++) { const T = pfTube([[-.04 + i * .06, -1.04, .03], [-.06 + i * .07, -1.16, .012]], x, y, o.px * .5); if (T) return { k: 'o', L: .9, ch: '|' }; }   // coronet
-    const fan = Math.sin(o.t * 14) * .05;                              // the little dorsal fin, buzzing
-    if (x < -.12 && x > -.42 && y > -.05 && y < .38) { const dx = x + .12, dy = y - .16; if (Math.hypot(dx * 1.1, dy) < .3 && dx < 0) return { k: ['o', .4, '#ffe8c8'], L: .6, ch: pfStroke(dx - .3, dy + fan * 3), fin: true }; }
-    if (pfEl(x, y, .33, -.5, .08, .1) < 1) return { k: ['o', .45, '#ffe8c8'], L: .65, ch: pfStroke(1, fan * 4), fin: true };   // v27: a little pectoral fin behind the head
+    { const th = (o.tuck || 0) * .85 - (o.snap || 0) * .3, sx = (o.snap || 0) * .1;   // the snout swings down to its chest to tuck, up and out to snap
+      let px = x, py = y; if (th) { const c = Math.cos(-th), s = Math.sin(-th), dx = x - .16, dy = y + .86; px = .16 + dx * c - dy * s; py = -.86 + dx * s + dy * c; }
+      const T = pfTube([[.16, -.86, .085], [.62 + sx, -.67, .058], [.66 + sx, -.65, .064]], px, py); if (T) { const nz = Math.sqrt(1 - T.n * T.n); return { k: 'g', L: pfLit(T.nx, T.ny, nz) }; } }   // snout
+    if (pfEl(x, y, .06, -.9, .2, .17) < 1) { const nx = (x - .06) / .2, ny = (y + .9) / .17, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)); return { k: pfEl(x, y, .04, -.78, .07, .05) < 1 ? ['g', .45, 'p'] : 'g', L: pfLit(nx, ny, nz) }; }
+    for (let i = 0; i < 4; i++) { const T = pfTube([[-.04 + i * .06, -1.04, .03], [-.06 + i * .07, -1.16, .012]], x, y, o.px * .5); if (T) return { k: 'g', L: .9, ch: '|' }; }   // coronet
+    const fan = Math.sin(o.t * (o.swim ? 30 : 14)) * .05;             // the little dorsal fin, buzzing (faster as it swims)
+    if (x < -.12 && x > -.42 && y > -.05 && y < .38) { const dx = x + .12, dy = y - .16; if (Math.hypot(dx * 1.1, dy) < .3 && dx < 0) return { k: ['g', .55, 'f'], L: .6, ch: pfStroke(dx - .3, dy + fan * 3), fin: true }; }
+    if (pfEl(x, y, .33, -.5, .08, .1) < 1) return { k: ['g', .55, 'f'], L: .65, ch: pfStroke(1, fan * 4), fin: true };   // v27: a little pectoral fin behind the head
+    if (o.pouch && pfEl(x, y, .3, .32, .22, .2) < 1) { const nx = (x - .3) / .22, ny = (y - .32) / .2, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)); return { k: ['g', .55, 'p'], L: pfLit(nx, ny, nz) }; }   // a dad's pouch, full of eggs
     const T = pfTube(SP, x, y);
     if (T) {
       const nz = Math.sqrt(1 - T.n * T.n), ring = (T.u * 26) % 1;
-      return { k: T.ny > .3 && T.u < .5 ? ['o', .3, '#ffffff'] : ring > .5 && ring < .6 && T.u > .2 ? ['o', .25, '#7a4020'] : 'o', L: pfLit(T.nx, T.ny, nz) * (ring < .18 ? .7 : 1), ch: ring < .18 && nz > .4 ? '=' : null };
+      const dot = T.u > .06 && T.u < .9 && ((Math.sin(Math.floor(x * 16) * 12.99 + Math.floor(y * 16) * 78.23) * 43758.5) % 1 + 1) % 1 < .14;   // small red-orange dots
+      const pale = pfEl(x, y, -.04, -.08, .12, .17) < 1;                // a pale patch on its side, as in the photo
+      return { k: dot ? ['g', .7, 'd'] : pale ? ['g', .6, 'p'] : T.ny > .3 && T.u < .5 ? ['g', .3, '#ffffff'] : ring > .5 && ring < .6 && T.u > .2 ? ['g', .25, '#7a4020'] : 'g', L: pfLit(T.nx, T.ny, nz) * (ring < .18 ? .7 : 1), ch: ring < .18 && nz > .4 ? '=' : null };
     }
     // v27: small knobs along the ridges of each bony ring, like the real thing
     { let SB = knobMemo.get(SP); if (!SB) { SB = SP.map(p => [p[0], p[1], p[2] * 1.12]); knobMemo.set(SP, SB); }
-      const T3 = pfTube(SB, x, y); if (T3 && (T3.u * 26) % 1 < .16 && T3.u > .12 && T3.u < .85 && Math.abs(T3.nx) > .5) return { k: 'o', L: .75, ch: '.' }; }
+      const T3 = pfTube(SB, x, y); if (T3 && (T3.u * 26) % 1 < .16 && T3.u > .12 && T3.u < .85 && Math.abs(T3.nx) > .5) return { k: 'g', L: .75, ch: '.' }; }
     return null;
   };
   return M;
@@ -11923,7 +12067,8 @@ const pfRawRgb = (F, c) => pfRgb(F && F.camoK > 0 && F.camoCol && c[0] === '#' ?
 function pfFishCtx(f) {
   const S = SPECIES[f.sp], V = f.var ? VARIANTS[f.var] : null, dye = dyeOf(f);
   const hue = f.var === 'prism' ? prismPhase(f) : f.var === 'silver' ? Math.floor((T / 2.7 + f.ph) * 48) % 48 / 48 * 11 : f.var === 'aurora' ? auroraPhase(f.ph) : 0;
-  const gradV = !!(V && (V.grad || V.prism || V.aurora)), pal = V && !gradV ? variantPal(S.pal, f.var, hue) : S.pal;
+  const gradV = !!(V && (V.grad || V.prism || V.aurora)), shQ = f.sp === 'seahorse' && !V && !dye && f.shTintType ? Math.round((f.shTint || 0) * 4) : 0;
+  const pal = V && !gradV ? variantPal(S.pal, f.var, hue) : shQ > 0 ? S[seahorseTintKey('frames', f.shTintType, shQ) + 'Pal'] : S.pal;   // v29.1: a seahorse wears its plant's colour up close too
   const lines = S.frames[0], w = Math.max(...lines.map(l => l.length)) - 1 || 1;
   let glow = null;
   if (V && V.aura) glow = V.aura; else if (V && V.tier >= 3) glow = V.glow || `hsl(${(hue * 30 + 180) % 360},90%,60%)`;
@@ -12218,7 +12363,7 @@ function fwPlace(it, isComp, Z, dt) {
   if (!isComp && it.sp === 'seahorse') {
     if (A.curl == null) { A.curl = 1; A.curlT = rand(4, 9); A.open = 0; }
     A.curlT -= dt; if (A.curlT <= 0) { A.open = A.open ? 0 : 1; A.curlT = A.open ? rand(1.5, 3) : rand(5, 11); }
-    const want = it.hold ? 1 : A.open ? 0.08 : 0.92;
+    const want = it.hold || (it.shDance && it.shDance.ph === 'link') ? 1 : it.shDrift ? 0.05 : A.open ? 0.08 : 0.92;   // v29.1: let go and drifting after a tap: tail uncurled; linked: curled tight
     A.curl += (want - A.curl) * Math.min(1, dt * (it.hold ? 3 : 1.6));
   }
   if ((!isComp && it.sp === 'octo') || (isComp && it.key === 'octopus')) rot = 0;                         // v29: level, so its arms lie on the same sand and ledges as in the tank
@@ -12231,6 +12376,11 @@ function fwPlace(it, isComp, Z, dt) {
   if (!isComp && it.sp === 'axolotl') {   // v29.1: sitting still (gills flutter), walking (legs step), gulping food (mouth open)
     A.axR = (A.axR ?? 0) + (((it.still > 0 || it.linger > 0 || isAsleep(it)) && sp < 0.15 ? 1 : 0) - (A.axR ?? 0)) * Math.min(1, dt * 2);
     o.axR = A.axR; o.axW = clamp(sp / 0.25, 0, 1); o.axG = it.kGape > T;
+  }
+  if (!isComp && it.sp === 'seahorse' && !o.fry) {   // v29.1: head tucked or flicking up, the eye glancing about, a dad's pouch, swimming (fin faster)
+    A.tuck = (A.tuck || 0) + ((it.shTuck > T ? 1 : 0) - (A.tuck || 0)) * Math.min(1, dt * 5);
+    A.snap = (A.snap || 0) + ((it.shSnap > T ? 1 : 0) - (A.snap || 0)) * Math.min(1, dt * 18);
+    Object.assign(o, { tuck: A.tuck, snap: A.snap, gz: it.shLook > T ? it.shGz : null, pouch: seaEggs(it), swim: !it.hold && sp > 0.06 });
   }
   if (!isComp && it.sp === 'seadragon') { o.eggs = seaEggs(it); o.quiv = it._quiv ? Math.max(0, 1 - (T - it._quiv) / 1.3) : 0; }   // v29: a father's eggs, the leaves' shiver
   if (isComp && it.key === 'octopus') Object.assign(o.oc, { bur: it._bur || 0, lion: it._ilion || 0, flat: it._iflat || 0, snake: it._isnake || 0, mantis: it._imantis || 0, msnap: (it._msnap || 0) > 0 });   // v29: its impressions (v29.1: the mantis shrimp)
@@ -13955,14 +14105,14 @@ function fwEye(g, E, X, Y, rot, fc, k, blink, cw, lh, fs, shade, dim) {
   } else if (R < cw * 1.9) {                                       // small: one glyph, with its pupil and a glint laid on it
     const s = Math.max(fs * 0.95, R * 2.2);
     if (E.dot) { txt('@', 0, 0, s, ir); if (R > 2.4) txt("'", -R * 0.35, -R * 0.4, s * 0.7, wh); }
-    else { txt('O', 0, 0, s, irM); txt('o', R * 0.05, R * 0.04, s * 0.62, pu); txt("'", -R * 0.32, -R * 0.42, s * 0.62, wh); }   // v22.5: a touch softer
+    else { const gz = E.gz || [0, 0]; txt('O', 0, 0, s, irM); txt('o', R * (0.05 + gz[0] * 0.38), R * (0.04 + gz[1] * 0.38), s * 0.62, pu); txt("'", -R * 0.32, -R * 0.42, s * 0.62, wh); }   // v22.5: a touch softer (v29.1: the pupil can look about)
   } else {                                                         // big: rim, iris and pupil on the cell pitch
     const nx = Math.ceil(R / cw), ny = Math.ceil(R / lh);
     for (let j = -ny; j <= ny; j++) for (let i2 = -nx; i2 <= nx; i2++) {
       const x = i2 * cw, y = j * lh, d = Math.hypot(x, y) / R; if (d > 1.02) continue;
       if (E.dot) txt('@', x, y, fs, ir);
       // v22.5: softer: a dimmed iris of small o's and a faint dotted rim, rather than a bright ring of O's
-      else if (d < 0.45) txt('@', x, y, fs, pu);
+      else if ((E.gz ? Math.hypot(x / R - E.gz[0] * 0.35, y / R - E.gz[1] * 0.35) : d) < 0.45) txt('@', x, y, fs, pu);   // (v29.1: the pupil can look about)
       else if (d < 0.8) txt('o', x, y, fs * 0.9, irS);
       else txt('·', x, y, fs, rim);
     }
