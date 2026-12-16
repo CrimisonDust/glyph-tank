@@ -1277,6 +1277,24 @@ function rayPose(k) {                   // 'glide' (whole), 'edge' (its rippling
   }
   return RAY_POSE[k];
 }
+/* v29.1: the Crab's letters (Crim, from her green shore crab pictures; she picked the narrow 3-row one): seen from the
+   front, an olive shell with a toothed edge, white eyes on stalks above it, a claw at each side with dark tips, four
+   yellow legs a side under a yellow underside. Poses: 'walk' / 'walk2' (legs stepping), 'up' (claws raised wide when
+   tapped), 'pick' / 'pick2' (claws at its mouth, then down at the sand), 'tuck' (eyes folded down into the shell),
+   'dug' (only its eyes: the little sand mound under them is drawn live, in the sand's own color). */
+const CRAB_ART = {
+  walk: ['   °   °   ', '(V.-^^^-.V)', "////'-'\\\\\\\\"],
+  walk2: ['   °   °   ', '(V.-^^^-.V)', "/|/|'-'|\\|\\"],
+  up: ['(V)°   °(V)', ' \\.-^^^-./ ', "////'-'\\\\\\\\"],
+  pick: ['   °   °   ', '  .-^^^-.  ', "///(v-v)\\\\\\"],
+  pick2: ['   °   °   ', '  .-^^^-.  ', "///v'-'v\\\\\\"],
+  tuck: ['           ', '(V°-^^^-°V)', "////'-'\\\\\\\\"],
+  dug: ['   °   °   '] };
+const CRAB_PAL = { s: '#b4c060', u: '#d8b440', c: '#c9a23c', t: '#a8743e', e: '#ffffff' };   // shell, legs and underside, claws, claw tips, eyes (a true dark olive vanished on the blue)
+const crabMask = lines => lines.map((l, r) => l.split('').map(ch => ch === ' ' ? ' ' : ch === '°' ? 'e' : ch === 'V' || ch === 'v' ? 't' :
+  ch === '(' || ch === ')' ? 'c' : r === 2 ? 'u' : ch === '\\' || ch === '/' ? 'c' : 's').join(''));
+const CRAB_POSE = {};
+function crabPose(k) { return CRAB_POSE[k] || (CRAB_POSE[k] = mkVis([CRAB_ART[k]], crabMask(CRAB_ART[k]), CRAB_PAL, CRAB_PAL.s, {})); }
 /* v29.1: the Anglerfish's letters (Crim picked Melanocetus, the round black one, from her deep-sea drawings): a round
    near-black body with a pale brown rim (so it still shows on the blue), cream fins and a fan of a tail, a tiny pale eye,
    a huge upturned mouth with big matching fangs top and bottom (Crim: the inside left empty, the water shows through),
@@ -1378,11 +1396,11 @@ const VIS = {
   // moves its own way (rayVisStep): glides low with rippling edges, stirs up sand to feed, buries itself, bolts when tapped.
   ray: { R: [rayPose('glide').R[0]], L: [rayPose('glide').L[0]],
     speed: 0.4, fs: 10, zone: 'low', bob: 2, name: 'Stingray', w: [8, 6], hint: 'Glides low over the sand.' },
-  crab: mkVis([
-    ['Y(°_°)Y', " /' '\\ "],
-    ['Y(°_°)Y', " \\' '/ "]],
-    { '°': '#fff' }, null, '#ff6b4a',
-    { speed: 0.5, fs: 17, zone: 'sand', name: 'Crab', w: [8, 6], hint: 'Scuttles along the sand.' }),
+  // v29.1: redrawn from Crim's green shore crab pictures (CRAB_ART); its letters here are it walking (the Fishdex shows
+  // that). Seen from the front, so it never mirrors. In the tank it moves its own way (crabVisStep): sideways bursts and
+  // freezes, picks at the sand, its eyes fold down and pop up, it digs itself in; a tap: claws up, then it digs in nearby.
+  crab: { R: ['walk', 'walk2'].map(f => crabPose(f).R[0]), L: ['walk', 'walk2'].map(f => crabPose(f).R[0]),
+    speed: 0.5, fs: 15, zone: 'sand', name: 'Crab', w: [8, 6], hint: 'Scuttles along the sand.' },
   octopus: mkVis([
     ['  .--._  ', ' (    °) ', '  ~)~)~) '],
     ['  .--._  ', ' (    °) ', '  )~)~)~ ']],
@@ -1474,7 +1492,7 @@ const VIS_LORE = {
   shoal: 'Anthias: orange-gold females, and a few pink-purple males with one long spine on the back fin. They wheel over the reef as one ball, dart out to snap up drifting plankton, and dive into the coral the moment anything startles them. They only come back when a reef is truly alive again.',
   oldturtle: 'The very old turtle from the Reef Fund council. Nobody knows quite how old it is, and in all that time it has never once voted. These days it mostly naps on the sand, comes up now and then for a long slow breath, and lets two little cleaner fish tidy its barnacles.',
   turtle: 'An old traveler passing through on its long journey between oceans.', ray: 'A blue-spotted ray that glides just above the sand, waves rippling along the edges of its disc. It fans the sand to dig out crabs and worms, and sometimes buries itself until only its eye and tail show. Tap it and it bolts off in a puff of sand, then hides under the sand nearby.',
-  crab: 'Always in a hurry, always sideways.', octopus: 'Eight arms, three hearts, and strong opinions about your decorations. Resting, it turns pale and bumpy to match the sand; startle it and it flushes dark red. It likes to pick up little treasures and carry them around.',
+  crab: 'Always in a hurry, always sideways: a green shore crab that scuttles in quick bursts, then freezes. It stops to pick at the sand, its eyes pop down and up on their stalks, and now and then it digs itself in backwards until only its eyes show. Tap it and it raises its claws at you, then digs in close by.', octopus: 'Eight arms, three hearts, and strong opinions about your decorations. Resting, it turns pale and bumpy to match the sand; startle it and it flushes dark red. It likes to pick up little treasures and carry them around.',
   jelly: 'No brain, no worries. It squeezes its bell to bob upward, then sinks slowly while the water carries it. The four pink rings showing through its dome are where it makes its eggs.', otter: 'Floats on its back with a favorite shell on its chest. It dives to the sand for a snack, cracks it open on a rock, then grooms and rolls over and over to keep its thick fur dry. Mums carry their pup on their chest. Living the good life.',
   duck: 'Calm on top, paddling like crazy underneath.', combjelly: 'Rows of tiny hairs scatter light into rainbows as it drifts.',
   anglerfish: 'Hangs still in the dark with a glowing lure on its forehead, wiggling it to draw little fish close. When one comes near the light it gulps it in a flash. Tap it and it puts its light out and sinks into the dark, then slowly lights up again.', manta: 'A gentle giant that flies through the water on slow beats of its huge wings. When it finds a cloud of plankton it unrolls the fins on its head into scoops and somersaults through it, mouth wide open. It\'s curious, too: now and then it swims right up to the glass to look at you.',
@@ -4889,7 +4907,7 @@ function updateWorld(dt) {
   if (visitorT <= 0) { visitorT = rand(70, 200); if (visitors.length < 2) spawnVisitor(); }
   for (const v of visitors) {
     const V = VIS[v.type]; v.t += dt;
-    if (!v.loop && v.loops > 0 && v.type !== 'octopus' && v.type !== 'dugong' && v.type !== 'oldturtle' && v.type !== 'shoal' && v.type !== 'jelly' && v.type !== 'manta' && v.type !== 'ray' && v.type !== 'gannet' && v.type !== 'anglerfish' && v.type !== 'otter' && v.type !== 'vampsquid') startVisitorLoop(v, V);
+    if (!v.loop && v.loops > 0 && v.type !== 'octopus' && v.type !== 'dugong' && v.type !== 'oldturtle' && v.type !== 'shoal' && v.type !== 'jelly' && v.type !== 'manta' && v.type !== 'ray' && v.type !== 'gannet' && v.type !== 'anglerfish' && v.type !== 'otter' && v.type !== 'vampsquid' && v.type !== 'crab') startVisitorLoop(v, V);
     if (v.type === 'octopus') octoVisStep(v, dt);   // v29: it swims its own way (jet pulses, settling; a tap makes it dart)
     else if (v.type === 'dugong') dugongVisStep(v, dt);   // v29: grazes, leaves trails, rises to breathe, keeps its little golden fish
     else if (v.type === 'oldturtle') oldTurtleVisStep(v, dt);   // v29: strokes and glides, rises to breathe, naps on the sand, keeps two cleaner fish
@@ -4901,6 +4919,7 @@ function updateWorld(dt) {
     else if (v.type === 'anglerfish') anglerVisStep(v, dt);   // v29.1: hangs still, its lure pulsing; lures in a little fish and gulps it; puts its light out when tapped
     else if (v.type === 'otter') otterVisStep(v, dt);   // v29.1: floats on its back; dives for a snack and cracks it on its rock, grooms and rolls, dozes; looks at you when tapped
     else if (v.type === 'vampsquid') vampVisStep(v, dt);   // v29.1: drifts on fin flaps, fishes for marine snow; when tapped flashes, puffs a blue cloud and turns into a "pineapple"
+    else if (v.type === 'crab') crabVisStep(v, dt);   // v29.1: sideways bursts and freezes, picks at the sand, digs itself in; when tapped raises its claws, then digs in nearby
     else if (v.loop) visitorLoop(v, V, dt, k);
     else {
       const staying = v.stay && T < v.stay;
@@ -5288,7 +5307,7 @@ const CURIOS = {
   // left behind by visitors
   otterstone: { name: "Otter's Rock", art: ['(__)'], col: '#b5a898', src: 'vis', by: 'otter', w: 1, desc: 'Smooth and perfect for cracking shells. The otter has others.' },
   feather: { name: 'Duck Feather', art: ['~~-,'], col: '#efe6cf', src: 'vis', by: 'duck', w: 1, desc: 'It floated down and sank. Very soft.' },
-  crabshell: { name: 'Molted Crab Shell', art: ['Y(_)Y'], col: '#ff8a6a', src: 'vis', by: 'crab', w: 1, desc: 'The crab grew out of it and left it behind.' },
+  crabshell: { name: 'Molted Crab Shell', art: ['(.-^^^-.)'], col: '#a3ad5a', src: 'vis', by: 'crab', w: 1, desc: 'The crab grew out of it and left it behind.' },
   bottlecap: { name: 'Bottle Cap', art: ['(=)'], col: '#c0c8d0', src: 'vis', by: 'octopus', w: 1, desc: 'Part of the octopus’s collection. It let you have this one.' },
   barnacle: { name: 'Barnacle Cluster', art: ['^^^'], col: '#d6d1c4', src: 'vis', by: 'turtle', w: 1, desc: 'Hitched a ride across an ocean on a turtle, then hopped off here.' },
   goggles: { name: 'Lost Goggles', art: ['(oo)'], col: '#bde0fe', src: 'vis', by: 'diver', w: 1, desc: 'The diver will have to squint now.' },
@@ -9494,6 +9513,88 @@ function drawRayVisitor(v) {
     drawArt(R ? B.R[0] : B.L[0], v.x + gx, dy - 0.85 * lh + gy, fs, bury, RY.glow, 4, FISH_EDGE);
   }
 }
+/* v29.1: the Crab (Crim, from her green shore crab pictures). It scuttles sideways in quick bursts, legs flickering, then
+   freezes; now and then it turns back. Once or twice a visit it stops to pick at the sand, claws going from the sand to
+   its mouth in little puffs. Its eyes fold down into its shell and pop up again. Once a visit it digs itself in
+   backwards, sand flicking up, until only its eyes show, then pops out again. A tap makes it raise its claws wide, then
+   scuttle a short way (toward the middle) and dig itself in close by; it stays dug in while you keep tapping. */
+const CB = { life: [45, 65], dash: [0.4, 1.1], dashK: 3.2, freeze: [0.5, 1.8], picks: 2, pickFor: [3, 5], pickAt: [6, 12], digAt: [16, 30], dig: 1.2,
+  dugFor: [7, 12], tapDug: [6, 10], pop: 0.5, up: 1.4, flee: 0.8, fleeK: 4.5, tuck: [0.35, 0.7], tuckGap: [3, 7], glow: 'rgba(230,215,170,0.35)' };
+const crabY = (v, lh) => duneY(v.x) - 1.2 * lh;   // its middle (shell) row, its legs standing on the sand
+function crabVisStep(v, dt) {
+  const V = VIS.crab, sp = visSp(V), lh = lhAt(visFs(V)), k = dt * 60;
+  const m = v.cm || (v.cm = { k: 'dash', t: 0, dur: rand(...CB.dash), picks: 0, pickAt: rand(...CB.pickAt), digAt: rand(...CB.digAt), dug: false, bury: 0, tuck: 0, tuckT: rand(...CB.tuckGap), step: 0 });
+  if (v.life == null) v.life = rand(...CB.life);
+  const hw = v.w * 0.5;
+  if (v.x - hw > 0 && v.x + hw < W) v.inside = true;
+  const staying = v.stay && T < v.stay, leaving = v.t > v.life && !staying, settled = v.inside && !leaving;
+  m.t += dt;
+  if (v.loops > 0) {                    // tapped
+    v.loops = 0;
+    if (m.k === 'dug' || m.k === 'sink') m.tuck = CB.tuck[1];   // already going under: its eyes duck down, and it stays put
+    else {                              // claws up (out of the sand first), then off toward the middle
+      if (m.bury > 0) raySand(v.x, duneY(v.x) - 2, 8, v.w * 0.3 / UK, 0.7);
+      if (v.inside && (v.x > W * 0.7 && v.dir > 0 || v.x < W * 0.3 && v.dir < 0)) v.dir = -v.dir;
+      m.k = 'up'; m.t = 0; m.bury = 0; m.tuck = 0;
+    }
+  }
+  if (settled && (m.k === 'dash' || m.k === 'flee')) { if (v.x - hw < W * 0.03 && v.dir < 0) v.dir = 1; else if (v.x + hw > W * 0.97 && v.dir > 0) v.dir = -1; }
+  let vx = 0;
+  if (m.k === 'dash') {                 // a quick sideways scuttle
+    vx = sp * CB.dashK; m.step += dt * 14;
+    if (m.t > m.dur) {
+      m.t = 0;
+      if (settled && !m.dug && v.t > m.digAt && v.x > W * 0.12 && v.x < W * 0.88) { m.k = 'sink'; raySand(v.x, duneY(v.x) - 2, 6, v.w * 0.25 / UK, 0.6); }
+      else if (settled && m.picks < CB.picks && v.t > m.pickAt) { m.k = 'pick'; m.picks++; m.dur = rand(...CB.pickFor); m.pickAt = v.t + rand(...CB.pickAt); }
+      else { m.k = 'freeze'; m.dur = rand(...CB.freeze) * (settled ? 1 : 0.4); }   // short stops while it's still coming in or going
+    }
+  } else if (m.k === 'freeze') {        // stock still
+    if (m.t > m.dur) { m.k = 'dash'; m.t = 0; m.dur = rand(...CB.dash); if (settled && !staying && Math.random() < 0.3) v.dir = -v.dir; }
+  } else if (m.k === 'pick') {          // picks at the sand, claws to its mouth
+    if (Math.random() < dt * 5) raySand(v.x + rand(-0.2, 0.2) * v.w, duneY(v.x) - 2, 1, 2, 0.35);
+    if (m.t > m.dur || leaving) { m.k = 'freeze'; m.t = 0; m.dur = rand(...CB.freeze); }
+  } else if (m.k === 'sink') {          // digs itself in backwards, sand flicking up
+    m.bury = Math.min(1, m.t / CB.dig); m.step += dt * 10;
+    if (Math.random() < dt * 14) raySand(v.x + rand(-0.4, 0.4) * v.w, duneY(v.x) - 2, 1, 3, 0.6);
+    if (m.t > CB.dig) { m.k = 'dug'; m.t = 0; m.dug = true; m.dur = m.tapped ? rand(...CB.tapDug) : rand(...CB.dugFor); m.tapped = false; }
+  } else if (m.k === 'dug') {           // only its eyes showing; then it pops out (not while you keep tapping)
+    m.bury = 1;
+    if ((m.t > m.dur || leaving) && !staying) { m.k = 'pop'; m.t = 0; raySand(v.x, duneY(v.x) - 2, 10, v.w * 0.3 / UK, 0.8); }
+  } else if (m.k === 'pop') {           // shakes the sand off
+    m.bury = Math.max(0, 1 - m.t / CB.pop);
+    if (m.t > CB.pop) { m.k = 'dash'; m.t = 0; m.dur = rand(...CB.dash); m.bury = 0; }
+  } else if (m.k === 'up') {            // claws raised wide
+    if (m.t > CB.up) { m.k = 'flee'; m.t = 0; }
+  } else {                              // 'flee': a fast scuttle, then it digs in close by
+    vx = sp * CB.fleeK; m.step += dt * 18;
+    if (Math.random() < dt * 10) raySand(v.x - v.dir * hw * 0.6, duneY(v.x) - 2, 1, 3, 0.4);
+    if (m.t > CB.flee) { m.k = 'sink'; m.t = 0; m.tapped = true; raySand(v.x, duneY(v.x) - 2, 6, v.w * 0.25 / UK, 0.6); }
+  }
+  m.tuck = Math.max(0, m.tuck - dt);     // its eyes fold down now and then while it's still
+  if ((m.k === 'freeze' || m.k === 'pick' || m.k === 'dug') && (m.tuckT -= dt) <= 0) { m.tuckT = rand(...CB.tuckGap); m.tuck = rand(...CB.tuck); }
+  v.x += v.dir * vx * k;
+  v.y += clamp(crabY(v, lh) - v.y, -2 * UK * k, 2 * UK * k);
+}
+function crabPoseNow(v) {
+  const m = v.cm; if (!m) return 'walk';
+  if (m.k === 'up') return 'up';
+  if (m.tuck > 0) return 'tuck';
+  if (m.k === 'pick') return Math.floor(m.t / 0.35) % 2 ? 'pick2' : 'pick';
+  return Math.floor(m.step) % 2 ? 'walk2' : 'walk';
+}
+const CRAB_MOUND = '.,:;:;:,.';
+function drawCrabVisitor(v) {
+  const fs = visFs(VIS.crab), m = v.cm, bury = m ? m.bury : 0, [gx, gy] = gradAt(v.x, v.y), cw = cwAt(fs), lh = lhAt(fs);
+  if (bury < 1) drawArt(crabPose(crabPoseNow(v)).R[0], v.x + gx, v.y + gy + bury * 1.2 * lh, fs, 1 - bury, CB.glow, 4, FISH_EDGE);
+  if (bury > 0) {                       // dug in: a little mound in the sand's own color, its eyes on top
+    const dy = duneY(v.x), my = dy - 0.3 * lh, sc = sandColorAt(my).split(',').map(Number), n = CRAB_MOUND.length;
+    ctx.save(); ctx.globalAlpha = bury; ctx.font = font(fs); ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+    ctx.fillStyle = `rgb(${sc.map(c => Math.round(c + (255 - c) * 0.4)).join(',')})`;
+    for (let i = 0; i < n; i++) ctx.fillText(CRAB_MOUND[i], v.x + gx + (i - (n - 1) / 2) * cw, my + gy);
+    ctx.restore();
+    if (!(m.tuck > 0)) drawArt(crabPose('dug').R[0], v.x + gx, dy - 1.0 * lh + gy, fs, bury, CB.glow, 4, FISH_EDGE);
+  }
+}
 /* v29.1: the Diving Gannet (Crim, from her gannet pictures). It flies in just above the water, flapping, picks a spot,
    folds its wings into an arrow and plunges in bill first: a splash of drops and rings at the surface and a trail of
    bubbles behind it as it slows. Underwater it "flies" with half-open wings after a little fish, catches it, rises and
@@ -9864,6 +9965,7 @@ function drawVisitor(v) {
   if (v.type === 'anglerfish') { drawAnglerVisitor(v); return; }
   if (v.type === 'otter') { drawOtterVisitor(v); return; }
   if (v.type === 'vampsquid') { drawVampVisitor(v); return; }
+  if (v.type === 'crab') { drawCrabVisitor(v); return; }
   const V = VIS[v.type], frames = v.dir > 0 ? V.R : V.L, fi = Math.floor(v.t * 2.5) % frames.length;
   const [gx, gy] = gradAt(v.x, v.y);
   const alpha = V.far ? V.far * (0.6 + 0.4 * LIGHT) : V.emissive ? 0.9 : 1;
@@ -12216,29 +12318,42 @@ function pfStingray() {
   return M;
 }
 /* crabs, seen from the front: a wide shell, eyes on stalks, two claws held up and opening and shutting, legs out
-   to the sides that step while it walks. front / back: extra parts drawn over or behind it */
+   to the sides that step while it walks. front / back: extra parts drawn over or behind it.
+   v29.1 (the Crab only): leg / claw colors, legs a side, and with poses it copies the tank crab through o.st: st.up
+   (claws raised wide), st.pick (claws down at the sand), st.tuck (eyes folded down), st.bury (dug in: only its eyes). */
 function pfCrab(d) {
-  const C = d.col, TIP = d.tip, M = { x0: -1.3, x1: 1.3, y0: d.y0 || -.9, y1: .9, ax: 0, ay: d.ay || 0, noFlip: true };
+  const C = d.col, TIP = d.tip, LEG = d.leg || C, CL = d.claw || C, NL = d.legs || 3, M = { x0: -1.3, x1: 1.3, y0: d.y0 || -.9, y1: .9, ax: 0, ay: d.ay || 0, noFlip: true };
   M.sample = (x, y, o) => {
-    const rm = o.px * .5, t = o.t, walk = o.st.walk;
+    const rm = o.px * .5, t = o.t, walk = o.st.walk, P = d.poses ? o.st : {};
+    if (P.bury > .5) {                  // dug in: its eyes on short stalks over a mound of sand
+      if (!P.tuck) for (const s of [-1, 1]) {
+        const ex = s * .2, ey = .3 + Math.sin(t * 1.3 + s) * .02;
+        const eh = pfDotEye(x, y, ex, ey, Math.max(.07, rm), o); if (eh) return eh;
+        const h = pfLeg([[s * .16, .6, .04], [ex, ey + .05, .03]], x, y, rm, C, .85); if (h) return h;
+      }
+      if (y < .9 && pfEl(x, y, 0, .9, .85, .32) < 1) return { k: '#c9b78c', L: .35 + .4 * (.9 - y) / .32, ch: pfHash(Math.floor(x * 12 + 30), Math.floor(y * 12 + 30)) > .5 ? ':' : '.' };
+      return null;
+    }
     if (d.front) { const h = d.front(x, y, o); if (h) return h; }
     for (const s of [-1, 1]) {
-      const ex = s * .2, ey = -.55 + Math.sin(t * 1.3 + s) * .02;
+      const ex = s * .2, ey = (P.tuck ? -.3 : -.55) + Math.sin(t * 1.3 + s) * .02;
       const eh = d.iris ? pfEye(x, y, ex, ey, .085, o, d.iris) : pfDotEye(x, y, ex, ey, Math.max(.07, rm), o); if (eh) return eh;
       const h = pfLeg([[s * .14, -.22, .045], [ex, ey + .05, .03]], x, y, rm, C, .85); if (h) return h;
     }
     for (const s of [-1, 1]) {
-      const op = .18 + .22 * Math.max(0, Math.sin(t * 2.1 + (s > 0 ? 0 : 1.7))), cx = s * .86, cy = -.42 + Math.sin(t * 1.5 + s) * .04;
-      for (const a of [-Math.PI / 2 + op, -Math.PI / 2 - op]) { const f = pfLeaf(x, y, cx, cy + .06, a, .3, .11, .45); if (f) return { k: f.u > .65 ? [C, .6, TIP] : C, L: .5 + .45 * (1 - Math.abs(f.v)), ch: Math.abs(f.v) > .75 ? (a < -Math.PI / 2 ? '/' : '\\') : null }; }
-      const b = pfBlob(x, y, cx, cy + .2, .22, .19, C); if (b) return b;
-      const h = pfArm([[s * .45, .02, .08], [s * .7, .1, .07], [cx, cy + .3, .065]], x, y, C); if (h) return h;
+      const up = !!P.up, dn = !!P.pick, ba = dn ? Math.PI / 2 : -Math.PI / 2, pd = dn ? -1 : 1;   // pd: which way the palm sits from the pincers
+      const op = up ? .45 : .18 + .22 * Math.max(0, Math.sin(t * (dn ? 5 : 2.1) + (s > 0 ? 0 : 1.7)));
+      const cx = s * (up ? 1.0 : dn ? .5 : .86), cy = up ? -.62 : dn ? .5 + .1 * Math.sin(t * 4 + (s > 0 ? 0 : Math.PI)) : -.42 + Math.sin(t * 1.5 + s) * .04;
+      for (const a of [ba + op, ba - op]) { const f = pfLeaf(x, y, cx, cy + .06 * pd, a, .3, .11, .45); if (f) return { k: f.u > .65 ? [CL, .6, TIP] : CL, L: .5 + .45 * (1 - Math.abs(f.v)), ch: Math.abs(f.v) > .75 ? (a < ba ? '/' : '\\') : null }; }
+      const b = pfBlob(x, y, cx, cy + .2 * pd, .22, .19, CL); if (b) return b;
+      const h = pfArm([[s * .45, .02, .08], up ? [s * .8, -.22, .07] : dn ? [s * .62, .22, .07] : [s * .7, .1, .07], [cx, cy + .3 * pd, .065]], x, y, d.leg ? [LEG, .3, C] : C); if (h) return h;
     }
     const b = pfBlob(x, y, 0, 0, .6, .36, C);
-    if (b) { if (y > .12 && Math.abs(x) < .18 && ((y * 30) | 0) % 2) b.k = [C, .5, TIP]; else if (pfHash(Math.floor(x * 10 + 20), Math.floor(y * 10 + 20)) > .86) b.k = [C, .35, '#ffffff']; return b; }
+    if (b) { if (y > .12 && Math.abs(x) < .18 && ((y * 30) | 0) % 2) b.k = [C, .5, TIP]; else if (d.leg && y > .18) b.k = [LEG, .25, C]; else if (pfHash(Math.floor(x * 10 + 20), Math.floor(y * 10 + 20)) > .86) b.k = [C, .35, '#ffffff']; return b; }
     if (d.back) { const h = d.back(x, y, o); if (h) return h; }
-    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) {
+    for (const s of [-1, 1]) for (let i = 0; i < NL; i++) {
       const lift = walk ? Math.max(0, Math.sin(t * 9 + i * 2.1 + (s > 0 ? 0 : Math.PI))) * .14 : 0, bx = s * (.45 + i * .03), by = .12 + i * .08;
-      const h = pfLeg([[bx, by, .05], [s * (.88 + i * .1), by - .05 - lift, .04], [s * (1.08 + i * .07), .8 - lift * .5, .015]], x, y, rm, [C, .15, TIP], .75); if (h) return h;
+      const h = pfLeg([[bx, by, .05], [s * (.88 + i * .1), by - .05 - lift, .04], [s * (1.08 + i * .07), .8 - lift * .5, .015]], x, y, rm, [LEG, .15, TIP], .75); if (h) return h;
     }
     return null;
   };
@@ -12766,7 +12881,7 @@ const pfMolaPilot = () => pfFish({ body: { H: .3, peak: .45, b: .85, ped: .09, k
 const PF_VIS = {
   shoal: pfShoalPair, shoalM: () => pfAnthias(true), shoalF: () => pfAnthias(false),   // shoalM/F: one fish of the ball, in the follow cam
   molaJel: pfMolaJelly, molaPil: pfMolaPilot,   // v29.1: the Ocean Sunfish's jelly and banded fish, in the follow cam
-  turtle: pfTurtle, oldturtle: pfOldTurtle, ray: pfStingray, crab: () => pfCrab({ col: '#ff6b4a', tip: '#7a2414' }), octopus: () => pfCoconut(OCTO_COMMON_CU), jelly: pfMoonJelly, otter: pfOtter, duck: pfDuck,
+  turtle: pfTurtle, oldturtle: pfOldTurtle, ray: pfStingray, crab: () => pfCrab({ col: '#b4c060', tip: '#a8743e', leg: '#d8b440', claw: '#c9a23c', legs: 4, poses: true, y0: -1.05 }), octopus: () => pfCoconut(OCTO_COMMON_CU), jelly: pfMoonJelly, otter: pfOtter, duck: pfDuck,
   combjelly: pfCombJelly, anglerfish: pfAngler, manta: pfManta, diver: pfDiver, whale: pfWhale, dugong: pfDugong, gannet: pfGannet, boneworm: pfBoneworms, vampsquid: pfVampSquid,
   ghostcrab: () => pfCrab({ col: '#d8f3ff', tip: '#6c8a9a', y0: -1.25, front(x, y) {     // the captain's hat
     if (y > -.68 && y < -.58 && Math.abs(x) < .58 - Math.abs(y + .63) * 2) return { k: '#4a4f72', L: .8, ch: '=' };
@@ -13168,7 +13283,8 @@ function fwCritter(kind, it) {
       feed: !!(it.mm && it.mm.k === 'feed') || !!(it.rm && it.rm.k === 'feed'), look: !!(it.mm && it.mm.k === 'glass'),   // v29.1: the Manta (or the Stingray) feeding, the Manta looking at you
       bury: it.rm ? it.rm.bury : 0,   // v29.1: how far under the sand the Stingray is
       gulp: !!(it.am && (it.am.k === 'lunge' || it.am.k === 'chew')), lit: it.am ? it.am.light : 1,   // v29.1: the Anglerfish's mouth shut on a catch, how bright its lure is
-      ...(it.type === 'otter' ? soCloseSt(it) : {}),   // v29.1: what the Sea Otter is doing (rock, doze, pup, kelp, belly down)
+      ...(it.type === 'otter' ? soCloseSt(it) : {}),
+      ...(it.type === 'crab' && it.cm ? { walk: /dash|flee|sink/.test(it.cm.k), up: it.cm.k === 'up', pick: it.cm.k === 'pick', tuck: it.cm.tuck > 0, bury: it.cm.bury } : {}),   // v29.1: what the Crab is doing   // v29.1: what the Sea Otter is doing (rock, doze, pup, kelp, belly down)
       ...(it.type === 'vampsquid' && it.vm ? { pine: it.vm.k === 'pine', open: it.vm.k === 'unpine' || it.vm.k === 'flash' ? 0 : it.vm.open, flash: it.vm.flash, beat: it.vm.fp } : {}) },   // v29.1: the Vampire Squid's cape, pineapple and arm-tip flash
     rot: it.type === 'dugong' || it.type === 'oldturtle' || it.type === 'manta' || it.type === 'ray' || it.type === 'otter' ? (it.tilt || 0) * (it.dir || 1) : 0 };   // v29: the Dugong, the Old Turtle (and the Manta's rolls) tilt as in the tank
 }
