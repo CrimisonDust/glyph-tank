@@ -1295,6 +1295,20 @@ const crabMask = lines => lines.map((l, r) => l.split('').map(ch => ch === ' ' ?
   ch === '(' || ch === ')' ? 'c' : r === 2 ? 'u' : ch === '\\' || ch === '/' ? 'c' : 's').join(''));
 const CRAB_POSE = {};
 function crabPose(k) { return CRAB_POSE[k] || (CRAB_POSE[k] = mkVis([CRAB_ART[k]], crabMask(CRAB_ART[k]), CRAB_PAL, CRAB_PAL.s, {})); }
+/* v29.1: the Ghost Crab Captain's letters (Crim, from her ghost crab pictures; she picked the 4-row one): a real ghost
+   crab's body, still a pale glowing ghost: very tall eyes either side of its captain's hat, a boxy shell, one big claw
+   (on the left) and a small one, long legs. Seen from the front, so it never mirrors. Poses: 'walk' / 'walk2', 'door'
+   (sitting in its burrow's doorway: eyes, stalks and hat), 'hide' (down its burrow: just the eyes and hat). */
+const GHC_ART = {
+  walk: ['    0_n_0    ', '    |===|    ', '(U)[=====]v, ', "/// '   ' \\\\\\"],
+  walk2: ['    0_n_0    ', '    |===|    ', '(U)[=====]v, ', "/|/ '   ' \\|\\"],
+  door: ['    0_n_0    ', '    |===|    '],
+  hide: ['    0_n_0    '] };
+const GHC_PAL = { s: '#d8f3ff', l: '#a9d8ec', c: '#e6f7ff', e: '#ffffff', h: '#7d84bc', g: '#ffd166' };   // shell, legs, claws, eyes, hat, hat band
+const ghcMask = lines => lines.map((l, r) => l.split('').map(ch => ch === ' ' ? ' ' : ch === '0' ? 'e' : ch === 'n' ? 'g' : ch === '_' || (r === 1 && ch === '=') ? 'h' :
+  r === 3 ? 'l' : r === 2 && '()Uv,'.includes(ch) ? 'c' : 's').join(''));
+const GHC_POSE = {};
+function ghcPose(k) { return GHC_POSE[k] || (GHC_POSE[k] = mkVis([GHC_ART[k]], ghcMask(GHC_ART[k]), GHC_PAL, GHC_PAL.s, {})); }
 /* v29.1: the Anglerfish's letters (Crim picked Melanocetus, the round black one, from her deep-sea drawings): a round
    near-black body with a pale brown rim (so it still shows on the blue), cream fins and a fan of a tail, a tiny pale eye,
    a huge upturned mouth with big matching fangs top and bottom (Crim: the inside left empty, the water shows through),
@@ -1463,11 +1477,11 @@ const VIS = {
     { speed: 0.9, fs: 11, zone: 'mid', bob: 6, bg: 'restored', fund: 750000, name: 'Reef Shoal', w: [3, 0.6],
       hint: `Starts visiting once the Reef Fund reaches ${fullN(reefAt('shoal'))}. A whole school of tiny reef fish.` }),
   // v21.3: project visitors, only while that finished project is on display
-  ghostcrab: mkVis([
-    ['  _n_  ', 'Y(°_°)Y', " /' '\\ "],
-    ['  _n_  ', 'Y(°_°)Y', " \\' '/ "]],
-    ['  hgh  ', 'bbwbwbb', 'bbbbbbb'], { h: '#2b2d42', g: '#ffd166', b: '#d8f3ff', w: '#ffffff' }, '#d8f3ff',
-    { speed: 0.35, fs: 17, zone: 'sand', emissive: '#bfefff', proj: 'ship', name: 'Ghost Crab Captain', w: [3, 6], hint: 'Haunts a finished Sunken Ship.' }),
+  // v29.1: redrawn from Crim's ghost crab pictures (GHC_ART); its letters here are it walking (the Fishdex shows that).
+  // In the tank it moves its own way (ghostCrabVisStep): races in bursts, digs a burrow by the ship and sits in the
+  // doorway, fades in and out; a tap sends it zooming down its burrow.
+  ghostcrab: { R: ['walk', 'walk2'].map(f => ghcPose(f).R[0]), L: ['walk', 'walk2'].map(f => ghcPose(f).R[0]),
+    speed: 0.35, fs: 14, zone: 'sand', emissive: '#bfefff', proj: 'ship', name: 'Ghost Crab Captain', w: [3, 6], hint: 'Haunts a finished Sunken Ship.' },
   // v29.1: redrawn from Crim's pictures (GN_ART); its letters here are its flying pose (the Fishdex shows that). In the tank
   // it moves its own way (gannetVisStep): flies in over the water, plunges in as an arrow, chases a fish, floats and swallows.
   gannet: mkVis([GN_ART.flyUp.slice(0, 3).map(s => s.padEnd(14))], GN_MASK.flyUp.slice(0, 3).map(s => s.padEnd(14)), GN_PAL, GN_PAL.w,
@@ -1498,7 +1512,7 @@ const VIS_LORE = {
   anglerfish: 'Hangs still in the dark with a glowing lure on its forehead, wiggling it to draw little fish close. When one comes near the light it gulps it in a flash. Tap it and it puts its light out and sinks into the dark, then slowly lights up again.', manta: 'A gentle giant that flies through the water on slow beats of its huge wings. When it finds a cloud of plankton it unrolls the fins on its head into scoops and somersaults through it, mouth wide open. It\'s curious, too: now and then it swims right up to the glass to look at you.',
   diver: 'A curious human, here to see your tank up close. Sometimes waves.', whale: 'So big it barely fits in the far water. A rare and lucky sight.',
   dugong: 'A gentle grazer, cousin to the manatee. It drifts along the seagrass with its nose down and leaves little trails behind it, comes up now and then for a breath, and never travels without its escort of tiny golden fish.',
-  ghostcrab: 'Still keeping watch over its old ship. Faintly glows, and never lets go of the hat.', gannet: 'Folds its wings and plunges in like an arrow, chases a fish under the water, then bobs up to float and swallow it.',
+  ghostcrab: 'Still keeping watch over its old ship. The fastest crab there is: it races over the sand in bursts and stops dead, digs a burrow beside the ship and sits in the doorway with just its tall eyes and its hat showing, and now and then fades almost away. Tap it and it zooms down its burrow. It never lets go of the hat.', gannet: 'Folds its wings and plunges in like an arrow, chases a fish under the water, then bobs up to float and swallow it.',
   boneworm: 'Tiny glowing worms that make their homes in old whale bones.', vampsquid: 'Not quite a squid, and not a vampire. It drifts through the dark on slow flaps of its two ear-like fins, and lets out one long thin filament to catch falling marine snow. Startle it and its arm tips flash, it puffs out a cloud of glowing blue instead of ink, then pulls its cape up over itself inside out, all soft spines, like a pineapple.',
 };
 // a visitor's background makes it 4x as likely (Deep Sea dwellers also show up by day there);
@@ -4907,7 +4921,7 @@ function updateWorld(dt) {
   if (visitorT <= 0) { visitorT = rand(70, 200); if (visitors.length < 2) spawnVisitor(); }
   for (const v of visitors) {
     const V = VIS[v.type]; v.t += dt;
-    if (!v.loop && v.loops > 0 && v.type !== 'octopus' && v.type !== 'dugong' && v.type !== 'oldturtle' && v.type !== 'shoal' && v.type !== 'jelly' && v.type !== 'manta' && v.type !== 'ray' && v.type !== 'gannet' && v.type !== 'anglerfish' && v.type !== 'otter' && v.type !== 'vampsquid' && v.type !== 'crab') startVisitorLoop(v, V);
+    if (!v.loop && v.loops > 0 && v.type !== 'octopus' && v.type !== 'dugong' && v.type !== 'oldturtle' && v.type !== 'shoal' && v.type !== 'jelly' && v.type !== 'manta' && v.type !== 'ray' && v.type !== 'gannet' && v.type !== 'anglerfish' && v.type !== 'otter' && v.type !== 'vampsquid' && v.type !== 'crab' && v.type !== 'ghostcrab') startVisitorLoop(v, V);
     if (v.type === 'octopus') octoVisStep(v, dt);   // v29: it swims its own way (jet pulses, settling; a tap makes it dart)
     else if (v.type === 'dugong') dugongVisStep(v, dt);   // v29: grazes, leaves trails, rises to breathe, keeps its little golden fish
     else if (v.type === 'oldturtle') oldTurtleVisStep(v, dt);   // v29: strokes and glides, rises to breathe, naps on the sand, keeps two cleaner fish
@@ -4919,6 +4933,7 @@ function updateWorld(dt) {
     else if (v.type === 'anglerfish') anglerVisStep(v, dt);   // v29.1: hangs still, its lure pulsing; lures in a little fish and gulps it; puts its light out when tapped
     else if (v.type === 'otter') otterVisStep(v, dt);   // v29.1: floats on its back; dives for a snack and cracks it on its rock, grooms and rolls, dozes; looks at you when tapped
     else if (v.type === 'vampsquid') vampVisStep(v, dt);   // v29.1: drifts on fin flaps, fishes for marine snow; when tapped flashes, puffs a blue cloud and turns into a "pineapple"
+    else if (v.type === 'ghostcrab') ghostCrabVisStep(v, dt);   // v29.1: races in bursts, sits in its burrow by the ship, fades in and out; zooms down its burrow when tapped
     else if (v.type === 'crab') crabVisStep(v, dt);   // v29.1: sideways bursts and freezes, picks at the sand, digs itself in; when tapped raises its claws, then digs in nearby
     else if (v.loop) visitorLoop(v, V, dt, k);
     else {
@@ -5456,8 +5471,9 @@ function merchDeals() {             // fixed for the whole visit
     { id: 'dye', k: dk, name: DYES[dk].name + ' dye', pre: `<span style="color:${DYES[dk].col}">▓▓</span>`, desc: 'Goes into your dye stash.', price: Math.round(DYES[dk].price * 0.7), was: DYES[dk].price },
   ];
 }
-const MERCH_LINES = ['  {~~}  ', ' [|$$|]@,'], MERCH_LINES2 = ['  {~~}  ', ' [|$$|]@.'];
-const MERCH_CMAP = { '@': '#ff9b54', ',': '#ff9b54', '.': '#ff9b54', '$': '#ffd166', '~': '#ff6b8a', '{': '#e0b878', '}': '#e0b878' };
+// v29.1: a red-orange hermit crab (its eye and claw poking out from under the pack), like the Hermit Crab companion
+const MERCH_LINES = ['  {~~}  ', ' [|$$|]°,'], MERCH_LINES2 = ['  {~~}  ', ' [|$$|]°.'];
+const MERCH_CMAP = { '°': '#ffffff', ',': '#e8553a', '.': '#e8553a', '$': '#ffd166', '~': '#ff6b8a', '{': '#e0b878', '}': '#e0b878' };
 let merchArt = null, merch = null;   // merch: the crab in the tank right now {x, y, tx, dir, leaving}
 function merchArts() {
   if (!merchArt) { const mk = l => compileMap(l, MERCH_CMAP, '#c79a5a'); merchArt = { R: [mk(MERCH_LINES), mk(MERCH_LINES2)], L: [mk(mirror(MERCH_LINES)), mk(mirror(MERCH_LINES2))] }; }
@@ -6647,9 +6663,16 @@ const COMPANIONS = {
   pilot: { name: 'Pilot Fish', frames: [['-=>'], ['~=>']], col: '#8ecae6', style: 'ahead', price: 60, move: 'eight', ebb: 7,
     desc: 'Swims out ahead of its fish’s nose, dropping back close and then pushing out in front again, as if leading the way.',
     lore: 'Always out in front, always sure it knows the way. It usually doesn’t.' },
-  hermit: { name: 'Hermit Crab', frames: [['@,'], ['@.']], alt: ['@'], col: '#ff9b54', style: 'sand', price: 80, crawl: true, move: 'shell', walk: [0.8, 2.3, 150], rides: true,
+  /* v29.1 (Crim, from her hermit crab pictures): a long, pointed whelk shell <@ with a red-orange crab poking out of it
+     (white eye, claw) and two feelers above that twitch. Frames: 0-3 its own shell (steps x feelers), 4-7 a bigger shell
+     it swapped into (bigFrames, not saved; the last one is hiding in it); alt = hiding, its claw shutting the door. The shell
+     letters stay pale (cellCol) and only the crab takes its color or a dye. icon = its one-line look, for lists and tags. */
+  hermit: { name: 'Hermit Crab', frames: [["  ''", '<@°,'], ["  ''", '<@°.'], ["  `'", '<@°,'], ["  `'", '<@°.']],
+    bigFrames: [["   ''", '<<@°,'], ["   ''", '<<@°.'], ["   `'", '<<@°,'], ["   `'", '<<@°.'], ['     ', '<<@) ']],
+    alt: ['    ', '<@) '], icon: '<@°,', feel: true, rowCol: ['#f29a7e'], cellCol: ch => '<>@'.includes(ch) ? '#e6d5b0' : ch === '°' ? '#ffffff' : null,
+    col: '#e8553a', style: 'sand', price: 80, crawl: true, move: 'shell', walk: [0.8, 2.3, 150], rides: true,
     desc: 'Potters about on the sand and runs over to its fish whenever it swims down close, then follows it along the bottom. Rides on top of corys, plecos, axolotls and loaches.',
-    lore: 'Carries its house everywhere and pops inside whenever it needs a quiet moment.' },
+    lore: 'Carries its house everywhere and pops inside whenever it needs a quiet moment, shutting the door with its big claw. Now and then it finds a bigger empty shell on the sand, feels it all over, and moves house.' },
   remora: { name: 'Remora', frames: [['=={>'], ['-={>']], col: '#9aa5b1', style: 'under', price: 100, move: 'eight', ebb: 16,
     desc: 'Clings under its fish’s belly most of the time, letting go now and then to drift a little way below.',
     lore: 'Hitches a ride everywhere it goes. It isn’t lazy, it’s efficient.' },
@@ -6711,8 +6734,9 @@ const HIKER_KEYS = Object.keys(HIKERS);
 const HIKER_CAP = 8, HIKER_EACH = 2, HIKER_CHANCE = 0.25;
 // art: {R, L} per frame, colored per row (the jelly balloon's string is fainter), plus an alternate pose
 function miniArt(D) {
-  const mk = lines => compile(lines, r => (D.rowCol && D.rowCol[r]) || D.col);
-  return { R: D.frames.map(mk), L: D.frames.map(f => mk(mirror(f))), alt: D.alt ? mk(D.alt) : null, altL: D.alt ? mk(mirror(D.alt)) : null };
+  const mk = lines => compile(lines, (r, c, ch) => (D.cellCol && D.cellCol(ch)) || (D.rowCol && D.rowCol[r]) || D.col);
+  return { R: D.frames.map(mk), L: D.frames.map(f => mk(mirror(f))), alt: D.alt ? mk(D.alt) : null, altL: D.alt ? mk(mirror(D.alt)) : null,
+    big: D.bigFrames ? D.bigFrames.map(mk) : null, bigL: D.bigFrames ? D.bigFrames.map(f => mk(mirror(f))) : null };
 }
 const MINI_ART = {};
 for (const k of COMP_KEYS) MINI_ART['c:' + k] = miniArt(COMPANIONS[k]);
@@ -6799,7 +6823,7 @@ const anyFish = id => state.fish.find(f => f.id === id) || state.back.find(f => 
 const NAME_DECOS = [n => '✦' + n, n => '~' + n + '~', n => n + '♪', n => '⋆' + n + '⋆', n => '°' + n + '°', n => n + '✧', n => '·' + n + '·', n => n + ' II', n => n + ' III', n => n + '♡'];
 function critterNames() { return [...state.comps.map(c => c.name), ...state.hikers.map(h => h.name).filter(Boolean)]; }
 function critterGlyph(key) {
-  const D = COMPANIONS[key] || HIKERS[key], g = D && D.frames && D.frames[0] && String(D.frames[0][0] || '').trim();
+  const D = COMPANIONS[key] || HIKERS[key], g = D && D.frames && D.frames[0] && String(D.icon || D.frames[0][0] || '').trim();
   // v26.6: characters that could upset the HTML a name lands in swap for look-alikes ("-=>" becomes "-=›")
   const safe = g && g.replace(/</g, '‹').replace(/>/g, '›').replace(/['`]/g, '’').replace(/"/g, '”').replace(/&/g, '+');
   return safe && safe.length <= 6 ? safe : null;
@@ -6897,7 +6921,7 @@ const COMP_BOB = { above: [2, 4], under: [1.5, -2], ahead: [3, 3], trail: [2, 3]
    `per` seconds. Two out-of-step waves, so the in-and-out never repeats exactly; `off` gives a second,
    independent value for the same companion. */
 const compEbb = (c, per, off = 0) => 0.5 + 0.5 * (Math.sin(T * 6.283 / per + c.ph * 3 + off) * 0.7 + Math.sin(T * 6.283 / (per * 2.7) + c.ph * 1.3 + off * 1.9) * 0.3);
-const MOMENTS = { remora: ['dart'], pilot: ['circle'], cleaner: ['clean', 'burrow', 'climb'], hermit: ['shell', 'shell', 'burrow', 'climb'], copepod: ['circle'], slug: ['climb', 'climb', 'burrow'], balloon: ['float'] };
+const MOMENTS = { remora: ['dart'], pilot: ['circle'], cleaner: ['clean', 'burrow', 'climb'], hermit: ['shell', 'shell', 'burrow', 'climb', 'swap'], copepod: ['circle'], slug: ['climb', 'climb', 'burrow'], balloon: ['float'] };
 const fishBob = f => SPECIES[f.sp].hover ? Math.sin(T * 1.1 + f.ph) * 5 : Math.sin(T * 2 + f.ph) * 1.2;
 function startMoment(c, f, dm) {
   let kind = pick(MOMENTS[c.key] || ['circle']);
@@ -6910,6 +6934,10 @@ function startMoment(c, f, dm) {
     const an = c.key === 'slug' ? anchors() : [];      // v25.1: the sea slug likes the sunken anchor even better than the glass
     if (an.length && Math.random() < 0.6) { const d = an.sort((a, b) => Math.abs(a.x * W - c.x) - Math.abs(b.x * W - c.x))[0]; c.mom.anc = d; c.mom.side = c.x < d.x * W ? 1 : -1; } }
   if (kind === 'burrow') { c.mom.bx = clamp(c.x, 20, W - 20); c.mom.hold = rand(8, 15); }
+  if (kind === 'swap') {                // v29.1: a bigger empty shell turns up on the sand nearby (not while it's riding its fish)
+    if (c.riding) c.mom.kind = 'shell', c.mom.dur = rand(8, 16);
+    else { const s = c.x < W / 2 ? 1 : -1; c.mom.sx = clamp(c.x + s * rand(50, 90) * UK, 30, W - 30); c.mom.dur = 25; }
+  }
 }
 /* v26.3: swimmers have more of a life of their own. Each one moves through three kinds of time:
    - follow: its signature move round its fish (the remora's zip under the belly, the squid's loops…), but only
@@ -7161,6 +7189,16 @@ function compStep(c, f, dt, k) {
     else if (m.kind === 'clean') { tx = f.x - d * dm.w * 0.3; ty = fy - dm.h * 0.15; K = 0.3; D = 0.6; if ((m.sp = (m.sp || 0) - dt) <= 0) { m.sp = 0.45; parts.push({ x: c.x + rand(-4, 4), y: c.y - 5, vy: -0.25, ch: pick(['✦', '·']), color: '#ffffff', t: 0, life: 0.7, glow: 1 }); }
       if (moCl && Math.random() < dt * 0.5) heart(f.x + rand(-8, 8), f.y - dm.h / 2 - 6, -0.3, 1.4); }   // v25.1: the sunfish loves it right back
     else if (m.kind === 'shell') { tx = c.x; ty = c.y; c.shell = true; }
+    else if (m.kind === 'swap') {       // v29.1: walks over to the empty shell, feels it over with its claw, and moves in
+      const side = Math.sign(c.x - m.sx) || 1, ccw = cwAt(compFs(c)), at = m.sx + side * 3.5 * ccw;   // stands at the shell's opening
+      if (c.riding) endMoment(c);
+      else if (m.ph === 'go') { tx = at; ty = null; if (Math.abs(c.x - at) < 2 * UK) { m.ph = 'check'; m.t = 0; } else if (m.t > 15) endMoment(c); }
+      else if (m.ph === 'check') { tx = c.x; ty = null; face = -side;
+        if (Math.random() < dt * 2) parts.push({ x: m.sx + side * 1.5 * ccw, y: duneY(m.sx) - 4, vy: -0.2, vx: 0, ch: '·', color: '#e6d5b0', t: 0, life: 0.5 });
+        if (m.t > 2.5) { m.ph = 'moved'; m.t = 0; c.oldShell = { x: c.x + side * ccw, t: 0, dir: c.dir }; c.bigShell = true; c.x = m.sx + side * ccw; c.shellT = 0.8;
+          for (let i = 0; i < 4; i++) parts.push({ x: m.sx + rand(-5, 5), y: duneY(m.sx) - 2, vy: -rand(0.2, 0.5), vx: rand(-0.3, 0.3), ch: pick(['.', ',']), color: '#d8c39a', t: 0, life: 0.7 }); } }
+      else { tx = c.x; ty = null; face = c.oldShell ? -c.oldShell.dir : face; if (m.t > 1.5) endMoment(c); }   // looks back at its old shell
+    }
     else if (m.kind === 'float') { tx = f.x - d * cw * 0.4; ty = m.t < m.dur / 2 ? surfY + ch / 2 + 6 : ty; K = 0.025; maxS = 1.6; }
     else if (m.kind === 'burrow') {    // dig into the sand, only the top showing, then pop out and hurry back
       direct = true; const floor = duneY(c.x) - ch / 2;
@@ -7183,6 +7221,7 @@ function compStep(c, f, dt, k) {
     }
   }
   c.shell = (c.mom && c.mom.kind === 'shell') || c.shellT > 0;
+  if (c.oldShell && (c.oldShell.t += dt) > 8) c.oldShell = null;   // v29.1: the shell it moved out of fades away
   if (asleep && Math.random() < dt * 0.035) parts.push({ x: c.x + 3, y: c.y - ch / 2 - 2, vy: -0.22, vx: 0.12, ch: 'z', color: '#c8d6ff', t: 0, life: 1.8, glow: 1 });
   if (c.scuttle > 0) c.scuttle -= dt;
   // move
@@ -7237,10 +7276,12 @@ function compDyedSet(k, dye, ph) {
   const key = k + '|' + dye.k + dye.s + ':' + ph; let s = COMP_DYE_MEMO.get(key); if (s) return s;
   const D = COMPANIONS[k];
   const mk = (lines, flip) => { const w = Math.max(...lines.map(l => l.length)) - 1 || 1;
-    return compile(lines, (r, cc) => { const base = (D.rowCol && D.rowCol[r]) || D.col, t = flip ? 1 - cc / w : cc / w;
+    return compile(lines, (r, cc, ch) => { const keep = D.cellCol && D.cellCol(ch); if (keep) return keep;   // v29.1: the hermit's shell stays undyed
+      const base = (D.rowCol && D.rowCol[r]) || D.col, t = flip ? 1 - cc / w : cc / w;
       if (D.mimic) return mimicHeadCol(lines[r][cc], cc, dyeCell(base, dye, t, r, Math.round(t * w), ph));   // v29.1: dyed, still banded
       return base.toLowerCase() === '#ffffff' ? base : dyeCell(base, dye, t, r, Math.round(t * w), ph); }); };
-  s = { R: D.frames.map(f => mk(f, false)), L: D.frames.map(f => mk(mirror(f), true)), alt: D.alt ? mk(D.alt, false) : null, altL: D.alt ? mk(mirror(D.alt), true) : null };
+  s = { R: D.frames.map(f => mk(f, false)), L: D.frames.map(f => mk(mirror(f), true)), alt: D.alt ? mk(D.alt, false) : null, altL: D.alt ? mk(mirror(D.alt), true) : null,
+    big: D.bigFrames ? D.bigFrames.map(f => mk(f, false)) : null, bigL: D.bigFrames ? D.bigFrames.map(f => mk(mirror(f), true)) : null };
   if (COMP_DYE_MEMO.size > 300) COMP_DYE_MEMO.clear();
   COMP_DYE_MEMO.set(key, s); return s;
 }
@@ -7268,6 +7309,17 @@ function compPreHTML(c, dye, size = 14) {
   const g = compGlow(c, dye);
   return `<pre style="font-size:${size}px;line-height:1.1${g ? `;text-shadow:0 0 6px ${g}` : ''}">${c.key === 'octopus' ? compTxt(c.key, compCol(c, dye)) : artHTML(compSet(c, dye).R[0])}</pre>`;
 }
+/* v29.1: the Hermit Crab's shell swap (Crim): a bigger empty shell lying on the sand while it goes to look it over,
+   and the old one it left behind, fading away. */
+const HERMIT_SHELL = { big: compile(['<<@'], () => '#e6d5b0'), bigL: compile(mirror(['<<@']), () => '#e6d5b0'),
+  old: compile(['<@'], () => '#e6d5b0'), oldL: compile(mirror(['<@']), () => '#e6d5b0') };
+function hermitShells(c, fs, alpha) {
+  const lh = lhAt(fs), m = c.mom;
+  if (m && m.kind === 'swap' && m.ph !== 'moved') { const r = m.sx > c.x ? 1 : -1;   // it faces the open end towards the crab
+    drawArt(r < 0 ? HERMIT_SHELL.big : HERMIT_SHELL.bigL, m.sx, duneY(m.sx) - lh * 0.5, fs, alpha * 0.95, null, 0, FISH_EDGE); }
+  if (c.oldShell) { const o = c.oldShell, a = 1 - o.t / 8;
+    if (a > 0) drawArt(o.dir > 0 ? HERMIT_SHELL.old : HERMIT_SHELL.oldL, o.x, duneY(o.x) - lh * 0.5, fs, alpha * a * 0.9, null, 0, FISH_EDGE); }
+}
 // v21.3: the firefly squid blinks in little bursts of three
 const blinkOn = c => { const p = (T + (c.ph || 0) * 2) % 3.2; return p < 0.18 || (p > 0.38 && p < 0.56) || (p > 0.76 && p < 0.94); };
 function drawComp(c, alpha = 1, glowPass = false) {
@@ -7275,7 +7327,12 @@ function drawComp(c, alpha = 1, glowPass = false) {
   const fr = right ? set.R : set.L;
   const fi = C.walk && !c.riding && !(c.mom && c.mom.kind === 'clean') ? Math.floor(c.step || 0) : Math.floor(T * (C.style === 'swarm' ? 4 : 2.2) + (c.ph || 0));   // v24.1: walkers step only when they move
   let a = c.shell && set.alt ? (right ? set.alt : set.altL) : fr[fi % fr.length];
+  if (C.feel) {                         // v29.1: the hermit crab: legs step, feelers flick now and then, maybe in a bigger shell
+    const F = c.bigShell && set.big ? (right ? set.big : set.bigL) : fr, tw = Math.floor(T * 1.7 + (c.ph || 0) * 3) % 3 === 0 ? 2 : 0;
+    a = c.shell ? (c.bigShell && set.big ? F[4] : right ? set.alt : set.altL) : F[(fi % 2) + tw];
+  }
   const lit = !C.blink || blinkOn(c), G = compGlow(c), DY = compDye(c) && DYES[c.dye.k], sparkle = !!(DY && DY.glow);
+  if (!glowPass && C.feel) hermitShells(c, fs, alpha);
   if (glowPass && !lit) return;
   const glow = lit && (glowPass || C.dayGlow || sparkle) ? G : null, blur = !lit ? 0 : glowPass ? 6 : C.dayGlow ? 4 : sparkle ? 3 : 0, rim = glowPass ? null : FISH_EDGE;
   if (c.climbing) {                    // on the glass: turned to face up (or down), like the snail
@@ -7737,7 +7794,7 @@ function withCompHTML(f, fishPre) {
   const top = st === 'above' || st === 'back', col = top || st === 'under' || st === 'sand';
   return `<div class="fwc${col ? ' col' : ''}">${top ? cp + fishPre : col || st === 'ahead' ? fishPre + cp : cp + fishPre}</div>`;
 }
-const compTag = f => { const c = compOn(f); return c ? ` <span style="color:${compCol(c)};font:700 11px ui-monospace,Menlo,monospace">${esc(COMPANIONS[c.key].frames[0][0])}</span>` : ''; };
+const compTag = f => { const c = compOn(f); return c ? ` <span style="color:${compCol(c)};font:700 11px ui-monospace,Menlo,monospace">${esc(COMPANIONS[c.key].icon || COMPANIONS[c.key].frames[0][0])}</span>` : ''; };
 // Fishdex sections
 function miniDexHTML() {
   const cn = compDexN(), hn = hikerDexN();
@@ -9595,6 +9652,81 @@ function drawCrabVisitor(v) {
     if (!(m.tuck > 0)) drawArt(crabPose('dug').R[0], v.x + gx, dy - 1.0 * lh + gy, fs, bury, CB.glow, 4, FISH_EDGE);
   }
 }
+/* v29.1: the Ghost Crab Captain (Crim, from her ghost crab pictures). The fastest crab there is: it races sideways in
+   short bursts and stops dead. Once a visit it runs to a spot beside the Sunken Ship, digs a burrow in a spray of sand
+   and sits in the doorway with only its tall eyes and its hat showing, then comes out again. Now and then it fades
+   almost out, like the ghost it is, and back. A tap sends it zooming to its burrow (or it digs one on the spot) and
+   down it goes, eyes and hat peeking out; it stays down while you keep tapping. */
+const GH = { life: [45, 65], dash: [0.25, 0.6], dashK: 6, stop: [0.4, 1.6], doorAt: [6, 14], door: [6, 11], dig: 0.8, out: 0.5,
+  tapHide: [4, 7], fadeGap: [8, 15], fade: 2.2, zoomFar: 0.35 };
+const GH_MOUND = ".-'(   )'-.";
+const ghcY = (v, lh) => duneY(v.x) - 1.7 * lh;   // its middle, its legs standing on the sand
+function ghcBurrowX(v) {                 // a spot on the sand beside the ship's hull, on its own side of the ship
+  if (state.projOn !== 'ship' || !PROJECTS.ship) return v.x;
+  const G = projGeom('ship'), s = v.x < G.cx ? -1 : 1;
+  return clamp(G.cx + s * G.bw * rand(0.3, 0.45), W * 0.08, W * 0.92);
+}
+function ghostCrabVisStep(v, dt) {
+  const V = VIS.ghostcrab, sp = visSp(V), lh = lhAt(visFs(V)), k = dt * 60;
+  const m = v.gm || (v.gm = { k: 'dash', t: 0, dur: rand(...GH.dash), doorAt: rand(...GH.doorAt), burrowed: false, bx: null, sink: 0, step: 0, fa: 1, fd: null, fadeT: rand(...GH.fadeGap) });
+  if (v.life == null) v.life = rand(...GH.life);
+  const hw = v.w * 0.5;
+  if (v.x - hw > 0 && v.x + hw < W) v.inside = true;
+  const staying = v.stay && T < v.stay, leaving = v.t > v.life && !staying, settled = v.inside && !leaving;
+  m.t += dt;
+  if (v.loops > 0) {                    // tapped: down its burrow
+    v.loops = 0; m.tapped = true; m.fd = null; m.fa = 1; m.fadeT = rand(...GH.fadeGap);
+    if (m.k === 'door' || m.k === 'dig') { m.k = 'hide'; m.t = 0; m.dur = rand(...GH.tapHide); m.sink = 1; }
+    else if (m.k !== 'hide') { if (m.bx == null || Math.abs(m.bx - v.x) > W * GH.zoomFar) m.bx = v.x; m.k = 'zoom'; m.t = 0; m.sink = 0; }
+  }
+  if (settled && (m.k === 'dash')) { if (v.x - hw < W * 0.03 && v.dir < 0) v.dir = 1; else if (v.x + hw > W * 0.97 && v.dir > 0) v.dir = -1; }
+  let vx = 0;
+  if (m.k === 'dash') {                 // a flat-out sideways race
+    vx = sp * GH.dashK; m.step += dt * 22;
+    if (m.t > m.dur) {
+      m.t = 0;
+      if (settled && !m.burrowed && v.t > m.doorAt) { m.bx = ghcBurrowX(v); m.k = 'go'; }
+      else { m.k = 'stop'; m.dur = rand(...GH.stop) * (settled ? 1 : 0.35); }
+    }
+  } else if (m.k === 'stop') {          // stopped dead
+    if (m.t > m.dur) { m.k = 'dash'; m.t = 0; m.dur = rand(...GH.dash); if (settled && !staying && Math.random() < 0.35) v.dir = -v.dir; }
+  } else if (m.k === 'go' || m.k === 'zoom') {   // races to its burrow spot (zooms, if tapped)
+    const d = m.bx - v.x; if (Math.abs(d) > 1) v.dir = d > 0 ? 1 : -1;
+    vx = Math.min(Math.abs(d) / Math.max(k, 0.01), sp * GH.dashK * (m.k === 'zoom' ? 1.6 : 1)); m.step += dt * 26;
+    if (Math.abs(d) < 2 || m.t > 6) { m.k = 'dig'; m.t = 0; raySand(v.x, duneY(v.x) - 2, 8, v.w * 0.25 / UK, 0.8); }
+  } else if (m.k === 'dig') {           // sand flying, and it's down
+    m.sink = Math.min(1, m.t / GH.dig);
+    if (Math.random() < dt * 18) raySand(v.x + rand(-0.35, 0.35) * v.w, duneY(v.x) - 2, 1, 3, 0.7);
+    if (m.t > GH.dig) { m.burrowed = true; m.t = 0; m.sink = 1; m.k = m.tapped ? 'hide' : 'door'; m.dur = m.tapped ? rand(...GH.tapHide) : rand(...GH.door); }
+  } else if (m.k === 'door' || m.k === 'hide') {   // in its doorway (or right down, tapped); out again later, not while you keep tapping
+    m.sink = 1;
+    if ((m.t > m.dur || leaving) && !staying) { m.k = 'out'; m.t = 0; m.tapped = false; raySand(v.x, duneY(v.x) - 2, 8, v.w * 0.25 / UK, 0.7); }
+  } else {                              // 'out': up out of the burrow and off again
+    m.sink = Math.max(0, 1 - m.t / GH.out);
+    if (m.t > GH.out) { m.k = 'dash'; m.t = 0; m.dur = rand(...GH.dash); m.sink = 0; }
+  }
+  if (m.fd != null) {                   // fading out like a ghost, and back
+    m.fd += dt; const p = m.fd / GH.fade; m.fa = p >= 1 ? 1 : 1 - 0.85 * Math.sin(Math.PI * p);
+    if (p >= 1) { m.fd = null; m.fadeT = rand(...GH.fadeGap); }
+  } else if ((m.k === 'dash' || m.k === 'stop' || m.k === 'door') && (m.fadeT -= dt) <= 0) m.fd = 0;
+  v.x += v.dir * vx * k;
+  v.y += clamp(ghcY(v, lh) - v.y, -2 * UK * k, 2 * UK * k);
+}
+function drawGhostCrabVisitor(v) {
+  const V = VIS.ghostcrab, fs = visFs(V), m = v.gm, sink = m ? m.sink : 0, fa = (m ? m.fa : 1) * 0.9, [gx, gy] = gradAt(v.x, v.y), cw = cwAt(fs), lh = lhAt(fs);
+  const blur = Math.round((8 + 8 * (1 - LIGHT)) / 4) * 4, x = v.x + gx;
+  if (sink < 1) drawArt(ghcPose(m && Math.floor(m.step) % 2 ? 'walk2' : 'walk').R[0], x, v.y + gy + sink * 2 * lh, fs, fa * (1 - sink), V.emissive, blur);
+  if (sink > 0) {                       // its burrow: a dark hole in a little ring of sand, its eyes (and hat) above
+    const dy = duneY(v.x), my = dy - 0.25 * lh, sc = sandColorAt(my).split(',').map(Number), n = GH_MOUND.length;
+    ctx.save(); ctx.globalAlpha = sink;
+    ctx.fillStyle = 'rgba(8,6,4,0.55)'; ctx.beginPath(); ctx.ellipse(x, my + gy + 0.1 * lh, 1.6 * cw, 0.32 * lh, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.font = font(fs); ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+    ctx.fillStyle = `rgb(${sc.map(c => Math.round(c + (255 - c) * 0.4)).join(',')})`;
+    for (let i = 0; i < n; i++) if (GH_MOUND[i] !== ' ') ctx.fillText(GH_MOUND[i], x + (i - (n - 1) / 2) * cw, my + gy);
+    ctx.restore();
+    if (m && (m.k === 'door' || m.k === 'hide')) { const hide = m.k === 'hide'; drawArt(ghcPose(hide ? 'hide' : 'door').R[0], x, dy - (hide ? 0.85 : 1.35) * lh + gy, fs, fa, V.emissive, blur); }
+  }
+}
 /* v29.1: the Diving Gannet (Crim, from her gannet pictures). It flies in just above the water, flapping, picks a spot,
    folds its wings into an arrow and plunges in bill first: a splash of drops and rings at the surface and a trail of
    bubbles behind it as it slows. Underwater it "flies" with half-open wings after a little fish, catches it, rises and
@@ -9966,6 +10098,7 @@ function drawVisitor(v) {
   if (v.type === 'otter') { drawOtterVisitor(v); return; }
   if (v.type === 'vampsquid') { drawVampVisitor(v); return; }
   if (v.type === 'crab') { drawCrabVisitor(v); return; }
+  if (v.type === 'ghostcrab') { drawGhostCrabVisitor(v); return; }
   const V = VIS[v.type], frames = v.dir > 0 ? V.R : V.L, fi = Math.floor(v.t * 2.5) % frames.length;
   const [gx, gy] = gradAt(v.x, v.y);
   const alpha = V.far ? V.far * (0.6 + 0.4 * LIGHT) : V.emissive ? 0.9 : 1;
@@ -11655,22 +11788,47 @@ const PF_COMPS = {
   copepod: () => pfSwarm(14, .55),
   jockey: () => pfSwarm(1, 0),
 };
+/* v29.1: the Hermit Crab up close (Crim, from her hermit crab pictures): a long, pointed whelk shell, pale and
+   ridged, lying on its side with the point to the left, and a red-orange crab (its own color or dye) out of the opening:
+   white-spotted, eyes on stalks, two long feelers that flick now and then, one big hairy claw, hairy legs on the sand.
+   Hiding (o.shell), it's all tucked in and its big claw shuts the door. */
 function pfHermit() {
-  const M = { x0: -.95, x1: 1.0, y0: -.95, y1: .62, ax: 0, ay: -.1 };
+  const SH = '#e6d5b0', SD = '#b89c70', M = { x0: -1.25, x1: 1.12, y0: -1.05, y1: .62, ax: 0, ay: -.15 };
+  const AX = .12, AY = .1, PX = -1.2, PY = -.32, LX = AX - PX, LY = AY - PY, LL = Math.hypot(LX, LY);   // opening → point
+  const spot = (x, y) => pfHash(Math.floor(x * 14 + 40), Math.floor(y * 14 + 40)) > .86;
   M.sample = (x, y, o) => {
-    const rm = o.px * .5, inside = o.shell;
-    const dx = x + .2, dy = y + .2, r = Math.hypot(dx, dy * 1.1);
-    if (r < .62) {                                                   // its borrowed shell
-      const a = Math.atan2(dy, dx), turns = Math.log(Math.max(.02, r / .62)) / Math.log(.5) + (a + Math.PI) / (Math.PI * 2);
-      const f = turns - Math.floor(turns), nz = Math.sqrt(Math.max(0, 1 - (f * 2 - 1) ** 2));
-      if (inside && r > .5 && a > -.3 && a < 1.2) return { k: '#2a1d12', L: .6, ch: ':', raw: true };
-      return { k: ['#e9d8bd', .2, 'c'], L: .3 + .65 * nz * (.85 - .25 * dy / .62), ch: f < .08 ? ')' : null };
+    const rm = o.px * .5, inside = o.shell, t = o.t;
+    if (!inside) {
+      for (const s of [0, 1]) {         // feelers, from between the eyes up and out to the right
+        const tw = Math.max(0, Math.sin(t * 2.3 + s * 2.4)) ** 6 * .16;
+        const h = pfLeg([[.5 + s * .06, -.28, .016], [.62 + s * .14 + tw * .4, -.75 + tw, .012], [.9 + s * .18 + tw, -1.0 + tw * .5, .009]], x, y, rm, ['c', .35, '#ffffff'], .8); if (h) return h;
+      }
+      for (const [ex, ey, bx] of [[.66, -.5, .44], [.5, -.56, .36]]) {   // eyes on banded stalks
+        const eh = pfDotEye(x, y, ex, ey, Math.max(.055, rm), o); if (eh) return eh;
+        const T = pfTube([[bx, -.08, .035], [ex, ey + .05, .028]], x, y, rm);
+        if (T) return { k: ((T.u * 5) | 0) % 2 ? ['c', .5, '#ffffff'] : 'c', L: .85, ch: pfStroke(T.dx, T.dy) };
+      }
+      { const op = .12 + .1 * Math.max(0, Math.sin(t * 1.6));   // the big claw, held out in front, white-spotted
+        for (const a of [-.15 + op, -.15 - op]) { const f = pfLeaf(x, y, .78, .08, a, .26, .1, .45); if (f) return { k: f.u > .7 ? ['c', .55, '#2a1208'] : 'c', L: .5 + .45 * (1 - Math.abs(f.v)), ch: Math.abs(f.v) > .75 ? (a < -.15 ? '/' : '\\') : null }; }
+        const b = pfBlob(x, y, .66, .12, .17, .15, 'c'); if (b) { if (spot(x, y)) b.k = ['c', .6, '#ffffff']; return b; } }
+      { const b = pfBlob(x, y, .4, -.02, .2, .2, 'c'); if (b) { if (spot(x, y)) b.k = ['c', .6, '#ffffff']; return b; } }   // its head
+      for (let i = 0; i < 3; i++) {     // hairy legs, stepping
+        const w = Math.sin(t * 5 + i * 2) * .04, T = pfTube([[.42 - i * .12, .14, .045], [.58 - i * .1 + w, .3, .035], [.55 - i * .14 + w, .58, .015]], x, y, rm);
+        if (T) { const hair = Math.abs(T.n) > .6 && ((T.u * 16) | 0) % 2; return { k: hair ? ['c', .5, '#ffffff'] : 'c', L: .8, ch: hair ? "'" : pfStroke(T.dx, T.dy) }; }
+      }
     }
-    if (inside) return null;
-    for (const [ex, ey] of [[.75, -.32], [.62, -.38]]) { { const eh = pfDotEye(x, y, ex, ey, Math.max(.055, rm), o); if (eh) return eh; } const T = pfTube([[.55, -.05, .03], [ex, ey, .02]], x, y, rm); if (T) return { k: 'c', L: .85, ch: pfStroke(T.dx, T.dy) }; }
-    if (pfEl(x, y, .78, .05, .17, .13) < 1) return { k: 'c', L: .85 };   // big claw
-    if (pfEl(x, y, .5, .02, .22, .17) < 1) { const nx = (x - .5) / .22, ny = (y - .02) / .17; return { k: 'c', L: pfLit(nx, ny, Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny))) }; }
-    for (let i = 0; i < 3; i++) { const w = Math.sin(o.t * 6 + i * 2) * .05, T = pfTube([[.48 - i * .14, .12, .04], [.56 - i * .16 + w, .34, .03], [.5 - i * .18 + w, .56, .02]], x, y, rm); if (T) return { k: 'c', L: .8, ch: pfStroke(T.dx, T.dy) }; }
+    // the shell: u along it from the opening (0) to the point (1), v across it
+    const dx = x - AX, dy = y - AY, U = -(dx * LX + dy * LY) / (LL * LL), v = (dx * LY - dy * LX) / LL;
+    const hw = .55 * Math.pow(Math.max(0, 1 - U), .6) * Math.min(1, .72 + U * 1.5);   // round-sided, widest at the body whorl
+    if (U >= 0 && U <= 1 && Math.abs(v) < hw) {
+      if (U < .07 && Math.abs(v) < hw * .8) {   // the opening
+        if (inside) { const b = { k: 'c', L: .55 + .3 * (1 - Math.abs(v) / hw), ch: ':' }; if (spot(x, y)) b.k = ['c', .6, '#ffffff']; return b; }   // its claw shuts the door
+        return { k: '#2a1d12', L: .5, raw: true };
+      }
+      const nv = v / hw, nz = Math.sqrt(Math.max(0, 1 - nv * nv)), turns = -Math.log(Math.max(.03, 1.04 - U)) * 2.4 + nv * .18, f = turns - Math.floor(turns);
+      const ridge = f < .1, k = ridge ? SD : pfHash(Math.floor(x * 9 + 60), Math.floor(y * 9 + 60)) > .9 ? [SH, .5, SD] : SH;
+      return { k, L: .25 + .7 * nz * (.85 - .3 * nv), ch: ridge ? ')' : null, sp: .25 * Math.exp(-(((nv + .5) / .2) ** 2)) };
+    }
     return null;
   };
   return M;
@@ -12322,7 +12480,10 @@ function pfStingray() {
    v29.1 (the Crab only): leg / claw colors, legs a side, and with poses it copies the tank crab through o.st: st.up
    (claws raised wide), st.pick (claws down at the sand), st.tuck (eyes folded down), st.bury (dug in: only its eyes). */
 function pfCrab(d) {
-  const C = d.col, TIP = d.tip, LEG = d.leg || C, CL = d.claw || C, NL = d.legs || 3, M = { x0: -1.3, x1: 1.3, y0: d.y0 || -.9, y1: .9, ax: 0, ay: d.ay || 0, noFlip: true };
+  // v29.1: d.eyeX / d.eyeY (where its eyes sit: further out and higher = taller stalks), d.big + d.bigSide (one claw that
+  // much bigger, -1 left / 1 right), d.legK (longer legs), d.feel (a hermit crab's two long feelers, twitching), d.xr (how wide)
+  const C = d.col, TIP = d.tip, LEG = d.leg || C, CL = d.claw || C, NL = d.legs || 3, EX = d.eyeX || .2, EY = d.eyeY || -.55, LK = d.legK || 1,
+    M = { x0: -(d.xr || 1.3), x1: d.xr || 1.3, y0: d.y0 || -.9, y1: .9, ax: 0, ay: d.ay || 0, noFlip: true };
   M.sample = (x, y, o) => {
     const rm = o.px * .5, t = o.t, walk = o.st.walk, P = d.poses ? o.st : {};
     if (P.bury > .5) {                  // dug in: its eyes on short stalks over a mound of sand
@@ -12335,25 +12496,30 @@ function pfCrab(d) {
       return null;
     }
     if (d.front) { const h = d.front(x, y, o); if (h) return h; }
+    if (d.feel) for (const s of [-1, 1]) {   // two long feelers, flicking now and then
+      const tw = Math.max(0, Math.sin(t * 2.3 + (s > 0 ? 0 : 2.4))) ** 6 * .18;
+      const h = pfLeg([[s * .07, -.3, .018], [s * (.24 + tw * .5), -.82 + tw, .014], [s * (.6 + tw), -1.02 + tw * .6, .01]], x, y, rm, [C, .35, '#ffffff'], .8); if (h) return h;
+    }
     for (const s of [-1, 1]) {
-      const ex = s * .2, ey = (P.tuck ? -.3 : -.55) + Math.sin(t * 1.3 + s) * .02;
-      const eh = d.iris ? pfEye(x, y, ex, ey, .085, o, d.iris) : pfDotEye(x, y, ex, ey, Math.max(.07, rm), o); if (eh) return eh;
-      const h = pfLeg([[s * .14, -.22, .045], [ex, ey + .05, .03]], x, y, rm, C, .85); if (h) return h;
+      const ex = s * EX, ey = (P.tuck ? -.3 : EY) + Math.sin(t * 1.3 + s) * .02;
+      const eh = d.iris ? pfEye(x, y, ex, ey, .085, o, d.iris) : pfDotEye(x, y, ex, ey, Math.max(d.eyeR || .07, rm), o); if (eh) return eh;
+      const h = pfLeg([[s * Math.max(.14, EX * .75), -.22, .045], [ex, ey + .05, .03]], x, y, rm, C, .85); if (h) return h;
     }
     for (const s of [-1, 1]) {
       const up = !!P.up, dn = !!P.pick, ba = dn ? Math.PI / 2 : -Math.PI / 2, pd = dn ? -1 : 1;   // pd: which way the palm sits from the pincers
       const op = up ? .45 : .18 + .22 * Math.max(0, Math.sin(t * (dn ? 5 : 2.1) + (s > 0 ? 0 : 1.7)));
-      const cx = s * (up ? 1.0 : dn ? .5 : .86), cy = up ? -.62 : dn ? .5 + .1 * Math.sin(t * 4 + (s > 0 ? 0 : Math.PI)) : -.42 + Math.sin(t * 1.5 + s) * .04;
-      for (const a of [ba + op, ba - op]) { const f = pfLeaf(x, y, cx, cy + .06 * pd, a, .3, .11, .45); if (f) return { k: f.u > .65 ? [CL, .6, TIP] : CL, L: .5 + .45 * (1 - Math.abs(f.v)), ch: Math.abs(f.v) > .75 ? (a < ba ? '/' : '\\') : null }; }
-      const b = pfBlob(x, y, cx, cy + .2 * pd, .22, .19, CL); if (b) return b;
-      const h = pfArm([[s * .45, .02, .08], up ? [s * .8, -.22, .07] : dn ? [s * .62, .22, .07] : [s * .7, .1, .07], [cx, cy + .3 * pd, .065]], x, y, d.leg ? [LEG, .3, C] : C); if (h) return h;
+      const bs = d.big && s === d.bigSide ? d.big : 1;   // v29.1: one claw bigger
+      const cx = s * ((up ? 1.0 : dn ? .5 : .86) + .12 * (bs - 1)), cy = up ? -.62 : dn ? .5 + .1 * Math.sin(t * 4 + (s > 0 ? 0 : Math.PI)) : -.42 + Math.sin(t * 1.5 + s) * .04;
+      for (const a of [ba + op, ba - op]) { const f = pfLeaf(x, y, cx, cy + .06 * pd * bs, a, .3 * bs, .11 * bs, .45); if (f) return { k: f.u > .65 ? [CL, .6, TIP] : CL, L: .5 + .45 * (1 - Math.abs(f.v)), ch: Math.abs(f.v) > .75 ? (a < ba ? '/' : '\\') : null }; }
+      const b = pfBlob(x, y, cx, cy + .2 * pd * bs, .22 * bs, .19 * bs, CL); if (b) return b;
+      const h = pfArm([[s * .45, .02, .08], up ? [s * .8, -.22, .07] : dn ? [s * .62, .22, .07] : [s * .7, .1, .07], [cx, cy + .3 * pd * bs, .065 * bs]], x, y, d.leg ? [LEG, .3, C] : C); if (h) return h;
     }
     const b = pfBlob(x, y, 0, 0, .6, .36, C);
     if (b) { if (y > .12 && Math.abs(x) < .18 && ((y * 30) | 0) % 2) b.k = [C, .5, TIP]; else if (d.leg && y > .18) b.k = [LEG, .25, C]; else if (pfHash(Math.floor(x * 10 + 20), Math.floor(y * 10 + 20)) > .86) b.k = [C, .35, '#ffffff']; return b; }
     if (d.back) { const h = d.back(x, y, o); if (h) return h; }
     for (const s of [-1, 1]) for (let i = 0; i < NL; i++) {
       const lift = walk ? Math.max(0, Math.sin(t * 9 + i * 2.1 + (s > 0 ? 0 : Math.PI))) * .14 : 0, bx = s * (.45 + i * .03), by = .12 + i * .08;
-      const h = pfLeg([[bx, by, .05], [s * (.88 + i * .1), by - .05 - lift, .04], [s * (1.08 + i * .07), .8 - lift * .5, .015]], x, y, rm, [LEG, .15, TIP], .75); if (h) return h;
+      const h = pfLeg([[bx, by, .05], [s * (.88 + i * .1) * LK, by - .05 - lift - (LK - 1) * .5, .04], [s * (1.08 + i * .07) * LK, .8 - lift * .5, .015]], x, y, rm, [LEG, .15, TIP], .75); if (h) return h;
     }
     return null;
   };
@@ -12883,7 +13049,8 @@ const PF_VIS = {
   molaJel: pfMolaJelly, molaPil: pfMolaPilot,   // v29.1: the Ocean Sunfish's jelly and banded fish, in the follow cam
   turtle: pfTurtle, oldturtle: pfOldTurtle, ray: pfStingray, crab: () => pfCrab({ col: '#b4c060', tip: '#a8743e', leg: '#d8b440', claw: '#c9a23c', legs: 4, poses: true, y0: -1.05 }), octopus: () => pfCoconut(OCTO_COMMON_CU), jelly: pfMoonJelly, otter: pfOtter, duck: pfDuck,
   combjelly: pfCombJelly, anglerfish: pfAngler, manta: pfManta, diver: pfDiver, whale: pfWhale, dugong: pfDugong, gannet: pfGannet, boneworm: pfBoneworms, vampsquid: pfVampSquid,
-  ghostcrab: () => pfCrab({ col: '#d8f3ff', tip: '#6c8a9a', y0: -1.25, front(x, y) {     // the captain's hat
+  // v29.1: a real ghost crab's body (Crim): very tall eyes either side of the hat, one big claw (its left), long legs
+  ghostcrab: () => pfCrab({ col: '#d8f3ff', tip: '#6c8a9a', leg: '#a9d8ec', y0: -1.25, eyeX: .5, eyeY: -.95, eyeR: .1, big: 1.5, bigSide: -1, legK: 1.2, xr: 1.6, front(x, y) {     // the captain's hat
     if (y > -.68 && y < -.58 && Math.abs(x) < .58 - Math.abs(y + .63) * 2) return { k: '#4a4f72', L: .8, ch: '=' };
     if (y <= -.68 && pfEl(x, y, 0, -.68, .34, .3) < 1) { const band = y > -.75; return { k: band ? '#ffd166' : '#4a4f72', L: band ? .95 : .6 + .35 * (1 - Math.abs(x) / .34), ch: band ? '-' : null, em: .3 }; }
     return null;
@@ -12896,7 +13063,8 @@ const PF_VIS_PAL = { octopus: { c: '#ff7b72', m: '#ff6455', a: '#ff5e50', s: '#f
 const OCTO_COMMON_CU = { common: true, eye: '#f2c14e', sock: '#ffc9b8', bump: '#ffd9cc', mot: '#a8261e', flk: '#ffd9cc', web: '#5a120e', warm: '#ffa184', bSuck: '#c04a3e', bArm: '#3a0806',
   lk: 1.2, armL: 1.2, armW: 0.85, swimCurl: 0.45 };   // brighter, with longer, slimmer arms that stream out behind it when it swims (as in the tank)
 // the traveling merchant: a crab carrying its shop, a pack with a gold $ under a striped awning, a lantern on the corner
-const PF_MERCH = { merchant: () => pfCrab({ col: '#ff9b54', tip: '#a0461a', y0: -1.75, back(x, y, o) {
+// v29.1: a hermit crab carrying its shop as its shell (Crim): red-orange like the Hermit Crab, long feelers, one big claw
+const PF_MERCH = { merchant: () => pfCrab({ col: '#e8553a', tip: '#8a2a14', y0: -1.75, feel: true, big: 1.35, bigSide: 1, legs: 3, back(x, y, o) {
   const lamp = o.st.lamp || 0, lx = .68, ly = -1.1 + Math.sin(o.t * 1.4) * .02;
   if (Math.hypot(x - lx, y - ly) < .1) return { k: '#ffd166', raw: true, L: .7 + .3 * Math.max(lamp, .4), em: lamp, glow: lamp > .3, gc: '#ffd166', ch: 'o' };
   { const h = pfLeg([[.6, -1.33, .012], [lx, ly - .09, .012]], x, y, o.px * .5, '#e0b878', .8); if (h) return h; }
@@ -13283,8 +13451,9 @@ function fwCritter(kind, it) {
       feed: !!(it.mm && it.mm.k === 'feed') || !!(it.rm && it.rm.k === 'feed'), look: !!(it.mm && it.mm.k === 'glass'),   // v29.1: the Manta (or the Stingray) feeding, the Manta looking at you
       bury: it.rm ? it.rm.bury : 0,   // v29.1: how far under the sand the Stingray is
       gulp: !!(it.am && (it.am.k === 'lunge' || it.am.k === 'chew')), lit: it.am ? it.am.light : 1,   // v29.1: the Anglerfish's mouth shut on a catch, how bright its lure is
-      ...(it.type === 'otter' ? soCloseSt(it) : {}),
-      ...(it.type === 'crab' && it.cm ? { walk: /dash|flee|sink/.test(it.cm.k), up: it.cm.k === 'up', pick: it.cm.k === 'pick', tuck: it.cm.tuck > 0, bury: it.cm.bury } : {}),   // v29.1: what the Crab is doing   // v29.1: what the Sea Otter is doing (rock, doze, pup, kelp, belly down)
+      ...(it.type === 'otter' ? soCloseSt(it) : {}),   // v29.1: what the Sea Otter is doing (rock, doze, pup, kelp, belly down)
+      ...(it.type === 'crab' && it.cm ? { walk: /dash|flee|sink/.test(it.cm.k), up: it.cm.k === 'up', pick: it.cm.k === 'pick', tuck: it.cm.tuck > 0, bury: it.cm.bury } : {}),   // v29.1: what the Crab is doing
+      ...(it.type === 'ghostcrab' && it.gm ? { walk: /dash|go|zoom/.test(it.gm.k) } : {}),   // v29.1: the Ghost Crab Captain's legs run when it does
       ...(it.type === 'vampsquid' && it.vm ? { pine: it.vm.k === 'pine', open: it.vm.k === 'unpine' || it.vm.k === 'flash' ? 0 : it.vm.open, flash: it.vm.flash, beat: it.vm.fp } : {}) },   // v29.1: the Vampire Squid's cape, pineapple and arm-tip flash
     rot: it.type === 'dugong' || it.type === 'oldturtle' || it.type === 'manta' || it.type === 'ray' || it.type === 'otter' ? (it.tilt || 0) * (it.dir || 1) : 0 };   // v29: the Dugong, the Old Turtle (and the Manta's rolls) tilt as in the tank
 }
@@ -15249,7 +15418,7 @@ function refreshFishCard() {
     if (wb.textContent !== lbl) { wb.textContent = lbl; wb.style.display = food ? '' : 'none'; } }
   const fc = compOn(f);               // v17: its companion
   { const el = $('#fcCompT'), k = fc ? fc.id + ':' + fc.name : '-';
-    if (el.dataset.k !== k) { el.dataset.k = k; el.innerHTML = fc ? `<i style="color:${COMPANIONS[fc.key].col}${COMPANIONS[fc.key].glow ? `;text-shadow:0 0 5px ${COMPANIONS[fc.key].glow}` : ''}">${esc(COMPANIONS[fc.key].frames[0][0])}</i> ${esc(compName(fc))}` : 'No companion'; } }
+    if (el.dataset.k !== k) { el.dataset.k = k; el.innerHTML = fc ? `<i style="color:${COMPANIONS[fc.key].col}${COMPANIONS[fc.key].glow ? `;text-shadow:0 0 5px ${COMPANIONS[fc.key].glow}` : ''}">${esc(COMPANIONS[fc.key].icon || COMPANIONS[fc.key].frames[0][0])}</i> ${esc(compName(fc))}` : 'No companion'; } }
   set('#fcCompB', fc ? 'Change' : 'Add');
   set('#fcStage', STAGES[stageOf(f.xp)].name); set('#fcAge', ageStr(Date.now() - f.born));
   set('#fcEarn', (fishRate(f, NIGHT) * bonusMult() * 60).toFixed(2)); set('#fcMood', moodOf(f)[1]);   // v25.2: mood here; the sell price is on the Sell button
