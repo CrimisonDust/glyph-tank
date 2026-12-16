@@ -12089,7 +12089,7 @@ function pfAngler() {
       const fx = FX(i), len = gulp ? .055 : .14 + .03 * pfHash(i, 5);
       for (const up of [true, false]) {
         const d = up ? y - gT : gB - y, w = Math.max(rm, .038 * (1 - d / len));
-        if (d > 0 && d < len && Math.abs(x - (up ? fx : fx + (gulp ? .042 : 0))) < w) return { k: FANG, raw: true, L: 1, ch: gulp || d > len * .55 ? (up ? 'V' : 'Λ') : '|' };
+        if (d > 0 && d < len && Math.abs(x - (up ? fx : fx + (gulp ? .042 : 0))) < w) return { k: FANG, raw: true, L: 1, ch: gulp ? (up ? 'V' : 'Λ') : d > len * .6 ? (up ? "'" : ',') : '|' };   // open: long fangs that thin to a point (Crim: no arrowheads)
       }
     }
     if (x > gX && x < front(y) - .04 && y > gT && y < gB) return null;      // the inside of the mouth is left empty, as in the tank
