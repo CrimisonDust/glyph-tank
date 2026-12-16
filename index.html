@@ -1447,15 +1447,15 @@ function dkPose(k) { if (!DK_POSE[k]) { const A = DK_ART[k]; DK_POSE[k] = mkVis(
 /* v29.1: the Whale's letters (Crim, from her humpback pictures; she picked shape "A"): a long humpback seen from the side,
    head right. A charcoal back (the : letters) with a pale rim so it reads on the blue, a small hump far back, dim · bumps
    on the flat head (round o's read as extra eyes), one white eye at the corner of the long mouth line, pale throat grooves
-   (=) and belly (,), and a long white flipper hanging down and back. Two frames: the flukes up, then down. The calf is the
+   (=) and belly (,), and a white flipper hanging down and back (Crim: shorter, one row and a rounded tip). Two frames: the flukes up, then down. The calf is the
    same shape, small and lighter grey. */
 const WH_ART = {
   swim: ["                _.-^---------------.._          ", "  .        _.-'':::::::::::::::::::::::`'-.·.·. ", " '=-..__.-':::::::::::::::::::::::::::::·:::·`. ",
     "   `--..__::::::::::::::::::::::::::::::°.___.-)", "          `--..,,,,,,,,,,,,,,=================='", "                            //'/ `--..____..--' ",
-    "                          //'/                  ", "                         `-'                    "],
+    "                          `-'                   "],
   swim2: ["                _.-^---------------.._          ", "           _.-'':::::::::::::::::::::::`'-.·.·. ", "  .-..__.-':::::::::::::::::::::::::::::·:::·`. ",
     " ,=-..__::::::::::::::::::::::::::::::::°.___.-)", " '        `--..,,,,,,,,,,,,,,=================='", "                            //'/ `--..____..--' ",
-    "                          //'/                  ", "                         `-'                    "],
+    "                          `-'                   "],
   calf: ["      _.-^--._    ", " .=-.'::::::·`.   ", " '=-..,,,===°_.)  ", "         //`-'    "],
   calf2: ["      _.-^--._    ", "  .-.'::::::·`.   ", " ,=-..,,,===°_.)  ", " '       //`-'    "] };
 const WH_PAL = { t: '#2c3644', r: '#a9bacd', k: '#8a9bb0', e: '#ffffff', g: '#c3d2dc', b: '#e6edf1', f: '#f6f9fa' };   // back, rim, bumps, eye, grooves, belly, flipper
@@ -10470,7 +10470,7 @@ function drawDuckVisitor(v) {
    short song, and it stays while you keep tapping. */
 const WH = { life: [75, 100], stroke: 1.7, in: 5, turnAt: 0.8, singAt: [20, 34], sing: [9, 13], tapSing: [4.5, 6], tilt: 0.42, tapTilt: 0.25, note: [0.45, 0.8], ringT: 2.2,
   hear: 300, blowAt: [40, 58], rise: 0.5, blow: 4.5, puffs: [0.4, 2.6], calf: 0.25, calfFs: 0.8, fluke: 5, alpha: 0.9, glow: 'rgba(169,186,205,0.3)', noteCol: '#d6ecff', spray: '#e8f6ff' };
-const WH_HOLE = [16, -3], WH_HEAD = [21, -1], WH_CALF_AT = [3, -5.6], WH_CALF_UP = [33, 0];   // the blowhole, its head, where the calf rides and where it surfaces beside her: in cells from its middle (facing right)
+const WH_HOLE = [16, -2.5], WH_HEAD = [21, -0.5], WH_CALF_AT = [3, -5.1], WH_CALF_UP = [33, 0];   // the blowhole, its head, where the calf rides and where it surfaces beside her: in cells from its middle (facing right)
 function whPt(v, P) {                    // a point on its letters, turned with its tilt
   const fs = visFs(VIS.whale), px = v.dir * P[0] * cwAt(fs), py = P[1] * lhAt(fs), a = (v.tilt || 0) * v.dir;
   return [v.x + px * Math.cos(a) - py * Math.sin(a), v.y + px * Math.sin(a) + py * Math.cos(a)];
@@ -13463,7 +13463,8 @@ function pfWhaleBody(TOP, BEL) {          // the whale's body, for the mother an
     const t = o.t;
     { const e = pfEye(x, y, .4, .085, .05, o, '#d8e2ea'); if (e) return e; }
     // the long pale flipper, with knobs along its front edge
-    { const f = pfLeaf(x, y, .3, .2, 2.45, .8, .085, .7); if (f) return { k: Math.abs(f.v) > .7 ? ['#f2f6f8', .2, TOP] : '#f2f6f8', L: .7 + .3 * (1 - Math.abs(f.v)) - .15 * f.u, ch: f.v < -.75 && ((f.u * 14) | 0) % 2 ? '·' : null }; }
+    { const f = pfLeaf(x, y, .3, .2, 2.45, .55, .085, .7);   // v29.1: shorter (Crim)
+ if (f) return { k: Math.abs(f.v) > .7 ? ['#f2f6f8', .2, TOP] : '#f2f6f8', L: .7 + .3 * (1 - Math.abs(f.v)) - .15 * f.u, ch: f.v < -.75 && ((f.u * 14) | 0) % 2 ? '·' : null }; }
     // a spout of spray, puffing while it blows
     { const p = (t % 2.2) / 1.6; if (p < 1 && blow && y < -.3 && x > .3 && x < .8) { const top = -.3 - .55 * Math.min(1, p * 2), w = .025 + (-.3 - y) * .45;
       if (y > top && Math.abs(x - .55) < w && pfHash(Math.floor(x * 30 + 60), Math.floor((y + t * .6) * 30 + 60)) > .5) return { k: '#e8f6ff', raw: true, L: .95 - p * .4, ch: (-.3 - y) > .3 ? ':' : '.', em: .3 }; } }
