@@ -1277,6 +1277,26 @@ function rayPose(k) {                   // 'glide' (whole), 'edge' (its rippling
   }
   return RAY_POSE[k];
 }
+/* v29.1: the Anglerfish's letters (Crim picked Melanocetus, the round black one, from her deep-sea drawings): a round
+   near-black body with a pale brown rim (so it still shows on the blue), cream fins and a fan of a tail, a tiny pale eye,
+   a huge upturned mouth with big matching fangs top and bottom (Crim: the inside left empty, the water shows through),
+   and a rod on its forehead. The glowing bulb on the rod's tip is drawn live over the night (drawLure), so it can pulse,
+   twitch and go out; only the Fishdex letters carry it as an @. 'gulp' is its mouth shut on a catch, cheeks full. */
+const ANG_ART = {
+  hang: ["           .-.    ", "    _.-~~-/       ", " ,/(::::::°:\\     ", "{=(:::::::::|VVVV\\", "{=(:::::::::(    |", " `\\(::::::::|ΛΛΛΛ/", "    `-.__.--~~~~' "],
+  gulp: ["            .-.   ", "    _.-~~-./      ", " ,/(:::::::°:\\    ", "{=(::::::::::|VVV)", "{=(::::::::::|ΛΛΛ)", " `\\(:::::::::\\__/ ", "    `-.__.--~~~'  "] };
+const ANG_BULB = { hang: [1, 14], gulp: [1, 15] };   // the bulb's cell (row, column, facing right) in each pose
+const ANG_PAL = { b: '#2e2622', k: '#8c7b6b', t: '#ece6d6', e: '#d6e0e4', r: '#b9a58c', f: '#d9cfb0', l: '#ffe066' };   // body, rim, fangs, eye, rod, fins, bulb
+const angMask = lines => lines.map((l, r) => l.split('').map((ch, c) => ch === ' ' ? ' ' : ch === '@' ? 'l' : ch === ':' ? 'b' : ch === 'V' || ch === 'Λ' ? 't' :
+  ch === '°' ? 'e' : r <= 1 && c >= 10 ? 'r' : c <= 1 || ch === '{' || ch === '}' || ch === '=' ? 'f' : 'k').join(''));
+const ANG_POSE = {};
+function angPose(k, flick) {             // 'hang' or 'gulp'; flick: the tail swung the other way (a stroke)
+  const key = k + (flick ? '~' : '');
+  if (!ANG_POSE[key]) { const l = ANG_ART[k].map((s, r) => flick && (r === 3 || r === 4) ? '}' + s.slice(1) : s); ANG_POSE[key] = mkVis([l], angMask(l), ANG_PAL, ANG_PAL.k, {}); }
+  return ANG_POSE[key];
+}
+const angDexArt = (() => { const l = ANG_ART.hang.map((s, r) => r === ANG_BULB.hang[0] ? s.slice(0, ANG_BULB.hang[1]) + '@' + s.slice(ANG_BULB.hang[1] + 1) : s);   // the Fishdex letters, bulb and all
+  return mkVis([l, l.map((s, r) => r === 3 || r === 4 ? '}' + s.slice(1) : s)], angMask(l), ANG_PAL, ANG_PAL.k, {}); })();
 /* v29.1: the Diving Gannet's letters (Crim, from her gannet pictures): a white bird with a butter-yellow head, a dagger
    of a blue-grey bill, black wingtips and a pointed white tail. Every side pose is 14 wide and 5 tall with the body on the
    middle row, so it doesn't jump between poses: wings up and down (flying), wings half open and swept back (chasing a
@@ -1342,11 +1362,10 @@ const VIS = {
     const R = [0, 120, 240].map(fr);
     return { R, L: R, speed: 0.2, fs: 16, zone: 'high', bob: 10, emissive: '#bde0fe', bg: 'deep', bgAny: true, name: 'Comb Jelly', w: [0, 3], hint: 'A night drifter that shimmers.' };
   })(),
-  anglerfish: mkVis([
-    ['       ,--*', '  ___ /    ', '>{   °VVV) ', "  `---^^^' "],
-    ['       ,--*', '  ___ /    ', '}{   °VVV) ', "  `---^^^' "]],
-    { '*': '#ffe066', 'V': '#ffffff', '^': '#ffffff', '°': '#ffffff', ',': '#c9ada7', '-': '#c9ada7' }, null, '#7b6d8d',
-    { speed: 0.3, fs: 17, zone: 'low', lure: [0, 10], bg: 'deep', bgAny: true, name: 'Anglerfish', w: [0, 2.5], hint: 'Lurks deep in the night. Look for a light.' }),
+  // v29.1: redrawn from Crim's drawings (ANG_ART); in the tank it moves its own way (anglerVisStep): hangs still with its
+  // lure glowing, lures in a little fish and gulps it, puts its light out when tapped. Its letters here are for the Fishdex.
+  anglerfish: { R: angDexArt.R, L: angDexArt.L,
+    speed: 0.25, fs: 14, zone: 'low', lure: true, bg: 'deep', bgAny: true, name: 'Anglerfish', w: [0, 2.5], hint: 'Lurks deep in the night. Look for a light.' },
   // v29.1: redrawn from Crim's pictures (MANTA_ART); its letters here are its glide (the Fishdex shows that). In the tank it
   // moves its own way (mantaVisStep): slow wing beats and glides, barrel-rolls through plankton, comes to the glass.
   manta: { R: ['glide', 'up'].map(f => mantaPose(f).R[0]), L: ['glide', 'up'].map(f => mantaPose(f).L[0]),
@@ -1414,7 +1433,7 @@ const VIS_LORE = {
   crab: 'Always in a hurry, always sideways.', octopus: 'Eight arms, three hearts, and strong opinions about your decorations. Resting, it turns pale and bumpy to match the sand; startle it and it flushes dark red. It likes to pick up little treasures and carry them around.',
   jelly: 'No brain, no worries. It squeezes its bell to bob upward, then sinks slowly while the water carries it. The four pink rings showing through its dome are where it makes its eggs.', otter: 'Floats on its back with a favorite shell on its belly. Living the good life.',
   duck: 'Calm on top, paddling like crazy underneath.', combjelly: 'Rows of tiny hairs scatter light into rainbows as it drifts.',
-  anglerfish: 'Lives in the dark and carries its own light to lure in a snack.', manta: 'A gentle giant that flies through the water on slow beats of its huge wings. When it finds a cloud of plankton it unrolls the fins on its head into scoops and somersaults through it, mouth wide open. It\'s curious, too: now and then it swims right up to the glass to look at you.',
+  anglerfish: 'Hangs still in the dark with a glowing lure on its forehead, wiggling it to draw little fish close. When one comes near the light it gulps it in a flash. Tap it and it puts its light out and sinks into the dark, then slowly lights up again.', manta: 'A gentle giant that flies through the water on slow beats of its huge wings. When it finds a cloud of plankton it unrolls the fins on its head into scoops and somersaults through it, mouth wide open. It\'s curious, too: now and then it swims right up to the glass to look at you.',
   diver: 'A curious human, here to see your tank up close. Sometimes waves.', whale: 'So big it barely fits in the far water. A rare and lucky sight.',
   dugong: 'A gentle grazer, cousin to the manatee. It drifts along the seagrass with its nose down and leaves little trails behind it, comes up now and then for a breath, and never travels without its escort of tiny golden fish.',
   ghostcrab: 'Still keeping watch over its old ship. Faintly glows, and never lets go of the hat.', gannet: 'Folds its wings and plunges in like an arrow, chases a fish under the water, then bobs up to float and swallow it.',
@@ -4826,7 +4845,7 @@ function updateWorld(dt) {
   if (visitorT <= 0) { visitorT = rand(70, 200); if (visitors.length < 2) spawnVisitor(); }
   for (const v of visitors) {
     const V = VIS[v.type]; v.t += dt;
-    if (!v.loop && v.loops > 0 && v.type !== 'octopus' && v.type !== 'dugong' && v.type !== 'oldturtle' && v.type !== 'shoal' && v.type !== 'jelly' && v.type !== 'manta' && v.type !== 'ray' && v.type !== 'gannet') startVisitorLoop(v, V);
+    if (!v.loop && v.loops > 0 && v.type !== 'octopus' && v.type !== 'dugong' && v.type !== 'oldturtle' && v.type !== 'shoal' && v.type !== 'jelly' && v.type !== 'manta' && v.type !== 'ray' && v.type !== 'gannet' && v.type !== 'anglerfish') startVisitorLoop(v, V);
     if (v.type === 'octopus') octoVisStep(v, dt);   // v29: it swims its own way (jet pulses, settling; a tap makes it dart)
     else if (v.type === 'dugong') dugongVisStep(v, dt);   // v29: grazes, leaves trails, rises to breathe, keeps its little golden fish
     else if (v.type === 'oldturtle') oldTurtleVisStep(v, dt);   // v29: strokes and glides, rises to breathe, naps on the sand, keeps two cleaner fish
@@ -4835,6 +4854,7 @@ function updateWorld(dt) {
     else if (v.type === 'manta') mantaVisStep(v, dt);   // v29.1: wing beats and glides, barrel-rolls through plankton, comes to the glass
     else if (v.type === 'ray') rayVisStep(v, dt);   // v29.1: glides low with rippling edges, feeds in the sand, buries itself, bolts when tapped
     else if (v.type === 'gannet') gannetVisStep(v, dt);   // v29.1: flies in, plunges in as an arrow, chases a fish, floats and swallows, darts when tapped
+    else if (v.type === 'anglerfish') anglerVisStep(v, dt);   // v29.1: hangs still, its lure pulsing; lures in a little fish and gulps it; puts its light out when tapped
     else if (v.loop) visitorLoop(v, V, dt, k);
     else {
       const staying = v.stay && T < v.stay;
@@ -9658,18 +9678,125 @@ function drawVisitor(v) {
   if (v.type === 'manta') { drawMantaVisitor(v); return; }
   if (v.type === 'ray') { drawRayVisitor(v); return; }
   if (v.type === 'gannet') { drawGannetVisitor(v); return; }
+  if (v.type === 'anglerfish') { drawAnglerVisitor(v); return; }
   const V = VIS[v.type], frames = v.dir > 0 ? V.R : V.L, fi = Math.floor(v.t * 2.5) % frames.length;
   const [gx, gy] = gradAt(v.x, v.y);
   const alpha = V.far ? V.far * (0.6 + 0.4 * LIGHT) : V.emissive ? 0.9 : 1;
   drawArt(frames[fi], v.x + gx, v.y + gy, visFs(V), alpha, V.emissive || null, V.emissive ? Math.round((8 + 8 * (1 - LIGHT)) / 4) * 4 : 0);
 }
-// the anglerfish's lure glows on top of the night overlay
+/* v29.1: the Anglerfish (Crim, from her deep-sea drawings: Melanocetus). It drifts in slowly and hangs still in the
+   water, bobbing a little, the rod on its forehead twitching now and then and the bulb on its tip pulsing: faint by day,
+   bright with a halo at night. Now and then a few lazy tail strokes take it to a new spot. Once or twice a visit a little
+   fish comes to the light, closer and closer, and then the anglerfish gulps it in a flash: mouth shut, cheeks full for a
+   moment. A tap makes it put its light out and sink a little way into the dark; then the light flickers back on and it
+   hangs there again. While you keep tapping it stays. */
+const ANG = { life: [50, 75], hang: [5, 10], move: [1.6, 2.8], strokes: 0.35, lures: [1, 2], lureAt: [8, 16], lureGap: [12, 20], lureMax: 14,
+  preySp: 0.45, lunge: 0.2, chew: 1.4, dark: [2.5, 4], relight: 2.2, sink: 34, glow: 'rgba(200,215,230,0.3)', prey: '#c8d3dc', bulb: '#ffe066', off: '#6b5a3a' };
+const ANG_PREY = mkVis([['(>']], {}, null, ANG.prey);   // the little fish it lures in: its own two letters
+function angHangY(v) { const lo = surfY + v.h / 2 + 40, hi = sandY - v.h / 2 - 16; return rand(Math.max(lo, hi - 150 * UK), hi); }
+function angPoseNow(v) {                 // [pose, tail flicked]: the mouth shut while it gulps, the tail swinging as it swims
+  const m = v.am, k = m && (m.k === 'lunge' || m.k === 'chew') ? 'gulp' : 'hang';
+  return [k, !!m && (m.k === 'in' || m.k === 'move' || m.k === 'out') && Math.floor(v.t / ANG.strokes) % 2 === 1];
+}
+function angBulbAt(v, pose) {            // the middle of the bulb now (it twitches on its rod)
+  const m = v.am, fs = visFs(VIS.anglerfish), cw = cwAt(fs), lh = lhAt(fs), a = angPose(pose).R[0], [r, c] = ANG_BULB[pose], tw = m ? m.tw : 0;
+  const col = v.dir > 0 ? c : a.w - 1 - c;
+  return [v.x - a.w * cw / 2 + (col + 0.5) * cw + v.dir * tw * 1.5 * UK, v.y - a.h * lh / 2 + (r + 0.5) * lh + Math.sin(T * 2.3 + v.ph) * 0.8 * UK - Math.abs(tw) * 0.8 * UK];
+}
+function angPickSpot(v) {                // a new spot to hang, a little way along
+  const m = v.am; let tx = v.x + (Math.random() < 0.5 ? -1 : 1) * rand(60, 160) * UK;
+  if (tx < W * 0.15 || tx > W * 0.85) tx = v.x + (v.x < W / 2 ? 1 : -1) * rand(60, 160) * UK;
+  v.tx = clamp(tx, W * 0.15, W * 0.85); v.dir = v.tx > v.x ? 1 : -1; m.cy = angHangY(v);
+}
+function angLure(v) {                    // a little fish turns up ahead of it and heads for the light
+  const m = v.am, [bx, by] = angBulbAt(v, 'hang');
+  m.k = 'lure'; m.t = 0; m.prey = { x: clamp(bx + v.dir * rand(110, 150) * UK, 10, W - 10), y: by + rand(-30, 20) * UK, ph: rand(0, 6), d: -v.dir, a: 0 };
+}
+function anglerVisStep(v, dt) {
+  const V = VIS.anglerfish, sp = visSp(V), k = dt * 60;
+  const m = v.am || (v.am = { k: 'in', t: 0, cy: clamp(v.y, surfY + v.h / 2 + 40, sandY - v.h / 2 - 16), lures: irand(...ANG.lures), lureAt: rand(...ANG.lureAt),
+    light: 1, tw: 0, twA: 0, twT: 1, prey: null });
+  if (v.life == null) { v.life = rand(...ANG.life); v.vx = sp; v.tx = rand(0.25, 0.75) * W; }
+  if (v.x - v.w / 2 > 0 && v.x + v.w / 2 < W) v.inside = true;
+  const staying = v.stay && T < v.stay, leaving = v.t > v.life && !staying;
+  m.t += dt;
+  if (v.loops > 0) {                    // tapped: the light goes out and it sinks into the dark (a gulp in progress finishes first)
+    v.loops = 0;
+    if (m.k === 'lunge' || m.k === 'chew') m.tapQ = true;
+    else { if (m.prey) m.prey.flee = true; angDark(v); }
+  }
+  let vx = 0, ty = m.cy, light = 1;
+  if (m.k === 'in') {                   // drifts in slowly, a few lazy strokes, to its first spot
+    vx = sp;
+    if (v.inside && (v.dir > 0 ? v.x > v.tx : v.x < v.tx)) { m.k = 'hang'; m.t = 0; m.dur = rand(...ANG.hang); }
+  } else if (m.k === 'hang') {          // hangs still, bobbing a little, its lure pulsing
+    ty = m.cy + Math.sin(v.t * 0.7 + v.ph) * 3 * UK;
+    if (m.t > m.dur) {
+      if (leaving) { m.k = 'out'; m.t = 0; v.dir = v.x < W / 2 ? -1 : 1; }
+      else if (m.lures > 0 && v.t > m.lureAt && v.inside) angLure(v);
+      else { m.k = 'move'; m.t = 0; m.dur = rand(...ANG.move); angPickSpot(v); }
+    }
+  } else if (m.k === 'move') {          // a few lazy tail strokes to a new spot
+    vx = sp * 1.3;
+    if (m.t > m.dur || (v.dir > 0 ? v.x > v.tx : v.x < v.tx)) { m.k = 'hang'; m.t = 0; m.dur = rand(...ANG.hang); }
+  } else if (m.k === 'lure') {          // a little fish comes to the light; the bulb flickers faster
+    ty = m.cy + Math.sin(v.t * 0.7 + v.ph) * 2 * UK; light = 1.2;
+    const p = m.prey, [bx, by] = angBulbAt(v, 'hang'), dx = bx - p.x, dy = by - p.y, d = Math.hypot(dx, dy) || 1;
+    const s = ANG.preySp * UK * k * (0.55 + 0.45 * Math.sin(v.t * 5 + p.ph));   // little darts and pauses
+    p.x += dx / d * s; p.y += dy / d * s + Math.sin(v.t * 3 + p.ph) * 0.15 * UK * k; if (Math.abs(dx) > 2) p.d = dx > 0 ? 1 : -1;
+    if (d < 14 * UK) { m.k = 'lunge'; m.t = 0; v.vx = 0; }
+    else if (m.t > ANG.lureMax) { p.flee = true; m.k = 'hang'; m.t = 0; m.dur = rand(...ANG.hang); m.lureAt = v.t + rand(...ANG.lureGap); }
+  } else if (m.k === 'lunge') {         // in a flash: a jerk forward and up, and the mouth snaps shut on it
+    ty = null; const f = 1 - m.t / ANG.lunge;
+    v.x += v.dir * 2.4 * UK * k * Math.max(0, f); v.y -= 0.9 * UK * k * Math.max(0, f);
+    if (m.prey && !m.prey.flee && m.t > ANG.lunge * 0.4) { const p = m.prey; m.prey = null; for (let i = 0; i < 3; i++) spawnBubble(p.x + rand(-4, 4), p.y, rand(0, 0.3)); }
+    if (m.t > ANG.lunge) { m.k = 'chew'; m.t = 0; m.cy = v.y; m.lures--; m.lureAt = v.t + rand(...ANG.lureGap); }
+  } else if (m.k === 'chew') {          // cheeks full for a moment
+    if (m.t > ANG.chew) { if (m.tapQ) { m.tapQ = false; angDark(v); } else { m.k = 'hang'; m.t = 0; m.dur = rand(...ANG.hang); } }
+  } else if (m.k === 'dark') {          // its light out, sinking a little way
+    light = 0;
+    if (m.t > m.dur) { m.k = 'relight'; m.t = 0; }
+  } else if (m.k === 'relight') {       // the light flickers back on
+    light = Math.min(1, m.t / ANG.relight);
+    if (m.t > ANG.relight) { m.k = 'hang'; m.t = 0; m.dur = rand(...ANG.hang); }
+  } else vx = sp * 1.2;                 // 'out': swims slowly off
+  if (m.prey && m.prey.flee) {          // a little fish that got away darts off
+    const p = m.prey; p.d = p.x < v.x ? -1 : 1; p.x += p.d * 3 * UK * k; p.a -= dt * 1.2;
+    if (p.a <= 0 || p.x < -20 || p.x > W + 20) m.prey = null;
+  } else if (m.prey) m.prey.a = Math.min(1, m.prey.a + dt * 1.5);
+  m.light += (light - m.light) * Math.min(1, dt * (light < m.light ? 8 : 3));
+  if ((m.twT -= dt) <= 0) { m.twT = rand(0.8, 2.6) * (m.k === 'lure' ? 0.4 : 1); m.twA = 1; }   // the rod twitches now and then (more while it lures)
+  m.twA = Math.max(0, m.twA - dt * 1.8); m.tw = m.twA * Math.sin(v.t * 16);
+  if (ty != null) {
+    v.vx += (vx - v.vx) * Math.min(1, dt * 1.2);
+    v.x += v.dir * v.vx * k;
+    v.y += clamp((ty - v.y) * Math.min(1, dt * 1.2), -0.6 * UK * k, 0.6 * UK * k);
+  }
+}
+function angDark(v) {                    // the light goes out and it sinks a little way into the dark
+  const m = v.am; m.k = 'dark'; m.t = 0; m.dur = rand(...ANG.dark); m.cy = Math.min(v.y + ANG.sink * UK, sandY - v.h / 2 - 8);
+}
+function drawAnglerVisitor(v) {
+  const [k, fl] = angPoseNow(v), a = angPose(k, fl), [gx, gy] = gradAt(v.x, v.y);
+  drawArt(v.dir > 0 ? a.R[0] : a.L[0], v.x + gx, v.y + gy, visFs(VIS.anglerfish), 1, ANG.glow, 4, FISH_EDGE);
+}
+// the anglerfish's lure (and the little fish it lures in) glow on top of the night overlay
 function drawLure(v) {
-  const V = VIS[v.type], a = V.R[0], cw = cwAt(visFs(V)), lh = lhAt(visFs(V));
-  const col = v.dir > 0 ? V.lure[1] : a.w - 1 - V.lure[1];
-  const x = v.x - a.w * cw / 2 + col * cw, y = v.y - a.h * lh / 2 + V.lure[0] * lh + lh / 2;
-  ctx.globalAlpha = 0.75 + 0.25 * Math.sin(T * 4 + v.ph);
-  drawGlyph('●', '#ffe066', x - 1, y, 9, 12);
+  const m = v.am; if (!m) return;
+  const [k] = angPoseNow(v), [gx, gy] = gradAt(v.x, v.y), night = 1 - LIGHT;
+  let [x, y] = angBulbAt(v, k); x += gx; y += gy;
+  if (m.prey) { const p = m.prey; drawArt(p.d > 0 ? ANG_PREY.R[0] : ANG_PREY.L[0], p.x + gx, p.y + gy, 11 * UK, 0.9 * clamp(p.a, 0, 1), null, 0, FISH_EDGE); }
+  const lit = m.light * (m.k === 'relight' && Math.random() < 0.2 ? 0.3 : 1), pulse = 0.5 + 0.5 * Math.sin(T * (m.k === 'lure' ? 6.5 : 2.6) + v.ph);
+  if (lit < 0.6) { ctx.globalAlpha = 0.8 * (1 - lit / 0.6); drawGlyph('o', ANG.off, x - cwAt(9 * UK) / 2, y, 9 * UK, 0); }   // the bulb, its light out
+  if (lit > 0.02) {
+    if (night > 0.2) {                  // a soft halo at night
+      const R = (18 + 10 * pulse) * UK, g = ctx.createRadialGradient(x, y, 0, x, y, R);
+      g.addColorStop(0, 'rgba(255,209,102,0.5)'); g.addColorStop(1, 'rgba(255,209,102,0)');
+      ctx.globalAlpha = Math.min(1, lit) * (night - 0.2) / 0.8; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.globalAlpha = Math.min(1, lit) * (0.55 + 0.2 * night + 0.25 * pulse);
+    drawGlyph('●', ANG.bulb, x - cwAt(9 * UK) / 2, y, 9 * UK, night > 0.4 ? 16 : 8);
+  }
   ctx.globalAlpha = 1;
 }
 /* Light rays: soft, faint and slow, so they're painted into their own layer about ten times a second
@@ -11933,22 +12060,61 @@ function pfSeaDragon() {
   };
   return M;
 }
-function pfAngler() {                   // an anglerfish: a lumpy dark body, a mouth full of needle teeth, a glowing lure on a stalk
-  const C = '#7b6d8d';
-  return pfFish({ body: { H: .62, peak: .62, b: .7, ped: .12, kt: 1, kb: 1 }, tail: { type: 'round', T: .4, TH: .32, amp: .25 },
-    fins: [['dorsal', -.25, -.6, -1, [[-.65, -.5], [-.4, -.62]]], ['anal', -.35, -.7, 1, [[-.72, .45], [-.5, .5]]]],
-    pect: { x: .15, y: .2, len: .3, wid: .12, ang: 2.3 }, eye: { x: .55, y: -.3, r: .07, iris: '#d8e2dc' }, gill: 5, padTop: .65, snout: .35, shine: .25,
-    paint: (x, yn) => pfHash(Math.floor(x * 14 + 30), Math.floor(yn * 8 + 30)) > .8 ? [C, .4, '#3a3048'] : yn > .5 ? [C, .3, '#a99bbd'] : C, fin: () => '#5b4d6d',
-    front(x, yp, o) {
-      const bob = Math.sin(o.t * 1.4) * .06, bx = 1.15 + bob * .5, by = -1.0 + bob;
-      if (Math.hypot(x - bx, yp - by) < Math.max(.09, o.px * .6)) return { k: '#ffe066', raw: true, L: 1, em: 1, glow: true, gc: '#ffd166', ch: '@' };
-      const T = pfTube(pfCurve([.45, -.55], [.8, -1.15], [bx, by + .06], .025, .015, 8), x, yp, o.px * .5); if (T) return { k: '#c9ada7', L: .8, ch: pfStroke(T.dx, T.dy) };
-      if (x > .62 && x < 1.1 && yp > -.08 && yp < .24) {
-        const m = (x - .62) / .48, top = -.05 + .08 * m, bot = .22 - .05 * m;
-        if (yp > top && yp < bot) { const tooth = ((x * 22) | 0) % 2 === 0; if (tooth && (yp - top < .07 || bot - yp < .07)) return { k: '#ffffff', raw: true, L: .95, ch: yp - top < .07 ? 'V' : '^' }; return { k: '#140f1c', raw: true, L: .5, ch: '.' }; }
+/* v29.1: the Anglerfish up close, redrawn from Crim's drawings (Melanocetus) to match its tank letters (Crim): a round
+   dark-brown body with a pale rim all round and a few pale pores, a tiny pale eye, and at the front a big squared-off
+   mouth, open, with one neat row of big fangs hanging from the top and one standing up from the bottom; its inside left
+   empty as in the tank. A rod on the forehead arcs up and over to the bulb hanging in front of its face, which pulses
+   (st.lit dims it, out when tapped). Small cream fins with rays and a fan of a tail that wags. Gulping (st.gulp), the
+   mouth snaps shut on its two rows of fangs, V over Λ, as in its tank letters. */
+function pfAngler() {
+  const BD = '#4a3d35', DK = '#2e2622', RIM = '#8c7b6b', FANG = '#ece6d6', ROD = '#b9a58c', FIN = '#d9cfb0';
+  const M = { x0: -1.5, x1: 1.08, y0: -1.25, y1: .88, ax: -.21, ay: -.185 };
+  const front = y => .5 + .42 * Math.pow(Math.max(0, 1 - ((y - .09) / .42) ** 4), .25);   // the squared-off (round-cornered) front of its jaws
+  const NF = 5, FX = i => .47 + i * .085;                                    // its fangs, five in each jaw
+  M.sample = (x, y, o) => {
+    const st = o.st || {}, gulp = !!st.gulp, lit = st.lit == null ? 1 : st.lit, rm = o.px * .5, pulse = .5 + .5 * Math.sin(o.t * 2.6);
+    const gT = gulp ? .02 : -.12, gB = gulp ? .16 : .32, gX = .4;           // the open mouth: top, bottom, back
+    const inBody = (px, py) => {                                             // the round body and the block of its jaws, minus the mouth
+      if (px > gX && px < front(py) - .04 && py > gT && py < gB) return false;
+      return pfEl(px, py, -.05, .03, .88, .72) < 1 || (px > .15 && px < front(py) && Math.abs(py - .09) < .42);
+    };
+    // the bulb hanging in front of its face, and the rod arcing up and over from the forehead
+    const bob = Math.sin(o.t * 1.3) * .03, tw = Math.sin(o.t * 9) * .02 * Math.max(0, Math.sin(o.t * .9)), bx = .9 + tw, by = -.86 + bob;
+    if (Math.hypot(x - bx, y - by) < Math.max(.065, o.px * .6))
+      return lit > .05 ? { k: '#ffe066', raw: true, L: .55 + .45 * lit * (.6 + .4 * pulse), em: lit, glow: lit > .3, gc: '#ffd166', ch: '@' } : { k: '#6b5a3a', L: .5, ch: 'o' };
+    { const T = pfTube(pfCurve([.22, -.66], [.56, -1.38], [bx, by - .06], .024, .014, 12), x, y, o.px); if (T) return { k: ROD, L: .8, ch: pfStroke(T.dx, T.dy) }; }
+    { const eh = pfEye(x, y, .28, -.36, .05, o, '#d6e0e4'); if (eh) return eh; }
+    // the fangs: a row hanging from the top of the mouth (V) and a row standing up from the bottom (Λ)
+    for (let i = 0; i < NF; i++) {
+      const fx = FX(i), len = gulp ? .055 : .14 + .03 * pfHash(i, 5);
+      for (const up of [true, false]) {
+        const d = up ? y - gT : gB - y, w = Math.max(rm, .038 * (1 - d / len));
+        if (d > 0 && d < len && Math.abs(x - (up ? fx : fx + (gulp ? .042 : 0))) < w) return { k: FANG, raw: true, L: 1, ch: gulp || d > len * .55 ? (up ? 'V' : 'Λ') : '|' };
       }
-      return null;
-    } });
+    }
+    if (x > gX && x < front(y) - .04 && y > gT && y < gB) return null;      // the inside of the mouth is left empty, as in the tank
+    // the pectoral fin, on top of the body
+    const fin = (f, a) => f ? { k: FIN, L: .55 + .3 * (1 - Math.abs(f.v)), ch: Math.abs(Math.sin(f.v * 4.5)) < .5 ? pfStroke(Math.cos(a), Math.sin(a)) : ':', fin: true } : null;
+    { const a = 2.75 + .15 * Math.sin(o.t * 2), f = pfLeaf(x, y, -.15, .18, a, .3, .1, .5); if (f) return fin(f, a); }
+    // the body: dark, a pale rim all round (the lips too), a few pale pores
+    if (inBody(x, y)) {
+      const e = Math.max(.05, o.px * 1.2);
+      if (!inBody(x + e, y) || !inBody(x - e, y) || !inBody(x, y + e) || !inBody(x, y - e)) {
+        const gx = (inBody(x - e, y) ? 1 : 0) - (inBody(x + e, y) ? 1 : 0), gy = (inBody(x, y - e) ? 1 : 0) - (inBody(x, y + e) ? 1 : 0);
+        return { k: RIM, raw: true, L: .85, ch: pfStroke(-gy, gx) };
+      }
+      if (pfHash(Math.floor(x * 16 + 40), Math.floor(y * 16 + 40)) > .94) return { k: RIM, L: .6, ch: '.' };   // pores
+      const q = Math.min(1, Math.sqrt(pfEl(x, y, -.05, .03, .88, .72))), nz = Math.sqrt(1 - q * q * .9);
+      return { k: [BD, .45 * (1 - nz), DK], L: .3 + .45 * nz - .12 * y, sp: .15 * Math.exp(-(((x + .15) / .3) ** 2 + ((y + .35) / .15) ** 2)) };
+    }
+    { const a = -2.35, f = pfLeaf(x, y, -.5, -.56, a, .3, .11, .5); if (f) return fin(f, a); }   // dorsal
+    { const a = 2.4, f = pfLeaf(x, y, -.52, .56, a, .26, .09, .5); if (f) return fin(f, a); }    // anal
+    { const wag = .2 * Math.sin(o.t * 2.2), dx = x + .86, dy = y - .03, r = Math.hypot(dx, dy), a = Math.atan2(dy, -dx) - wag;   // the tail, a fan
+      if (dx < 0 && Math.abs(a) < .55 && r < .62 * (1 - .12 * (a / .55) ** 2)) { const ray = Math.abs(Math.sin(a / .55 * 4.5 * Math.PI / 2)) < .45;
+        return { k: FIN, L: ray ? .8 : .45, ch: ray ? pfStroke(dx, dy) : ':', fin: true }; } }
+    return null;
+  };
+  return M;
 }
 /* v29.1: the manta up close, redrawn from Crim's pictures (as in the tank): seen from the side as it banks, the near wing
    beating up and down, its tip curling back on each stroke. A near-black back with pale shoulder patches and a pale
@@ -12627,7 +12793,8 @@ function fwCritter(kind, it) {
     col: PF_VIS_COL[it.type] || '#ffffff', pal: PF_VIS_PAL[it.type] || null, octo, glow: V.emissive || null, em: V.emissive ? .3 : 0, hide: false, ph: it.ph || 0,
     st: { walk: true, sq: it.type === 'jelly' && it.jm ? it.jm.sq : undefined, graze: !!(it.dm && it.dm.k === 'graze'), nap: it.type === 'oldturtle' && otNapping(it), blink: it.type === 'oldturtle' && /blink|nap/.test(otHead(it)),
       feed: !!(it.mm && it.mm.k === 'feed') || !!(it.rm && it.rm.k === 'feed'), look: !!(it.mm && it.mm.k === 'glass'),   // v29.1: the Manta (or the Stingray) feeding, the Manta looking at you
-      bury: it.rm ? it.rm.bury : 0 },   // v29.1: how far under the sand the Stingray is
+      bury: it.rm ? it.rm.bury : 0,   // v29.1: how far under the sand the Stingray is
+      gulp: !!(it.am && (it.am.k === 'lunge' || it.am.k === 'chew')), lit: it.am ? it.am.light : 1 },   // v29.1: the Anglerfish's mouth shut on a catch, how bright its lure is
     rot: it.type === 'dugong' || it.type === 'oldturtle' || it.type === 'manta' || it.type === 'ray' ? (it.tilt || 0) * (it.dir || 1) : 0 };   // v29: the Dugong, the Old Turtle (and the Manta's rolls) tilt as in the tank
 }
 const fwCritterDims = G => [G.sw, G.sw * (G.M.y1 - G.M.y0) / (G.M.x1 - G.M.x0)];
