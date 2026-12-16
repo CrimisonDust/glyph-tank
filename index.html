@@ -652,8 +652,11 @@ const SPECIES = {
     frames: [['><(((°>'], ['}<(((°>']], mask: ['ooOOOwO'], pal: { o: '#ff8c42', O: '#ffb703', w: '#ffffff' }, desc: 'A classic. Always hungry.' },
   cory: { name: 'Cory Catfish', price: 90, rate: 0.8, speed: 0.85, fs: 15, cm: 6.5, bottom: true,
     frames: [['>~(((°,'], ['}~(((°,']], mask: ['ggGGGwg'], pal: { g: '#3d6b58', G: '#c98a52', w: '#ffffff' }, desc: 'Bottom dweller. Snuffles up sunken food.' },
-  clownfish: { name: 'Clownfish', price: 120, rate: 1.3, speed: 0.95, fs: 18, cm: 9,
-    frames: [['}<|(|°>'], [')<|(|°>']], mask: ['oowowEo'], pal: { o: '#ff7b00', w: '#ffffff', E: '#ffffff' }, desc: 'Bold stripes, big personality.' },
+  // v29.1: from Crim's photo (her pick "A"): short and round, three white bands (behind the eye, the middle and the tail's
+  // base; the fish's dark outline edges them), round fins and tail, a yellow-orange face. It lives in an Anemone (AI.clownfish).
+  clownfish: { name: 'Clownfish', price: 120, rate: 1.3, speed: 0.95, fs: 13, cm: 9,
+    frames: [["  .-'^'-.  ", '}|:::|::|°>', "  `-v'v-'  "], ["  .-'^'-.  ", ')|:::|::|°>', "  `-v'v-'  "]],
+    mask: ['  ooooooww ', 'owooowoowEy', '  ooooooww '], pal: { o: '#ff7b00', w: '#ffffff', y: '#ffb020', E: '#ffffff' }, desc: 'Bold stripes, big personality.' },
   pleco: { name: 'Pleco', price: 150, rate: 1.1, speed: 0.5, fs: 16, cm: 15, bottom: true, nocturnal: true,
     frames: [['>=(#=#=°;'], ['}=(#=#=°;']], mask: ['ggbBbBbwg'], pal: { g: '#8f9a42', b: '#65763a', B: '#e3d35a', w: '#ffffff' }, desc: 'Armored bottom-cruiser. Hoovers up leftovers and grazes algae at night.' },
   angelfish: { name: 'Angelfish', price: 180, rate: 1.6, speed: 0.75, fs: 19, cm: 15,
@@ -766,7 +769,7 @@ const FRY_ART = {
   loach: [['~#=°>'], ['obowo']],
   goldfish: [['~(°>'], ['oOEO']],
   cory: [['~(°,'], ['gGEg']],
-  clownfish: [['~|°>'], ['owEo']],
+  clownfish: [['~|:|°>'], ['owowEy']],   // v29.1: two little white bands
   pleco: [['=#°;'], ['bBEg']],
   angelfish: [[' ,. ', '>(°>', " `' "], [' ks ', 'kkEb', ' ks ']],   // v29.1: barred like its parents
   seahorse: [[' ^ ', '(°-', ' :)', "@' "], [' g ', 'gEg', ' dg', 'gg ']],   // v29.1: a tiny curled seahorse (not the sea dragon's twig)
@@ -823,7 +826,7 @@ const LORE = {
   loach: 'A shy striped noodle. Loves to burrow into the sand beside rocks, with just its face peeking out.',
   goldfish: 'Has never once been full. Goldfish hang around the surface and beg whenever they’re a bit hungry.',
   cory: 'Sifts the sand with its whiskers, and dashes up for a quick gulp of air every so often.',
-  clownfish: 'Picks a favorite plant and calls it home. Other fish who wander too close get chased off.',
+  clownfish: 'Lives in an Anemone and hardly ever strays from it: it waddles about close to home, settles down into the tentacles to rest and sleep, and chases off any fish that comes near, even a much bigger one. Tap it and it dives into its anemone, then peeks out. With no anemone it picks a favorite plant instead. The dad lays the eggs beside their home and fans them until they hatch.',
   pleco: 'A night owl. Spends the day stuck to a rock or the castle, then cruises the bottom after dark.',
   angelfish: 'Silver with bold dark bars, like a zebra. Glides between tall plants like it owns the place, and likes to swim alongside other angelfish. Its bars darken when something startles it, and fade at night.',
   seahorse: 'A little golden horse of the sea with a crown on its head. It swims upright, pushed along by the fin on its back, and curls its tail round a plant stalk to hang there, slowly taking on the plant’s colour. Its eyes look about on their own. It waits for food to drift close, then snaps it up with a quick flick of its head. Tap near it and it tucks its head in, or drifts a moment before grabbing hold of a plant again. In the morning two grown seahorses meet to dance and link tails. The fathers carry the eggs, in a round pouch on the belly, until they hatch.',
@@ -1824,8 +1827,10 @@ const PLANTS = {
   cabomba: { name: 'Cabomba', price: 40, desc: 'Feathery, bright-green whorls on slender stems. Grows over two days.', prev: [' -*-', ' \\|/', ' -*-', ' \\|/'] },
   fern: { name: 'Java Fern', price: 50, desc: 'Leafy and lush. Grows over two days.', prev: ["  '", ' \\|/', ' \\|/', ' \\|/'] },
   coral: { name: 'Coral', price: 90, desc: 'A splash of color. Doesn\'t sway.', prev: CORALS[0] },
+  // v29.1 (Crim's pick "2"): long wavy gold-cream tentacles with pale tips on a brown foot. Clownfish move in (AI.clownfish).
+  anemone: { name: 'Anemone', price: 90, desc: 'Long wavy tentacles that sway in the current. A clownfish moves in and makes it home.', prev: [' o  o  o ', ' )  (  ) ', ' ( ) ( ) ', ')(|)(|)( ', "'-=====-'"] },
 };
-const PLANT_PREV_COL = { grass: '#74c69d', carpet: '#95d5b2', moss: '#52b788', eelgrass: '#80b918', kelp: '#40916c', rotala: '#ff6b81', cabomba: '#70e000', fern: '#74c69d', coral: '#ff8fab' };
+const PLANT_PREV_COL = { grass: '#74c69d', carpet: '#95d5b2', moss: '#52b788', eelgrass: '#80b918', kelp: '#40916c', rotala: '#ff6b81', cabomba: '#70e000', fern: '#74c69d', coral: '#ff8fab', anemone: '#e6cf98' };
 /* v29: Reef Fund awards, drawn small enough for a busy tank on a phone held upright.
    The trophy: a coral-pink cup with a star and a coral sprig, on red brick steps; at 500,000 given it turns gold.
    Corals (one with each milestone up to 500,000): grown in the Reef Fund nursery. On the sand each sits on a little
@@ -2605,8 +2610,9 @@ function hatchEggs(now, live) {
   state.eggs.sort((a, b) => a.hatchAt - b.hatchAt);
   while (state.eggs.length && state.eggs[0].hatchAt <= now && (roomFront() > 0 || roomBack() > 0)) {
     const nst = live ? bettaEggNest(state.eggs[0]) : null;   // v29.1: a betta egg in its dad's nest hatches up there
-    const e = state.eggs.shift(), cx = nst ? nst.x : caveX(), toBack = roomFront() <= 0;   // the front tank first; the back tank when the front is full
-    const baby = makeFish(e.sp, { xp: 0, hunger: 0.2, born: Math.max(e.hatchAt, now - 60e3), var: e.var, x: cx + e.ox * (nst ? 12 : 30), y: nst ? surfY + 22 : duneY(cx) - 26,
+    const cls = live && !nst ? clownEggSpot(state.eggs[0]) : null;   // v29.1: a clownfish egg hatches beside its dad's home
+    const e = state.eggs.shift(), cx = nst ? nst.x : cls ? cls.x : caveX(), toBack = roomFront() <= 0;   // the front tank first; the back tank when the front is full
+    const baby = makeFish(e.sp, { xp: 0, hunger: 0.2, born: Math.max(e.hatchAt, now - 60e3), var: e.var, x: cx + e.ox * (nst || cls ? 12 : 30), y: nst ? surfY + 22 : duneY(cx) - (cls ? 16 : 26),
       trait: e.trait, genes: e.genes, gen: e.gen, lin: e.lin, luck: e.luck });   // v28: genes, personality and family tree come from the egg
     baby.parents = e.parents; baby.tierUp = e.tierUp; baby.toBack = toBack;
     if (live) setTimeout(() => babyGeneNews(baby), 3800);
@@ -3679,18 +3685,22 @@ const AI = {
       else if (!asleep && f.y > sandY - 30 && Math.hypot(f.vx, f.vy) > 0.25 && Math.random() < dt * 0.6) parts.push({ x: f.x + f.dir * dm.w * 0.4, y: f.y + dm.h / 2, vy: -0.12, vx: rand(-0.2, 0.2), ch: pick(['.', ',', "'"]), color: '#a68a64', t: 0, life: 0.7 });
     },
   },
+  /* v29.1 (Crim): a real clownfish. It lives in an Anemone (a shop plant; with none it picks a plant as before) and
+     stays close to it: it waddles about near home with a wiggly, hopping swim, often settles down into the tentacles
+     (and sleeps there), and chases off any fish that comes near, even a much bigger one. A tap sends it darting into
+     its home, down out of sight, and then it peeks out. After a Heart Treat the eggs are laid beside its home (not in
+     the cave) and the dad stays by them, fanning them with his fins, until they hatch there. See clownTick. */
   clownfish: {
-    target(f) {
-      if (!state.plants.includes(f.home)) { const order = ['coral', 'moss', 'grass', 'fern', 'kelp']; f.home = state.plants.filter(p => p.z !== 3).sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type) || Math.abs(a.x * W - f.x) - Math.abs(b.x * W - f.x))[0] || null; }
-      if (f.home && Math.random() < 0.8) { const x = f.home.x * W; f.tx = clamp(x + rand(-25, 25), 20, W - 20); f.ty = duneY(x) - rand(18, 60); f.tt = rand(3, 6); }
+    speed: f => { const g = f.cGo; if (g && (g.kind === 'chase' || (g.kind === 'hide' && !g.arr))) return 2.6;
+      if (isAsleep(f) && g && !g.arr) return 4;                                   // off to bed at a normal pace
+      return clownNear(f) ? 0.55 + 0.65 * Math.abs(Math.sin(T * 6 + f.ph * 3)) : 1; },   // the waddle: little hops
+    target(f, S, dm, asleep) {
+      if (clownGoal(f, dm)) return;                    // busy: keeps heading for its own spot (not the 88 px retarget's)
+      const h = clownHome(f); if (!h) return;
+      if (asleep || (h.type === 'anemone' && Math.random() < CLOWN.nestle)) { f.cGo = { kind: 'nest', t: rand(...CLOWN.nestFor), night: asleep }; clownGoal(f, dm); return; }
+      if (Math.random() < 0.85) { const b = itemBox(h); f.tx = clamp(b.x + rand(-CLOWN.roam, CLOWN.roam), dm.w / 2 + 14, W - dm.w / 2 - 14); f.ty = clamp(b.y0 - rand(-10, 50), surfY + dm.h / 2 + 8, duneY(b.x) - dm.h / 2 - 4); f.tt = rand(3, 6); f.sandGo = false; }
     },
-    tick(f, S, dm, dt, asleep) {
-      if (asleep || !f.home || (f.guardT = (f.guardT || 0) - dt) > 0) return;
-      f.guardT = 0.6;
-      if (Math.abs(f.home.x * W - f.x) > 70) return;
-      const o = nearestOf(f, state.fish.filter(o => o.sp !== 'clownfish' && !SPECIES[o.sp].crawl), 50);
-      if (o) { const d = Math.sign(o.x - f.x) || 1; o.vx += d * 2; o.startle = Math.max(o.startle, 0.5); f.vx += d * 1.2; setEmo(f, '!', '#ff9f1c', 0.7, 'pop'); }
-    },
+    tick(f, S, dm, dt, asleep, food) { clownTick(f, dm, dt, asleep, food); },
   },
   pleco: {   // nocturnal: by day it sleeps stuck to a rock, the castle or the cave
     speed: f => isAsleep(f) && Math.hypot(f.tx - f.x, f.ty - f.y) > 30 ? 4 : 1,   // heads to bed at a normal pace
@@ -4504,7 +4514,7 @@ function bettaEggNest(e) {             // the nest a betta egg sits in: its dad'
   const dad = state.fish.find(o => o.sp === 'betta' && o.name === e.parents[0]);
   return dad ? bettaNest(dad) : null;
 }
-const caveEggs = () => state.eggs.some(e => e.sp === 'betta') ? state.eggs.filter(e => !bettaEggNest(e)) : state.eggs;   // the eggs drawn in the cave
+const caveEggs = () => state.eggs.some(e => e.sp === 'betta' || e.sp === 'clownfish') ? state.eggs.filter(e => !bettaEggNest(e) && !clownEggSpot(e)) : state.eggs;   // the eggs drawn in the cave (v29.1: not a clownfish's, by its home)
 function bettaNewNest(f, n) {
   const dm = fishDims(f), nn = { x: clamp(f.x + (f.dir || 1) * dm.w * 0.45, 30, W - 30), t: 0, life: 120, s: rand(0, 6), owner: f.id, n, eggs: 0 };
   nests.push(nn); return nn;
@@ -4617,6 +4627,133 @@ function bettaTick(f, dm, dt, asleep, food) {
   } else if (g.kind === 'guard') {
     if (!asleep && nest && nest.n < BETTA.nestMax && Math.random() < dt / 6) bettaBlow(f, dm, nest);   // tops the nest up now and then
   } else if (g.kind === 'leaf' && !g.night && (g.t -= dt) <= 0) { f.bGo = null; f.tt = 0; f.rested = false; }
+}
+/* ---- v29.1 the clownfish's habits (see AI.clownfish). One goal at a time in f.cGo, never saved:
+   'nest' (settled down in its anemone; at night asleep there), 'chase' (shooing a fish away from home), 'hide' (a tap:
+   into its home and out of sight, then peeking out) and 'fan' (a dad beside his eggs, by his home). f.home isn't saved
+   either: after a reload each clownfish picks again (an Anemone first). f.cCut: the line it's drawn down to while it's
+   in its anemone (drawFish clips it there and draws the anemone's ring of tentacles over it). */
+const CLOWN = { nestle: 0.35, nestFor: [8, 20], roam: 38, guardR: 80, chaseCD: [1.5, 3], chaseT: 2.2, hideT: [1, 1.6], peekT: [3, 5], near: 90, go: 25 };
+const CLOWN_HOMES = ['anemone', 'coral', 'moss', 'grass', 'fern', 'kelp'];
+function clownHome(f) {                 // its home: an Anemone if there is one, else a plant as before (coral first)
+  const ok = p => state.plants.includes(p) && p.z !== 3;
+  if (f.home && ok(f.home) && (f.home.type === 'anemone' || !state.plants.some(p => p.type === 'anemone' && p.z !== 3))) return f.home;
+  const rank = p => { const i = CLOWN_HOMES.indexOf(p.type); return i < 0 ? CLOWN_HOMES.length : i; };
+  f.home = state.plants.filter(p => p.z !== 3).sort((a, b) => rank(a) - rank(b) || Math.abs(a.x * W - f.x) - Math.abs(b.x * W - f.x))[0] || null;
+  return f.home;
+}
+const clownNear = f => !f.cGo && f.home && Math.abs(f.home.x * W - f.x) < CLOWN.near * UK && !isAsleep(f);
+function anemCut(p) { const x = p.x * W, base = duneY(x) + 2 + frontDrop(p, x); return base - 19 * (p.s || 1); }   // the top of an anemone's ring of tentacle roots
+const clownEggs = f => state.eggs.filter(e => e.sp === 'clownfish' && e.parents && e.parents[0] === f.name);
+function clownEggSpot(e) {              // where a clownfish egg sits: beside its dad's home, while he's in this tank and has one
+  if (e.sp !== 'clownfish' || !e.parents) return null;
+  const dad = state.fish.find(o => o.sp === 'clownfish' && o.name === e.parents[0]); if (!dad) return null;
+  const h = clownHome(dad); if (!h) return null;
+  const b = itemBox(h), side = b.x < W / 2 ? 1 : -1, x = clamp(b.x + side * (b.w / 2 + 22), 16, W - 16);
+  return { x, y: duneY(x), side, dad };
+}
+function drawClownEggs() {              // orange eggs on the sand beside the home; silvery (with eyes) once they're ready to hatch
+  if (!state.eggs.some(e => e.sp === 'clownfish')) return;
+  const now = Date.now(), n = new Map();
+  ctx.font = `700 11px ${FONT}`; ctx.textAlign = 'center'; ctx.strokeStyle = FISH_EDGE; ctx.lineWidth = 1.6; ctx.lineJoin = 'round';
+  for (const e of state.eggs) {
+    const s = clownEggSpot(e); if (!s) continue;
+    const i = n.get(s.dad.id) || 0; n.set(s.dad.id, i + 1);
+    const ready = e.hatchAt <= now, row = Math.floor(i / 3), x = s.x + s.side * ((i % 3) * 6 + (row % 2) * 3) + (ready ? Math.sin(T * 9 + i) * 1.2 : 0), y = s.y - 3 - row * 6;
+    ctx.fillStyle = ready ? '#e9e6f2' : '#ff9a3c';
+    if (e.tierUp) { ctx.shadowColor = '#ffe066'; ctx.shadowBlur = 6 + 4 * Math.sin(T * 3 + i); }
+    ctx.strokeText(ready ? '0' : 'o', x, y); ctx.fillText(ready ? '0' : 'o', x, y); ctx.shadowBlur = 0;
+  }
+  ctx.textAlign = 'left';
+}
+function clownGoalPt(f, dm) {           // where its goal wants it, or null when the goal can't go on
+  const g = f.cGo; if (!g) return null;
+  const lo = dm.w / 2 + 6, hi = W - dm.w / 2 - 6, lh = dm.h / 3;
+  if (g.kind === 'chase') {
+    const o = state.fish.find(o => o.id === g.id); if (!o || o.hide || o.burrow) return null;
+    return [clamp(o.x - (Math.sign(o.x - f.x) || 1) * dm.w * 0.4, lo, hi), clamp(o.y, surfY + dm.h / 2 + 6, duneY(o.x) - dm.h / 2 - 2)];
+  }
+  if (g.kind === 'fan') { const e = clownEggs(f)[0], s = e && clownEggSpot(e); if (!s) return null; return [clamp(s.x - s.side * (dm.w * 0.5 + 5), lo, hi), duneY(s.x) - dm.h / 2 - 3]; }
+  const h = clownHome(f); if (!h) return null;
+  const b = itemBox(h), an = h.type === 'anemone';
+  if (!an) return [clamp(b.x + (f.x < b.x ? -1 : 1) * b.w * 0.25, lo, hi), duneY(b.x) - dm.h / 2 - 6];   // a plant home: low down beside it
+  const cx = clamp(b.x + Math.sin(T * 0.25 + f.ph) * 5, lo, hi), cut = anemCut(h);
+  if (g.kind === 'nest') return [cx, cut - lh * 0.35];                  // its belly down among the tentacles
+  if (g.kind === 'hide') return [cx, !g.arr ? cut - lh * 0.4 : cut + lh * 0.4];   // in, then right down among the tentacles (clownTick hides it there, then lets it peek out)
+  return null;
+}
+function clownGoal(f, dm) {
+  const p = clownGoalPt(f, dm);
+  if (!p) { f.cGo = null; return false; }
+  f.tx = p[0]; f.ty = p[1]; f.tt = Math.max(f.tt, 1); f.rested = true; f.sandGo = false;
+  return true;
+}
+function clownTick(f, dm, dt, asleep, food) {
+  const h = clownHome(f), eggs = h && isAdult(f) ? clownEggs(f) : [], prevCut = f.cCut;
+  f.cCut = null;
+  if (food || f.gift || f.hideGoal || f.admire || (lure && lure.id === f.id) || f.startle > 0.3) {   // something else matters more
+    if (f.cGo && f.cGo.kind !== 'fan') f.cGo = null;
+    return;
+  }
+  // a fish near home gets chased off, however big it is (not while it's hiding from a tap)
+  if (!asleep && h && (!f.cGo || f.cGo.kind === 'nest' || f.cGo.kind === 'fan') && (f.cChaseT = (f.cChaseT || 0) - dt) <= 0) {
+    f.cChaseT = 0.5;
+    const b = itemBox(h), hy = (b.y0 + b.y1) / 2;
+    const o = nearestOf(f, state.fish.filter(o => o !== f && o.sp !== 'clownfish' && !o.hide && !o.burrow && !SPECIES[o.sp].crawl && !(o.depth > 0.5)
+      && Math.hypot(o.x - b.x, o.y - hy) < CLOWN.guardR * UK + fishDims(o).w * 0.3), 400);
+    if (o) { f.cResume = f.cGo && f.cGo.kind === 'fan' ? 'fan' : null; f.cGo = { kind: 'chase', id: o.id, t: CLOWN.chaseT }; f.cChaseT = rand(...CLOWN.chaseCD); f.linger = 0; setEmo(f, '!', '#ff9f1c', 0.7, 'pop'); }
+  }
+  if (!f.cGo) {                         // a new goal
+    if (eggs.length) f.cGo = { kind: 'fan' };
+    else if (asleep && h && h.type === 'anemone') f.cGo = { kind: 'nest', night: true, t: 0 };
+    if (!f.cGo) return;
+  }
+  const g = f.cGo;
+  if (g.kind === 'fan' && !eggs.length) { f.cGo = null; return; }
+  if (g.kind === 'nest' && g.night && !asleep) { f.cGo = null; f.tt = 0; f.rested = false; return; }   // morning: up and out
+  if (g.kind === 'nest' && asleep) g.night = true;
+  const p = clownGoalPt(f, dm);
+  if (!p) { f.cGo = null; return; }
+  f.tx = p[0]; f.ty = p[1]; f.tt = Math.max(f.tt, 1); f.rested = true; f.sandGo = false; f.linger = 0;
+  const d = Math.hypot(p[0] - f.x, p[1] - f.y);
+  if (h && h.type === 'anemone' && (g.kind === 'nest' || g.kind === 'hide') && d < dm.h * 1.2) {   // the line it's drawn down to: the ring's top; hiding, it slides down out of sight, then up to show just its eye
+    const ac = anemCut(h), lh = dm.h / 3;
+    const want = g.kind === 'hide' && g.arr ? (g.ph === 'peek' ? Math.min(ac, f.y + lh * 0.05) : f.y - dm.h / 2 - 2) : ac;
+    f.cCut = prevCut == null ? ac : prevCut + (want - prevCut) * Math.min(1, dt * 5);
+  }
+  if (g.kind === 'chase') {
+    g.t -= dt;
+    const o = state.fish.find(o => o.id === g.id);
+    if (o && Math.hypot(o.x - f.x, o.y - f.y) < dm.w * 0.5 + fishDims(o).w * 0.35) {   // caught up: a nip and a shove sends it off (no harm done)
+      const dx = Math.sign(o.x - f.x) || 1, pk = pushK(o);
+      o.vx += dx * 3 * pk; o.vy += rand(-0.6, 0.6) * pk; o.startle = Math.max(o.startle, 0.8); o.tt = 0; o.linger = 0; setEmo(o, '!', '#ffffff', 0.7, 'pop');
+      f.vx += dx * 1.6 * UK; f.dir = dx; f.dart = 0.35; g.t = 0;   // a lunge at it, then back home
+    }
+    if (g.t <= 0) { f.cGo = f.cResume ? { kind: f.cResume } : null; f.cResume = null; f.tt = 0; f.rested = false; }   // then back home
+    return;
+  }
+  g.go = (g.go || 0) + dt;
+  if (!g.arr) {
+    if (d < Math.max(24, dm.w * 0.72)) g.arr = true;   // (inside updateFish's own "near enough" it would keep picking new spots: the hold below pulls it in)
+    else { if (g.go > CLOWN.go && g.kind !== 'fan') f.cGo = null; return; }
+  }
+  // there: it holds its spot (near a goal its own steering is too weak, like the betta's)
+  const q = g.kind === 'hide' ? 0.12 : 0.06;
+  f.x = lerp(f.x, p[0], q); f.y = lerp(f.y, p[1], q); f.vx *= 0.8; f.vy *= 0.8;
+  if (g.kind === 'hide') {
+    if (!g.ph) { g.ph = 'down'; g.t = rand(...CLOWN.hideT); }
+    if ((g.t -= dt) <= 0) {
+      if (g.ph === 'down') { g.ph = 'peek'; g.t = g.t0 = rand(...CLOWN.peekT); }
+      else { f.cGo = eggs.length ? { kind: 'fan' } : h && h.type === 'anemone' ? { kind: 'nest', t: rand(3, 6), arr: true } : null; f.tt = 0; return; }
+    }
+    if (g.ph === 'peek') f.dir = g.t < g.t0 * 0.55 && g.t > g.t0 * 0.3 ? -g.face : g.face;   // looks out at you, glances the other way, looks back
+  } else if (g.kind === 'nest') {
+    if (!g.night && (g.t -= dt) <= 0) { f.cGo = null; f.tt = 0; f.rested = false; }
+  } else if (g.kind === 'fan') {         // facing his eggs, fanning water over them with his fins
+    const s = clownEggSpot(eggs[0]);
+    if (s) { f.dir = s.side; f.x += Math.sin(T * 9 + f.ph) * 0.25;
+      if (!asleep && Math.random() < dt * 2.5) parts.push({ x: s.x + s.side * rand(0, 10), y: s.y - rand(4, 9), vy: -0.15, vx: s.side * 0.2, ch: '·', color: '#d4faff', t: 0, life: 0.8 }); }
+  }
 }
 function updateFish(f, dt, i) {
   const S = SPECIES[f.sp], k = dt * 60, dm = fishDims(f), ai = AI[f.sp];
@@ -4797,7 +4934,7 @@ function updateFish(f, dt, i) {
       if (logs().length && tryHide(f, asleep)) { /* heading for the log */ }
       else if (ai && ai.target && !(tr === 'shy' && Math.random() < 0.5)) ai.target(f, S, dm, asleep);   // species habit
       // v23: traits you can see. Each only nudges a free swimmer's wander; species habits above still win half the time.
-      if (!S.crawl && !S.bottom && !S.hover && !asleep && !f.hideGoal) {
+      if (!S.crawl && !S.bottom && !S.hover && !asleep && !f.hideGoal && !f.cGo) {   // (v29.1: not a clownfish busy with its home)
         const r = Math.random();
         if (tr === 'lazy' && r < 0.6) { f.ty = rand((surfY + sandY) / 2, sandY - 30); f.tx = clamp(f.x + rand(-80, 80), 30, W - 30); }   // drifts low, never far
         else if (tr === 'greedy' && f.hunger > 0.3 && r < 0.6) { f.ty = surfY + rand(22, 55); f.tt = Math.min(f.tt, rand(2, 4)); }   // waits at the top for the next meal
@@ -4809,7 +4946,7 @@ function updateFish(f, dt, i) {
       }
       // v28: now and then a fish goes all the way down and touches the sand (and rests there a moment). v29: koi more often (they sift it)
       f.sandGo = false;
-      if (!S.crawl && !S.bottom && !S.hover && !asleep && !f.hideGoal && !f.beg && Math.random() < (tr === 'lazy' ? 0.35 : f.sp === 'koi' ? 0.3 : 0.2)) { f.sandGo = true; f.ty = duneY(clamp(f.tx, 30, W - 30)) - dm.h / 2 - 1; }
+      if (!S.crawl && !S.bottom && !S.hover && !asleep && !f.hideGoal && !f.beg && !f.cGo && Math.random() <(tr === 'lazy' ? 0.35 : f.sp === 'koi' ? 0.3 : 0.2)) { f.sandGo = true; f.ty = duneY(clamp(f.tx, 30, W - 30)) - dm.h / 2 - 1; }
       // v24.1: keep the spot somewhere this fish can actually reach. Big fish (an adult betta) can't go as close to
       // the glass or the surface as a 30px margin, so they'd press into the corner until the timer ran out.
       if (!S.crawl) { f.tx = clamp(f.tx, dm.w / 2 + 14, W - dm.w / 2 - 14); f.ty = clamp(f.ty, surfY + dm.h / 2 + 8, Math.max(surfY + dm.h / 2 + 8, f.sandGo ? duneY(f.tx) - dm.h / 2 - 1 : floorY - 4)); }
@@ -4842,7 +4979,7 @@ function updateFish(f, dt, i) {
     if (((S.school || tr === 'social') && o.sp === f.sp && od < (calm && S.school ? 200 : 110)) || (tr === 'social' && !o.hold && od < 130)) { cx += o.x; cy += o.y; avx += o.vx; avy += o.vy; n++; }
   }
   const coh = calm && S.school ? 0.004 : 0.0016;
-  if (n && !food && !f.burrowAt && !f.camo && !f.pGo) {   // v28: heading off to hide, it doesn't drift with the group (v29: nor does a puffer busy with its own spot: it's too slow to pull free)
+  if (n && !food && !f.burrowAt && !f.camo && !f.pGo && !f.cGo) {   // (v29.1: nor a clownfish busy with its home)   // v28: heading off to hide, it doesn't drift with the group (v29: nor does a puffer busy with its own spot: it's too slow to pull free)
     ax += ((cx / n - f.x) * coh + (avx / n - f.vx) * 0.03); ay += ((cy / n - f.y) * coh + (avy / n - f.vy) * 0.03); }
   if (f.mate && !food && !S.crawl && !f.camo) { const m = mateOf(f); if (m) { const mx = m.x - f.x, my = m.y - f.y, md = Math.hypot(mx, my) || 1; if (md > 70) { ax += mx / md * 0.012; ay += my / md * 0.008; } } }
   f.vx += ax * k; f.vy += ay * k;
@@ -5055,6 +5192,11 @@ function startle(px, py, radius, power, big, soft) {   // soft: just a gentle nu
         f.wakeT = Math.max(f.wakeT || 0, 6); f.linger = 0; setEmo(f, '!', '#c77dff', 0.8, 'pop');
         if (f.bGo && f.bGo.kind !== 'guard') f.bGo = null;
       }
+      continue;
+    }
+    if (f.sp === 'clownfish' && d < radius * 1.2 && big && !soft && clownHome(f)) {   // v29.1: it darts into its home, down out of sight, then peeks out
+      f.cGo = { kind: 'hide', face: dx < 0 ? 1 : -1 }; f.cResume = null; f.linger = 0; f.rested = false; f.hold = null; f.sandGo = false;
+      f.wakeT = Math.max(f.wakeT || 0, 8); f.tt = 0; setEmo(f, '!', '#ff9f1c', 0.6, 'pop');
       continue;
     }
     if (f.sp === 'seahorse') {     // v29.1: a seahorse doesn't bolt: holding on, it tucks its head and freezes; swimming, it drifts a moment, then grabs the nearest plant
@@ -8384,6 +8526,7 @@ function render() {
     if (z === 0 && !follow) for (const f of state.fish) if (f.depth > 0.5 && !camoOn(f)) { drawFish(f); drawRadiant(f, 1); if (f.sp === 'mola') drawMolaKin(f); }   // v28: far fish swim behind the middle layer
   }
   { const c = state.decor.find(d => d.type === 'cave'); if (c && c.z !== 2) drawEggs(c.x * W, duneY(c.x * W)); }
+  drawClownEggs();                   // v29.1: on the sand beside a clownfish's home
   if (!calmNow()) drawHikers('tank');   // v17 (v28: the calm tank leaves them out): hitchhikers on the sand, on stems and under rocks
   drawMerch();                       // v21.3: the traveling merchant
   // food
@@ -8703,6 +8846,12 @@ function drawSnorkel(f, dm, alpha) {
   if (Math.random() < 0.012) { disturb(x1, surfY + 3, 0.4, 1.5); parts.push({ x: x1, y: surfY - 6, vy: -0.25, ch: '°', color: '#d4faff', t: 0, life: 0.7 }); }   // a breath now and then
 }
 function drawFish(f, alpha = 1) {
+  if (f.cCut != null && !f._inCut && f.sp === 'clownfish') {   // v29.1: a clownfish down in its anemone: only what's above the tentacle ring shows, and the ring goes over it
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, f.cCut); ctx.clip(); f._inCut = true;
+    try { drawFish(f, alpha); } finally { f._inCut = false; ctx.restore(); }
+    if (f.home && state.plants.includes(f.home) && (f.home.z || 0) < 2) drawPlant(f.home, true);
+    return;
+  }
   const S = SPECIES[f.sp], dm = fishDims(f), V = f.var ? VARIANTS[f.var] : null;
   if (f.depth > 0) alpha *= 1 - 0.42 * f.depth;   // v28: a far fish is fainter, as if further back in the water
   const live = LIVE_VARS.includes(f.var);     // colors animate every frame: drawn as live text
@@ -11098,6 +11247,22 @@ function plantItems(p, g) {
         else add(dx, -j * 12, 0.9, b * 0.7 + j * 0.18 + seed, j * 0.55, j * 0.3, textStamp('|', col, 13));
       }
     }
+  } else if (p.type === 'anemone') {   // v29.1: a brown foot, a low ring of tentacle roots, then long wavy tentacles fanning out, each with a pale tip
+    const cw = cwAt(15), lh = 12;
+    const foot = "'-=======-'", ring = ')(|)(|)(|(';
+    add(-foot.length * cw / 2, 0, 0.5, seed, 0.3, 0.1, textStamp(foot, '#8a5a3c', 15)); out[out.length - 1].fr = true;   // fr: drawn again over a clownfish nestled in it
+    for (let i = 0; i < ring.length; i++) {
+      add((i - (ring.length - 1) / 2) * cw - cw / 2, -lh, 1.1, i * 0.7 + seed, 1, 0.3, textStamp(ring[i], i % 2 ? '#e8d6a0' : '#d9c08a', 15)); out[out.length - 1].fr = true;
+    }
+    const n = 7;
+    for (let b = 0; b < n; b++) {
+      const dx = (b - (n - 1) / 2) * 11 + (r() - 0.5) * 4, len = Math.max(1, Math.round((2.6 + r() * 1.6) * g));
+      for (let j = 0; j <= len; j++) {   // j = len: the pale tip, close on top of the last bend
+        const fan = 1 + 0.16 * (j + 1), col = (b + j) % 2 ? '#e8d6a0' : '#d9c08a', py = -(j + 2) * lh + (j === len ? 4 : 0);
+        add(dx * fan - cw / 2, py, 0.95, b * 0.9 + j * 0.45 + seed, 1.2 + j * 1.1, 0.3 + j * 0.3,
+          j === len ? textStamp('o', '#fff8e8', 13) : textStamp(j % 2 ? '(' : ')', col, 15), j === len ? null : textStamp(j % 2 ? ')' : '(', col, 15));
+      }
+    }
   } else if (p.type === 'rotala' || p.type === 'cabomba') {
     const rot = p.type === 'rotala', stems = (rot ? 3 : 2) + (p.seed % 2), cw = cwAt(12);
     const n = Math.max(3, Math.round(p.h * (rot ? 0.55 : 0.6) * g)), step = rot ? 11 : 12;
@@ -11112,13 +11277,13 @@ function plantItems(p, g) {
   }
   return out;
 }
-function drawPlant(p) {                // v20: plants can be resized: drawn scaled around their base
+function drawPlant(p, frontOnly) {     // v20: plants can be resized: drawn scaled around their base (v29.1 frontOnly: an anemone's ring and foot only)
   const sc = p.s || 1;
-  if (sc === 1) { drawPlantRaw(p); return; }
+  if (sc === 1) { drawPlantRaw(p, frontOnly); return; }
   const x = p.x * W, base = duneY(x) + 2 + frontDrop(p, x);
-  ctx.save(); ctx.translate(x, base); ctx.scale(sc, sc); ctx.translate(-x, -base); drawPlantRaw(p); ctx.restore();
+  ctx.save(); ctx.translate(x, base); ctx.scale(sc, sc); ctx.translate(-x, -base); drawPlantRaw(p, frontOnly); ctx.restore();
 }
-function drawPlantRaw(p) {
+function drawPlantRaw(p, frontOnly) {
   const x = p.x * W, base = duneY(x) + 2 + frontDrop(p, x), g = plantGrowth(p);
   if (p.type === 'coral') {
     if (!p.art) { const cols = ['#ff8fab', '#ffb4a2', '#f4a261', '#c77dff', '#ff6b6b']; p.art = compileMap(CORALS[p.seed % 2], {}, cols[p.seed % cols.length]); }
@@ -11131,7 +11296,9 @@ function drawPlantRaw(p) {
   const [gx] = gradAt(x, base - 60), rs = gx * 1.2 + (p.bump || 0), its = p._it;   // v28: plus its bump
   let fs = 0, col = '';
   for (let k = 0; k < its.length; k++) {
-    const it = its[k], ang = T * it.w + it.ph, st = Math.cos(ang) > 0 ? it.s0 : it.s1;
+    const it = its[k];
+    if (frontOnly && !it.fr) continue;
+    const ang = T * it.w + it.ph, st = Math.cos(ang) > 0 ? it.s0 : it.s1;
     if (st.fs !== fs) { fs = st.fs; ctx.font = font(fs); ctx.lineWidth = Math.max(1.6, fs / 9); }
     if (st.color !== col) { col = st.color; ctx.fillStyle = col; }
     const tx = x + it.px + Math.sin(ang) * it.A + rs * it.R, ty = base + it.py;
@@ -11688,7 +11855,9 @@ const PF_SPECIES = {
     bot: [[-1, .14], [-.7, .28], [-.35, .42], [0, .48], [.35, .45], [.62, .36], [.84, .22], [.96, .1], [1, .03]],
     fins: [['dorsal', .42, -.72, -1, [[-.86, -.36], [-.6, -.7], [-.25, -.74], [-.05, -.62], [.05, -.7], [.25, -.68], [.38, -.56]]], ['anal', .05, -.7, 1, [[-.84, .38], [-.55, .66], [-.25, .66], [0, .5]]]],
     pect: { x: .36, y: .12, len: .32, wid: .12, ang: 2.6 }, eye: { x: .64, y: -.1, r: .09, iris: '#ff9a3c' }, gill: .4,
-    paint(x, yn) { for (const [cx, w] of [[.43 + .1 * yn * yn, .085], [-.05 + .12 * (1 - yn * yn), .08], [-.86, .05]]) { const dd = Math.abs(x - cx); if (dd < w) return 'w'; if (dd < w + .035) return BLK; } return 'o'; },
+    // v29.1: a yellow-orange face, and the middle band bulging forward at its middle (Crim's photo)
+    paint(x, yn) { for (const [cx, w] of [[.43 + .1 * yn * yn, .085], [-.1 + .22 * (1 - yn * yn), .085], [-.86, .05]]) { const dd = Math.abs(x - cx); if (dd < w) return 'w'; if (dd < w + .035) return BLK; }
+      return x > .5 ? ['o', .6 * pfSm(.5, .75, x), '#ffbe2a'] : 'o'; },
     fin: (k, r) => r > .92 ? 'w' : r > .76 ? BLK : 'o' }),
   // v27: from a photo (a green phantom pleco). Flat below with a high ridge of a head, olive green covered in small
   // yellow spots, a big sail of a dorsal fin, wide flat pectoral fins, fins rimmed in yellow and a round sucker mouth
@@ -14415,6 +14584,21 @@ function pfPlantModel(type, w, h, seed, coralCol) {
       const nz = Math.sqrt(Math.max(0, 1 - (r / rr) ** 2));
       return { k: pfStops(PF_GREENS.moss, pfLit(dx / rr, dy / rr, nz) * .9 + (g - .5) * .25), L: .3 + .65 * pfLit(dx / rr, dy / rr, nz), ch: g > .82 ? '*' : null };
     };
+  } else if (type === 'anemone') {                                      // v29.1: long wavy gold-cream tentacles with pale bulb tips, fanning out from a brown foot
+    const B = blades(16, .55, 1.5, 1.1, w * .5, w * 1.1), stops = ['#7a6038', '#d9c08a', '#f2e2b0'];
+    M.sample = (x, y, o) => {
+      const st = o.st;
+      if (y > -4 && y < 1.5 && Math.abs(x) < w * .32) return { k: pfStops(['#4a2c1c', '#8a5a3c', '#b07a54'], .4 + .3 * (y + 4) / 5.5), L: .55 };   // the foot
+      for (const b of B) {
+        const t = -y / b.h; if (t < -.02 || t > 1.08) continue;
+        const wav = Math.sin(t * 9 + o.t * 1.6 + b.ph) * 1.6 * t;              // a wavy tentacle
+        const cx = b.x0 + b.lean * t * t + pfSway(st, o, t, b.ph) + wav, dx = x - cx;
+        if (t > .94) { const tx = b.x0 + b.lean + pfSway(st, o, 1, b.ph) + Math.sin(9 + o.t * 1.6 + b.ph) * 1.6, r = Math.hypot(x - tx, y + b.h); if (r < 2.4) return { k: '#fff8e8', L: .75 + .2 * (1 - r / 2.4), sp: .2 }; continue; }   // its pale tip
+        const hw = Math.max(o.px * .5, b.w0 + (b.w1 - b.w0) * t);
+        if (Math.abs(dx) < hw) return { k: pfStops(stops, .3 + .55 * t), L: .5 + .35 * Math.sqrt(1 - (dx / hw) ** 2), ch: hw < o.px * 1.1 ? pfStroke(b.lean * 2 * t / b.h, -1) : null };
+      }
+      return null;
+    };
   } else if (type === 'coral') {                                        // branching coral with paler tips and little polyps
     const segs = [], grow = (x, y, a, len, r, d) => { const x2 = x + Math.cos(a) * len, y2 = y + Math.sin(a) * len; segs.push([[x, y, r], [x2, y2, r * .75], d]);
       if (d < 3) { const k = 2 + (R(segs.length) > .6 ? 1 : 0); for (let i = 0; i < k; i++) grow(x2, y2, a + (i / (k - 1 || 1) - .5) * 1.1 + (R(segs.length + 50) - .5) * .4, len * (.62 + R(segs.length + 90) * .2), r * .75, d + 1); } else segs[segs.length - 1].tip = true; };
@@ -15709,8 +15893,8 @@ function itemBox(it) {               // on-screen box: center x, top, bottom, wi
   if (isDecor(it)) { const g = decorGeom(it), w = g.art.w * cwAt(g.fs), h = g.art.h * lhAt(g.fs); return { x: g.x, y0: g.cy - h / 2, y1: g.cy + h / 2, w }; }
   const x = it.x * W, base = duneY(x) + 2 + frontDrop(it, x), gr = plantGrowth(it);
   const h = { kelp: plantSegs(it) * 13, fern: Math.max(3, Math.round(10 * gr)) * 13, grass: 50 * gr + 10, coral: 4 * lhAt(15), moss: 24, carpet: 32,
-    eelgrass: plantSegs(it) * 12, rotala: Math.max(3, Math.round(it.h * 0.55 * gr)) * 11, cabomba: Math.max(3, Math.round(it.h * 0.6 * gr)) * 12 }[it.type] || 30;
-  const w = { fern: 50, coral: 56, moss: 32, carpet: 82, eelgrass: 30, rotala: 34, cabomba: 36 }[it.type] || 36;
+    eelgrass: plantSegs(it) * 12, rotala: Math.max(3, Math.round(it.h * 0.55 * gr)) * 11, cabomba: Math.max(3, Math.round(it.h * 0.6 * gr)) * 12, anemone: (2 + 4.2 * gr) * 12 + 6 }[it.type] || 30;
+  const w = { fern: 50, coral: 56, moss: 32, carpet: 82, eelgrass: 30, rotala: 34, cabomba: 36, anemone: 96 }[it.type] || 36;
   const sc = it.s || 1;               // v20: resized plants
   return { x, y0: base - h * sc, y1: base + 4, w: w * sc };
 }
