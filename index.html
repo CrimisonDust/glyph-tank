@@ -1423,6 +1423,27 @@ const SO_ART = {
 const SO_PAL = { B: '#5c4232', E: '#94705a', F: '#7a5a46', H: '#eadfc8', N: '#b9a58c', W: '#ffffff', S: '#f2e9e4', R: '#b5a898', K: '#7fb069', P: '#d2b48c', D: '#d6ecff' };
 const SO_POSE = {};
 function soPose(k) { if (!SO_POSE[k]) { const A = SO_ART[k]; SO_POSE[k] = mkVis([A.r.map(s => s.padEnd(19))], A.m.map(s => s.padEnd(19)), SO_PAL, SO_PAL.B, {}); } return SO_POSE[k]; }
+/* v29.1: the Duck's letters (Crim, from her goldeneye picture; she picked shape "B" and the lighter greys "2"): a common
+   goldeneye seen from the side, head right. A slate-green head with a yellow eye and a white cheek spot, a short bill, a
+   blue-grey back with a ladder of white bars, white sides, orange feet. b is its body row: floating, that row sits just
+   above the surface line and the feet paddle below it; underwater it swims long and low, wings tucked, feet kicking out
+   behind. Every pose is 19 wide, so it turns and changes pose about the same middle. */
+const DK_ART = {
+  float:  { b: 2, r: ['            .-.', '     .-=-=-=(°.)>', '    <(________)', '        \\ \\'], m: ['            HHH', '     KKWKWKWHYWHB', '    KWWWWWWWWWW', '        O O'] },
+  float2: { b: 2, r: ['            .-.', '     .-=-=-=(°.)>', '    <(________)', '       / /'], m: ['            HHH', '     KKWKWKWHYWHB', '    KWWWWWWWWWW', '       O O'] },
+  swim:   { b: 1, r: ['   .-=-=-=-=-.,-.', '<<(__________(°.)>'], m: ['   KKWKWKWKWKKHHH', 'OOWWWWWWWWWWWHYWHB'] },
+  swim2:  { b: 1, r: ['   .-=-=-=-=-.,-.', '=-(__________(°.)>'], m: ['   KKWKWKWKWKKHHH', 'OOWWWWWWWWWWWHYWHB'] },
+  tip:    { b: 2, r: ['         ^', '        (=)', '        (_)', '       / | \\', '        (°)', '         v'], m: ['         K', '        KWK', '        WWW', '       O H O', '        HYH', '         B'] },
+  tip2:   { b: 2, r: ['         ^', '        (=)', '        (_)', '       \\ | /', '        (°)', '         v'], m: ['         K', '        KWK', '        WWW', '       O H O', '        HYH', '         B'] },
+  preen:  { b: 2, r: ['        .-.', '     .-<(.°)=-=.', '    <(________)', '        \\ \\'], m: ['        HHH', '     KKBHWYHWKWK', '    KWWWWWWWWWW', '        O O'] },
+  preen2: { b: 2, r: ['        .-.', '     .-,(.°)=-=.', '    <(________)', '        \\ \\'], m: ['        HHH', '     KKBHWYHWKWK', '    KWWWWWWWWWW', '        O O'] },
+  flap:   { b: 2, r: ['     \\\\     //', '      \\\\(°.)>/', '        (___)', '        \\ \\'], m: ['     WK     KW', '      WKHYWHBK', '        WWWWW', '        O O'] },
+  flap2:  { b: 2, r: ['', '     --=(°.)>=--', '        (___)', '        \\ \\'], m: ['', '     WKWHYWHBWKW', '        WWWWW', '        O O'] },
+  shake:  { b: 2, r: ["        '   .-. '", "     .-=-=-=(-.)>'", '    <(________)', '        \\ \\'], m: ['        D   HHH D', '     KKWKWKWHKWHBD', '    KWWWWWWWWWW', '        O O'] },
+  shake2: { b: 2, r: ["      '     .-.", "   ' .-=-=-=(-.)>", '    <(________)', '        \\ \\'], m: ['      D     HHH', '   D KKWKWKWHKWHB', '    KWWWWWWWWWW', '        O O'] } };
+const DK_PAL = { H: '#7aa197', K: '#76849c', W: '#f0f2ec', Y: '#f2cf3a', B: '#7a8294', O: '#f5a623', D: '#d6ecff' };
+const DK_POSE = {};
+function dkPose(k) { if (!DK_POSE[k]) { const A = DK_ART[k]; DK_POSE[k] = mkVis([A.r.map(s => s.padEnd(19))], A.m.map(s => s.padEnd(19)), DK_PAL, DK_PAL.W, {}); } return DK_POSE[k]; }
 /* Visitors. w: spawn weight [day, night] (0 = never). zone: where they travel.
    hint: shown in the Fishdex until you meet them. Each one you tap for the first time adds +2% income. */
 const VIS = {
@@ -1452,11 +1473,10 @@ const VIS = {
   // In the tank it lives its own way (otterVisStep): cracks shells on its rock, dives for snacks, grooms and rolls, dozes.
   otter: { R: [soPose('float').R[0]], L: [soPose('float').L[0]],
     speed: 0.22, fs: 13, zone: 'surface', bob: 1.5, bg: 'kelp', name: 'Sea Otter', w: [4, 0], hint: 'Naps on the surface on sunny days.' },
-  duck: mkVis([
-    [' .-----. ', '(_______)', '  \\/ \\/  '],
-    [' .-----. ', '(_______)', '  /\\ /\\  ']],
-    { '\\': '#ff9f1c', '/': '#ff9f1c' }, null, '#e9d8a6',
-    { speed: 0.5, fs: 15, zone: 'under', bg: 'river', name: 'Duck', w: [4, 0], hint: 'Look up during the day.' }),
+  // v29.1: a common goldeneye (DK_ART), floating with its feet paddling; in the tank it lives its own way (duckVisStep):
+  // dives for snacks, tips bottom-up, preens and flaps, crash-dives when tapped.
+  duck: { R: ['float', 'float2'].map(k => dkPose(k).R[0]), L: ['float', 'float2'].map(k => dkPose(k).L[0]),
+    speed: 0.5, fs: 13, zone: 'surface', bg: 'river', name: 'Duck', w: [4, 0], hint: 'Look up during the day.' },
   combjelly: (() => {      // shimmering rainbow rows: each frame shifts the colors
     const lines = [' .-. ', '(:::)', '(:::)', " `-' "];
     const fr = sh => compile(lines, (r, c) => `hsl(${(r * 70 + c * 25 + sh) % 360},90%,72%)`);
@@ -1533,7 +1553,7 @@ const VIS_LORE = {
   turtle: 'An old traveler passing through on its long journey between oceans.', ray: 'A blue-spotted ray that glides just above the sand, waves rippling along the edges of its disc. It fans the sand to dig out crabs and worms, and sometimes buries itself until only its eye and tail show. Tap it and it bolts off in a puff of sand, then hides under the sand nearby.',
   crab: 'Always in a hurry, always sideways: a green shore crab that scuttles in quick bursts, then freezes. It stops to pick at the sand, its eyes pop down and up on their stalks, and now and then it digs itself in backwards until only its eyes show. Tap it and it raises its claws at you, then digs in close by.', octopus: 'Eight arms, three hearts, and strong opinions about your decorations. Resting, it turns pale and bumpy to match the sand; startle it and it flushes dark red. It likes to pick up little treasures and carry them around.',
   jelly: 'No brain, no worries. It squeezes its bell to bob upward, then sinks slowly while the water carries it. The four pink rings showing through its dome are where it makes its eggs.', otter: 'Floats on its back with a favorite shell on its chest. It dives to the sand for a snack, cracks it open on a rock, then grooms and rolls over and over to keep its thick fur dry. Mums carry their pup on their chest. Living the good life.',
-  duck: 'Calm on top, paddling like crazy underneath.', combjelly: 'Rows of tiny hairs scatter light into rainbows as it drifts.',
+  duck: 'Calm on top, paddling like crazy underneath. A goldeneye: it dives with a little hop, swims down on its feet alone, and pops back up like a cork.', combjelly: 'Rows of tiny hairs scatter light into rainbows as it drifts.',
   anglerfish: 'Hangs still in the dark with a glowing lure on its forehead, wiggling it to draw little fish close. When one comes near the light it gulps it in a flash. Tap it and it puts its light out and sinks into the dark, then slowly lights up again.', manta: 'A gentle giant that flies through the water on slow beats of its huge wings. When it finds a cloud of plankton it unrolls the fins on its head into scoops and somersaults through it, mouth wide open. It\'s curious, too: now and then it swims right up to the glass to look at you.',
   diver: 'A curious human, here to see your tank up close. Sometimes waves.', whale: 'So big it barely fits in the far water. A rare and lucky sight.',
   dugong: 'A gentle grazer, cousin to the manatee. It drifts along the seagrass with its nose down and leaves little trails behind it, comes up now and then for a breath, and never travels without its escort of tiny golden fish.',
@@ -5154,7 +5174,7 @@ function spawnVisitor() {
     V.zone === 'far' ? rand(surfY + h / 2 + 30, sandY - h / 2 - 40) : rand(surfY + 80, sandY - 100);
   visitors.push({ type, dir, x: dir > 0 ? -w : W + w, y, y0: y, w, h, t: 0, tapped: false, ph: rand(0, 6), bt: 0 });
 }
-/* a tapped visitor does a loop nearby (crabs, ducks and otters turn back and forth instead) */
+/* a tapped visitor does a loop nearby (visitors on the sand or the surface turn back and forth instead) */
 function startVisitorLoop(v, V) {
   v.loops--;
   if (V.zone === 'sand' || V.zone === 'surface' || V.zone === 'under') { v.loop = { kind: 'turn', t: 0, dur: 2.6, d0: v.dir }; return; }
@@ -5214,7 +5234,7 @@ function updateWorld(dt) {
   if (visitorT <= 0) { visitorT = rand(70, 200); if (visitors.length < 2) spawnVisitor(); }
   for (const v of visitors) {
     const V = VIS[v.type]; v.t += dt;
-    if (!v.loop && v.loops > 0 && v.type !== 'octopus' && v.type !== 'dugong' && v.type !== 'oldturtle' && v.type !== 'shoal' && v.type !== 'jelly' && v.type !== 'manta' && v.type !== 'ray' && v.type !== 'gannet' && v.type !== 'anglerfish' && v.type !== 'otter' && v.type !== 'vampsquid' && v.type !== 'crab' && v.type !== 'ghostcrab') startVisitorLoop(v, V);
+    if (!v.loop && v.loops > 0 && v.type !== 'octopus' && v.type !== 'dugong' && v.type !== 'oldturtle' && v.type !== 'shoal' && v.type !== 'jelly' && v.type !== 'manta' && v.type !== 'ray' && v.type !== 'gannet' && v.type !== 'anglerfish' && v.type !== 'otter' && v.type !== 'vampsquid' && v.type !== 'crab' && v.type !== 'ghostcrab' && v.type !== 'duck') startVisitorLoop(v, V);
     if (v.type === 'octopus') octoVisStep(v, dt);   // v29: it swims its own way (jet pulses, settling; a tap makes it dart)
     else if (v.type === 'dugong') dugongVisStep(v, dt);   // v29: grazes, leaves trails, rises to breathe, keeps its little golden fish
     else if (v.type === 'oldturtle') oldTurtleVisStep(v, dt);   // v29: strokes and glides, rises to breathe, naps on the sand, keeps two cleaner fish
@@ -5227,6 +5247,7 @@ function updateWorld(dt) {
     else if (v.type === 'otter') otterVisStep(v, dt);   // v29.1: floats on its back; dives for a snack and cracks it on its rock, grooms and rolls, dozes; looks at you when tapped
     else if (v.type === 'vampsquid') vampVisStep(v, dt);   // v29.1: drifts on fin flaps, fishes for marine snow; when tapped flashes, puffs a blue cloud and turns into a "pineapple"
     else if (v.type === 'ghostcrab') ghostCrabVisStep(v, dt);   // v29.1: races in bursts, sits in its burrow by the ship, fades in and out; zooms down its burrow when tapped
+    else if (v.type === 'duck') duckVisStep(v, dt);   // v29.1: a goldeneye: paddles, dives for snacks and bobs up, tips bottom-up, preens and flaps; crash-dives when tapped
     else if (v.type === 'crab') crabVisStep(v, dt);   // v29.1: sideways bursts and freezes, picks at the sand, digs itself in; when tapped raises its claws, then digs in nearby
     else if (v.loop) visitorLoop(v, V, dt, k);
     else {
@@ -10274,6 +10295,155 @@ function drawOtterVisitor(v) {
   ctx.save(); ctx.translate(v.x + gx, v.y + gy); ctx.rotate((v.tilt || 0) * hd);
   drawArt(hd > 0 ? a.R[0] : a.L[0], 0, off, fs, 1, SO.glow, 4, FISH_EDGE); ctx.restore();
 }
+/* v29.1: the Duck (Crim, from her goldeneye picture). A diving duck: it paddles in on the surface, its orange feet
+   working below the line, and spends its visit on the real duck's habits, with a little paddling in between:
+   - diving for a snack: a little hop forward, then it goes under head first and swims down long and low, wings tucked,
+     feet kicking, a trail of bubbles; it picks at the sand (puffs of sand) or at a plant (green bits), then bobs back up
+     like a cork, pops out onto the surface and shakes off in a spray of drops;
+   - tipping bottom-up (Crim asked for it, though it's more a mallard's habit): tail in the air, head under, feet paddling;
+   - preening its back; and now and then rising up to flap its wings dry.
+   A tap: it crash-dives with a big splash, darts along underwater toward the middle, pops up nearby, shakes off and carries
+   on. Tapped underwater it just darts. It turns back at the sides and stays while you keep tapping. Each habit sets its
+   own goal (where it dives to), so nothing else moves it. */
+const DK = { life: [45, 70], float: [2.5, 5], hop: 0.45, pick: [1.2, 2.2], shake: 1.4, tip: [3, 5], preen: [3, 5], flap: 1.6, dart: 1.1,
+  swim: 2.2, crash: 3.4, rise: 2.6, glow: 'rgba(240,242,236,0.28)', leaf: '#9fd17a' };
+const dkFloatY = lh => surfY - 0.75 * lh;   // its body row, floating: above the surface line, so the wavy line doesn't hide its white side
+const dkUnder = m => !!m && /^(down|pick|up|crash|dart)$/.test(m.k);   // under the water, long and low
+function dkPoseNow(v) {                  // which letters it shows now
+  const m = v.km, fl = n => Math.floor(v.t / n) % 2;
+  if (!m) return 'float';
+  if (dkUnder(m)) return fl(m.k === 'dart' || m.k === 'crash' ? 0.14 : m.k === 'pick' ? 0.45 : 0.28) ? 'swim2' : 'swim';
+  if (m.k === 'hop') return m.t < DK.hop * 0.4 ? 'float' : 'swim';
+  if (m.k === 'tip') return fl(0.3) ? 'tip2' : 'tip';
+  if (m.k === 'preen') return fl(0.4) ? 'preen2' : 'preen';
+  if (m.k === 'flap') return fl(0.15) ? 'flap2' : 'flap';
+  if (m.k === 'shake') return fl(0.18) ? 'shake2' : 'shake';
+  return fl(m.k === 'in' || m.k === 'out' ? 0.22 : 0.4) ? 'float2' : 'float';
+}
+function dkFloat(v) { const m = v.km; m.k = 'float'; m.t = 0; m.dur = rand(...DK.float); }
+function dkGoal(v, lh) {                 // where it dives to: a plant just ahead now and then, else the sand ahead
+  const m = v.km, ahead = p => (p * W - v.x) * v.dir > -20 && Math.abs(p * W - v.x) < W * 0.3;
+  const pl = state.plants.filter(p => ahead(p.x));
+  if (pl.length && Math.random() < 0.4) { const x = clamp(pick(pl).x * W, W * 0.08, W * 0.92); m.goal = { x, y: duneY(x) - rand(30, 70) * UK, plant: true }; return; }
+  let x = v.x + v.dir * rand(60, 140) * UK;
+  if (x < W * 0.08 || x > W * 0.92) x = v.x - v.dir * rand(60, 140) * UK;
+  x = clamp(x, W * 0.08, W * 0.92); m.goal = { x, y: duneY(x) - 0.9 * lh, plant: false };
+}
+function dkNext(v, leaving, lh) {        // what it does next
+  const m = v.km; m.t = 0;
+  if (leaving) { m.k = 'out'; v.dir = v.x < W / 2 ? -1 : 1; return; }
+  const opts = [['hop', 0.4], ['tip', 0.2], ['preen', 0.25], ['flap', m.last === 'flap' ? 0 : 0.15]];
+  let r = Math.random() * opts.reduce((s, o) => s + o[1], 0), k = opts[0][0];
+  for (const [kk, w] of opts) { r -= w; if (r <= 0) { k = kk; break; } }
+  m.k = m.last = k;
+  if (k === 'hop') dkGoal(v, lh);
+  if (k === 'tip') { m.dur = rand(...DK.tip); gnSplash(v.x, 3, false); }
+  if (k === 'preen') m.dur = rand(...DK.preen);
+  if (k === 'flap') m.dur = DK.flap;
+}
+function dkTap(v, lh) {                  // tapped: a crash-dive, or (already under) a quick dart
+  const m = v.km;
+  for (let i = 0; i < 8; i++) spawnBubble(v.x + rand(-12, 12) * UK, Math.max(surfY + 6, v.y + rand(-6, 10) * UK), rand(0, 0.6));
+  if (v.inside && (v.x > W * 0.65 && v.dir > 0 || v.x < W * 0.35 && v.dir < 0)) v.dir = -v.dir;   // it heads for the middle, so it stays in view
+  m.tapQ = true; m.t = 0;
+  if (dkUnder(m)) { m.k = 'dart'; v.y = Math.max(v.y, surfY + 1.2 * lh); return; }
+  gnSplash(v.x, 12, true);
+  const x = clamp(v.x + v.dir * rand(70, 120) * UK, W * 0.08, W * 0.92);
+  m.k = 'crash'; m.goal = { x, y: Math.min(surfY + rand(55, 90) * UK, duneY(x) - 1.5 * lh), plant: false };
+}
+function duckVisStep(v, dt) {
+  const V = VIS.duck, sp = visSp(V), fs = visFs(V), lh = lhAt(fs), cw = cwAt(fs), k = dt * 60;
+  const m = v.km || (v.km = { k: 'in', t: 0, dur: 0 });
+  if (v.life == null) { v.life = rand(...DK.life); v.tx = rand(0.25, 0.75) * W; v.vx = sp; v.tilt = 0; v.y = dkFloatY(lh); }
+  const hw = 7 * cw;
+  if (v.x - hw > 0 && v.x + hw < W) v.inside = true;
+  const staying = v.stay && T < v.stay, leaving = v.t > v.life && !staying;
+  m.t += dt;
+  if (v.loops > 0) { v.loops = 0; dkTap(v, lh); }
+  const fy = dkFloatY(lh), tail = () => v.x - v.dir * 7 * cw;
+  let vx = 0, ty = fy + Math.sin(v.t * 1.4 + v.ph) * 1.2 * UK, tilt = 0, goal = null;
+  if (m.k === 'in' || m.k === 'out') {  // paddling in (or off), its feet going fast
+    vx = sp * 3.5;
+    if (m.k === 'in' && v.inside && (v.dir > 0 ? v.x > v.tx : v.x < v.tx)) dkFloat(v);
+  } else if (m.k === 'float') {         // paddling about
+    vx = sp * 0.3;
+    if (m.t > m.dur) dkNext(v, leaving, lh);
+  } else if (m.k === 'hop') {           // a little hop forward, then head first into the water
+    const p = Math.min(1, m.t / DK.hop);
+    vx = sp * 1.6; ty = fy - 0.7 * lh * Math.sin(Math.PI * p); tilt = p < 0.4 ? -0.3 : 0.9;
+    if (p >= 1) { m.k = 'down'; m.t = 0; gnSplash(v.x, 5, false); v.y = surfY + 0.6 * lh; }
+  } else if (m.k === 'down' || m.k === 'crash') {   // swimming down to its spot, wings tucked, bubbles streaming off it
+    goal = DK[m.k === 'crash' ? 'crash' : 'swim'];
+    if (Math.random() < dt * (m.k === 'crash' ? 16 : 7)) spawnBubble(tail(), v.y - 0.3 * lh, rand(0, 0.4));
+  } else if (m.k === 'pick') {          // picking at the sand (or at a plant)
+    const G = m.goal, bx = v.x + v.dir * 8 * cw;
+    ty = null; tilt = G.plant ? 0.15 : 0.55; v.x += Math.sin(m.t * 9) * 0.25 * UK * k;
+    if ((m.pt = (m.pt || 0) - dt) <= 0) {
+      m.pt = 0.35;
+      if (G.plant) parts.push({ x: bx + rand(-4, 4) * UK, y: v.y + rand(-4, 4) * UK, vx: rand(-0.3, 0.3) * UK, vy: -rand(0.05, 0.25) * UK, ch: pick(['·', "'", ',']), color: DK.leaf, t: 0, life: rand(0.8, 1.4), a: 0.85 });
+      else raySand(bx, duneY(bx), 3, 5, 0.5);
+    }
+    if (Math.random() < dt * 2) spawnBubble(tail(), v.y - 0.3 * lh, rand(0, 0.3));
+    if (m.t > m.dur) { m.k = 'up'; m.t = 0; }
+  } else if (m.k === 'dart') {          // startled underwater: a quick burst along, feet kicking hard
+    ty = null; vx = sp * (1.4 + 3 * (1 - Math.min(1, m.t / DK.dart)));
+    if (Math.random() < dt * 14) spawnBubble(tail(), v.y + rand(-4, 4) * UK, rand(0, 0.4));
+    if (m.t > DK.dart) { m.k = 'up'; m.t = 0; }
+  } else if (m.k === 'up') {            // bobbing back up like a cork, head first
+    ty = null; tilt = -0.7; vx = sp * 0.6;
+    v.y -= DK.rise * UK * k;
+    if (Math.random() < dt * 6) spawnBubble(tail(), v.y, rand(0, 0.4));
+    if (v.y <= fy + 0.5 * lh) {         // pops out onto the surface, and shakes off
+      v.y = fy - 0.6 * lh; v.tilt = 0; gnSplash(v.x, 6, false);
+      m.k = 'shake'; m.t = 0; m.tapQ = false;
+    }
+  } else if (m.k === 'shake') {         // shaking the water off, drops flying
+    vx = sp * 0.1;
+    if (Math.random() < dt * 10) drops.push({ x: v.x + v.dir * rand(0, 7) * cw, y: surfY - 0.8 * lh, vx: rand(-1, 1) * UK, vy: -rand(1, 2.2) * UK, ch: pick(["'", '.', ',']) });
+    if (m.t > DK.shake) dkFloat(v);
+  } else if (m.k === 'tip') {           // bottom up, head down under the water, feet paddling to stay up
+    vx = sp * 0.05;
+    if (Math.random() < dt * 3) spawnBubble(v.x + rand(-4, 4) * UK, v.y + 3 * lh, rand(0, 0.3));
+    if (m.t > m.dur) { gnSplash(v.x, 3, false); dkFloat(v); }
+  } else if (m.k === 'preen') {         // nibbling through the feathers on its back
+    vx = sp * 0.08;
+    if (m.t > m.dur) dkFloat(v);
+  } else if (m.k === 'flap') {          // rises up on the water and flaps its wings dry
+    vx = 0; ty = fy - 0.35 * lh;
+    if (Math.random() < dt * 12) drops.push({ x: v.x + rand(-7, 7) * cw * 0.6, y: surfY - 0.6 * lh, vx: rand(-1.2, 1.2) * UK, vy: -rand(1, 2.4) * UK, ch: pick(["'", '.', ',']) });
+    if (m.t > m.dur) dkFloat(v);
+  }
+  if (goal) {                           // under the water it swims straight to its own spot (nothing else steers it)
+    const G = m.goal, dx = G.x - v.x, dy = G.y - v.y, d = Math.hypot(dx, dy), st = goal * UK * k;
+    ty = null; vx = 0; v.vx = 0;
+    if (Math.abs(dx) > cw) v.dir = dx > 0 ? 1 : -1;
+    tilt = clamp(Math.atan2(dy, Math.abs(dx) + 1), -0.9, 0.9);
+    if (d <= st || d < 3 * UK) {
+      v.x = G.x; v.y = G.y;
+      if (m.k === 'crash') { m.k = 'dart'; m.t = 0; }
+      else { m.k = 'pick'; m.t = 0; m.dur = rand(...DK.pick); m.pt = 0; }
+    } else { v.x += dx / d * st; v.y += dy / d * st; }
+  }
+  const under = dkUnder(m);
+  if (!leaving && v.inside && !under && m.k !== 'out') {   // on the surface it turns back at the sides (nearer the middle while you keep tapping)
+    const e = staying ? 0.1 : 0.02;
+    if (v.x - hw < W * e && v.dir < 0) v.dir = 1; else if (v.x + hw > W * (1 - e) && v.dir > 0) v.dir = -1;
+  }
+  if (under && (v.x < W * 0.06 && v.dir < 0 || v.x > W * 0.94 && v.dir > 0)) { if (m.k === 'dart') v.dir = -v.dir; else vx = 0; }   // under the water it stays in the tank
+  if (under) v.y = Math.min(v.y, duneY(v.x) - 0.9 * lh);
+  v.tilt += (tilt - v.tilt) * Math.min(1, dt * 3);
+  v.vx += (vx - v.vx) * Math.min(1, dt * (m.k === 'dart' ? 8 : 2));
+  v.x += v.dir * v.vx * (staying && !under ? 0.5 : 1) * k;
+  if (ty != null) v.y += (ty - v.y) * Math.min(1, dt * 4);
+  const a = dkPose(dkPoseNow(v)).R[0]; v.w = a.w * cw; v.h = a.h * lh;   // what a tap finds
+}
+function drawDuckVisitor(v) {
+  const fs = visFs(VIS.duck), lh = lhAt(fs), k = dkPoseNow(v), a = dkPose(k);
+  const [gx, gy] = v.y > surfY + 6 ? gradAt(v.x, v.y) : [0, 0];
+  const off = (a.R[0].h / 2 - DK_ART[k].b - 0.5) * lh;   // the sprite's middle, from its body row
+  ctx.save(); ctx.translate(v.x + gx, v.y + gy); ctx.rotate((v.tilt || 0) * v.dir);
+  drawArt(v.dir > 0 ? a.R[0] : a.L[0], 0, off, fs, 1, DK.glow, 4, FISH_EDGE); ctx.restore();
+}
 /* v29: the Reef Shoal (Crim, from real anthias): a ball of about 35 fish, orange-gold females and a few pink-violet males,
    each its own glyph. They wheel round the ball's middle as one, on a ring seen from slightly above, so the far side swims
    the other way (drawn dimmer, behind); now and then the wheel slows and turns the other way, and the ball slowly pulses in
@@ -10392,6 +10562,7 @@ function drawVisitor(v) {
   if (v.type === 'gannet') { drawGannetVisitor(v); return; }
   if (v.type === 'anglerfish') { drawAnglerVisitor(v); return; }
   if (v.type === 'otter') { drawOtterVisitor(v); return; }
+  if (v.type === 'duck') { drawDuckVisitor(v); return; }
   if (v.type === 'vampsquid') { drawVampVisitor(v); return; }
   if (v.type === 'crab') { drawCrabVisitor(v); return; }
   if (v.type === 'ghostcrab') { drawGhostCrabVisitor(v); return; }
@@ -12911,21 +13082,36 @@ function pfOtter() {                    // a sea otter floating on its back, a s
   };
   return M;
 }
-function pfDuck() {                     // a duck seen from the side: round body, neck and head, a flat orange bill, feet paddling below
-  const C = '#e9d8a6', O = '#ff9f1c', M = { x0: -1.05, x1: 1.35, y0: -1.0, y1: .9, ax: 0, ay: -.05 };
+/* v29.1: the Duck up close, redrawn to match its tank letters (Crim's goldeneye): a big puffy slate-green head with a
+   yellow eye and a round white cheek spot, a short grey bill, a white neck and sides, a blue-grey back and folded wing
+   with a ladder of white bars, orange feet paddling below. o.st.under: diving, long and low, the head stretched forward
+   and the feet kicking out behind. */
+function pfDuck() {
+  const H = '#7aa197', K = '#6c7a92', Wh = '#f0f2ec', Y = '#f2cf3a', B = '#8a92a4', O = '#f5a623', M = { x0: -1.35, x1: 1.4, y0: -1.0, y1: .9, ax: 0, ay: -.05 };
   M.sample = (x, y, o) => {
-    const rm = o.px * .5;
-    { const eh = pfEye(x, y, .78, -.68, .05, o, '#1a1208'); if (eh) return eh; }
-    { const f = pfLeaf(x, y, .9, -.6, .15, .38, .07, .4); if (f) return { k: O, L: .85 - .2 * f.v, ch: Math.abs(f.v) < .15 ? '-' : null }; }
-    { const b = pfBlob(x, y, .7, -.62, .24, .2, C); if (b) return b; }
-    { const h = pfArm([[.62, -.45, .14], [.5, -.18, .17]], x, y, C); if (h) return h; }
-    { const f = pfLeaf(x, y, .35, -.12, Math.PI + .12, .9, .16, .7); if (f) return { k: [C, .3, '#b9a87a'], L: .6 + .25 * (1 - Math.abs(f.v)), ch: Math.abs(f.v) > .6 ? '~' : null }; }   // folded wing
-    { const b = pfBlob(x, y, -.05, -.05, .78, .34, C); if (b) return b; }
-    { const f = pfLeaf(x, y, -.7, -.15, Math.PI + .5, .35, .1); if (f) return { k: C, L: .7 }; }   // tail tip
-    for (const s of [0, 1]) {
-      const ph = o.t * 4 + s * Math.PI, kx = Math.sin(ph) * .2, fx = -.1 + s * .1 + kx * .5;
-      { const h = pfLeg([[-.05 + s * .1, .25, .04], [fx, .55, .03]], x, y, rm, O, .8); if (h) return h; }
-      const f = pfLeaf(x, y, fx, .55, Math.PI - .2 + Math.cos(ph) * .5, .3, .1, .4); if (f) return { k: s ? [O, .3, '#c06a00'] : O, L: .8, ch: ':' };
+    const rm = o.px * .5, u = o.st && o.st.under ? 1 : 0;
+    const hx = .7 + .28 * u, hy = -.62 + .34 * u;   // the head: up on its neck, or stretched forward underwater
+    { const eh = pfEye(x, y, hx + .06, hy - .06, .05, o, Y); if (eh) return eh; }
+    if (Math.hypot((x - hx - .13) / .07, (y - hy - .08) / .06) < 1) return { k: Wh, L: .95, ch: 'o' };   // the white cheek spot
+    { const f = pfLeaf(x, y, hx + .2, hy + .03, .25, .2, .07, .4); if (f) return { k: B, L: .7 }; }   // short bill
+    { const b = pfBlob(x, y, hx, hy, .26, .23, H); if (b) return b; }   // big puffy head
+    { const h = pfArm([[hx - .08, hy + .17, .14], [.45 + .2 * u, -.18 + .1 * u, .17]], x, y, Wh); if (h) return h; }   // white neck and breast
+    { const f = pfLeaf(x, y, .4, -.2 + .05 * u, Math.PI + .1 - .08 * u, .95 + .15 * u, .15, .7);   // folded wing: blue-grey, a ladder of white bars
+      if (f) { const bar = f.v < -.05 && Math.sin(x * 26) > .35; return { k: bar ? Wh : K, L: .6 + .25 * (1 - Math.abs(f.v)), ch: bar ? '=' : Math.abs(f.v) > .6 ? '~' : null }; } }
+    { const b = pfBlob(x, y, -.05, -.05 + .02 * u, .78 + .1 * u, .34 - .04 * u, Wh);   // white sides under a blue-grey back, white bars where they meet
+      if (b) { if (y < -.2) { const bar = y > -.28 && Math.sin(x * 26) > .35; b.k = bar ? Wh : K; if (bar) b.ch = '='; } return b; } }
+    { const f = pfLeaf(x, y, -.7 - .1 * u, -.15, Math.PI + .5 - .4 * u, .35, .1); if (f) return { k: K, L: .7 }; }   // tail
+    for (const s of [0, 1]) {               // feet: paddling below, or kicking out behind underwater
+      const ph = o.t * (u ? 7 : 4) + s * Math.PI;
+      if (u) {
+        const fx = -.8 - .05 * s, fy = .12 + Math.sin(ph) * .14 + s * .05;
+        { const h = pfLeg([[-.55, .2, .04], [fx, fy, .03]], x, y, rm, O, .8); if (h) return h; }
+        const f = pfLeaf(x, y, fx, fy, Math.PI + Math.cos(ph) * .5, .3, .1, .4); if (f) return { k: s ? [O, .3, '#c06a00'] : O, L: .8, ch: ':' };
+      } else {
+        const fx = -.1 + s * .1 + Math.sin(ph) * .1;
+        { const h = pfLeg([[-.05 + s * .1, .25, .04], [fx, .55, .03]], x, y, rm, O, .8); if (h) return h; }
+        const f = pfLeaf(x, y, fx, .55, Math.PI - .2 + Math.cos(ph) * .5, .3, .1, .4); if (f) return { k: s ? [O, .3, '#c06a00'] : O, L: .8, ch: ':' };
+      }
     }
     return null;
   };
@@ -13770,10 +13956,11 @@ function fwCritter(kind, it) {
       bury: it.rm ? it.rm.bury : 0,   // v29.1: how far under the sand the Stingray is
       gulp: !!(it.am && (it.am.k === 'lunge' || it.am.k === 'chew')), lit: it.am ? it.am.light : 1,   // v29.1: the Anglerfish's mouth shut on a catch, how bright its lure is
       ...(it.type === 'otter' ? soCloseSt(it) : {}),   // v29.1: what the Sea Otter is doing (rock, doze, pup, kelp, belly down)
+      ...(it.type === 'duck' ? { under: dkUnder(it.km) || !!(it.km && it.km.k === 'hop' && it.km.t > DK.hop * 0.4) } : {}),   // v29.1: the Duck diving, long and low
       ...(it.type === 'crab' && it.cm ? { walk: /dash|flee|sink/.test(it.cm.k), up: it.cm.k === 'up', pick: it.cm.k === 'pick', tuck: it.cm.tuck > 0, bury: it.cm.bury } : {}),   // v29.1: what the Crab is doing
       ...(it.type === 'ghostcrab' && it.gm ? { walk: /dash|go|zoom/.test(it.gm.k) } : {}),   // v29.1: the Ghost Crab Captain's legs run when it does
       ...(it.type === 'vampsquid' && it.vm ? { pine: it.vm.k === 'pine', open: it.vm.k === 'unpine' || it.vm.k === 'flash' ? 0 : it.vm.open, flash: it.vm.flash, beat: it.vm.fp } : {}) },   // v29.1: the Vampire Squid's cape, pineapple and arm-tip flash
-    rot: it.type === 'dugong' || it.type === 'oldturtle' || it.type === 'manta' || it.type === 'ray' || it.type === 'otter' ? (it.tilt || 0) * (it.dir || 1) : 0 };   // v29: the Dugong, the Old Turtle (and the Manta's rolls) tilt as in the tank
+    rot: it.type === 'dugong' || it.type === 'oldturtle' || it.type === 'manta' || it.type === 'ray' || it.type === 'otter' || it.type === 'duck' ? (it.tilt || 0) * (it.dir || 1) : 0 };   // v29: the Dugong, the Old Turtle (and the Manta's rolls) tilt as in the tank
 }
 const fwCritterDims = G => [G.sw, G.sw * (G.M.y1 - G.M.y0) / (G.M.x1 - G.M.x0)];
 function fwPlaceCritter(kind, it, Z, dt) {
