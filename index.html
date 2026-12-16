@@ -1444,6 +1444,27 @@ const DK_ART = {
 const DK_PAL = { H: '#7aa197', K: '#76849c', W: '#f0f2ec', Y: '#f2cf3a', B: '#7a8294', O: '#f5a623', D: '#d6ecff' };
 const DK_POSE = {};
 function dkPose(k) { if (!DK_POSE[k]) { const A = DK_ART[k]; DK_POSE[k] = mkVis([A.r.map(s => s.padEnd(19))], A.m.map(s => s.padEnd(19)), DK_PAL, DK_PAL.W, {}); } return DK_POSE[k]; }
+/* v29.1: the Whale's letters (Crim, from her humpback pictures; she picked shape "A"): a long humpback seen from the side,
+   head right. A charcoal back (the : letters) with a pale rim so it reads on the blue, a small hump far back, dim · bumps
+   on the flat head (round o's read as extra eyes), one white eye at the corner of the long mouth line, pale throat grooves
+   (=) and belly (,), and a long white flipper hanging down and back. Two frames: the flukes up, then down. The calf is the
+   same shape, small and lighter grey. */
+const WH_ART = {
+  swim: ["                _.-^---------------.._          ", "  .        _.-'':::::::::::::::::::::::`'-.·.·. ", " '=-..__.-':::::::::::::::::::::::::::::·:::·`. ",
+    "   `--..__::::::::::::::::::::::::::::::°.___.-)", "          `--..,,,,,,,,,,,,,,=================='", "                            //'/ `--..____..--' ",
+    "                          //'/                  ", "                         `-'                    "],
+  swim2: ["                _.-^---------------.._          ", "           _.-'':::::::::::::::::::::::`'-.·.·. ", "  .-..__.-':::::::::::::::::::::::::::::·:::·`. ",
+    " ,=-..__::::::::::::::::::::::::::::::::°.___.-)", " '        `--..,,,,,,,,,,,,,,=================='", "                            //'/ `--..____..--' ",
+    "                          //'/                  ", "                         `-'                    "],
+  calf: ["      _.-^--._    ", " .=-.'::::::·`.   ", " '=-..,,,===°_.)  ", "         //`-'    "],
+  calf2: ["      _.-^--._    ", "  .-.'::::::·`.   ", " ,=-..,,,===°_.)  ", " '       //`-'    "] };
+const WH_PAL = { t: '#2c3644', r: '#a9bacd', k: '#8a9bb0', e: '#ffffff', g: '#c3d2dc', b: '#e6edf1', f: '#f6f9fa' };   // back, rim, bumps, eye, grooves, belly, flipper
+const WH_CALF_PAL = { t: '#56677a', r: '#c4d1dc', k: '#a4b3c2', e: '#ffffff', g: '#d3dee6', b: '#eef3f6', f: '#f8fbfc' };
+const whMask = (lines, calf) => lines.map((l, r) => l.split('').map((ch, c) => ch === ' ' ? ' ' : ch === ':' ? 't' : ch === '°' ? 'e' : ch === '·' ? 'k' :
+  ch === '/' || (!calf && r === lines.length - 1) ? 'f' : c < 4 ? 'r' : ch === ',' || (ch === '=' && r >= (calf ? 2 : 3)) ? 'g' : r >= (calf ? 2 : 3) ? 'b' : 'r').join(''));
+const WH_POSE = {};
+function whPose(k) { if (!WH_POSE[k]) { const calf = k.startsWith('calf'), n = calf ? 18 : 48, l = WH_ART[k].map(s => s.padEnd(n).slice(0, n)), P = calf ? WH_CALF_PAL : WH_PAL;
+  WH_POSE[k] = mkVis([l], whMask(l, calf), P, P.r, {}); } return WH_POSE[k]; }
 /* Visitors. w: spawn weight [day, night] (0 = never). zone: where they travel.
    hint: shown in the Fishdex until you meet them. Each one you tap for the first time adds +2% income. */
 const VIS = {
@@ -1496,14 +1517,10 @@ const VIS = {
     ['      ___      ', '>==={[___]}=(@)']],
     { '_': '#ffd166', '[': '#ffd166', ']': '#ffd166', '{': '#ffd166', '}': '#ffd166', '(': '#bde0fe', ')': '#bde0fe', '@': '#bde0fe', '>': '#4cc9f0' }, null, '#adb5bd',
     { speed: 0.4, fs: 15, zone: 'mid', bubbles: true, bg: 'ruins', name: 'Diver', w: [1.2, 0], hint: 'Very rare. Daytime only.' }),
-  // v27: drawn to match its close-up: a humpback with knobs on its long flat head, a small hump far back, a long mouth
-  // line over a pleated throat, a long pale flipper, and flat flukes at the end of the tail; slate above, pale below
-  whale: mkVis([
-    ['               __..-----------.._      ', "  __      _.-''^                 `'o.  ", " \\  `---'                      o  ° `. ", " /__.--.__          ___________=======)", "          `--.___.-'=====.-'========-' ", "                    `\\\\  \\_______.-'   ", "                      `\\__\\            "],
-    ['               __..-----------.._      ', "  _       _.-''^                 `'o.  ", " / `----'                      o  ° `. ", " \\__.--.__          ___________=======)", "          `--.___.-'=====.-'========-' ", "                   `\\\\  \\_______.-'    ", "                     `\\__\\             "]],
-    ['               tttttttttttttttttt      ', '  tt      tttttt                 tttt  ', ' tt  tttt                      t  e tt ', ' tttttttttt          tttttttttttbbbbbbt', '          ttttttttbbbbbbbbbbbbbbbbbbbb ', '                    ffff fffffbbbbbb   ', '                      fffff            '],
-    { t: '#86aac2', b: '#e2edf1', f: '#d6e4ea', e: '#1b2630' }, '#86aac2',
-    { speed: 0.16, fs: 22, zone: 'far', far: 0.16, name: 'Whale', w: [0.4, 0.4], hint: 'Extremely rare. Watch the far water.' }),
+  // v29.1: a humpback (WH_ART), Crim's shape "A"; its letters here are it swimming (the Fishdex shows that). It passes
+  // through the far water behind the fish in its own way (whaleVisStep): lazy tail strokes, sings, blows, brings its calf.
+  whale: { R: ['swim', 'swim2'].map(k => whPose(k).R[0]), L: ['swim', 'swim2'].map(k => whPose(k).L[0]),
+    speed: 0.16, fs: 20, zone: 'far', far: 0.9, name: 'Whale', w: [0.4, 0.4], hint: 'Extremely rare. Watch the far water.' },
   // v29: from the Reef Fund at 50,000 given. Redrawn from Crim's two dugong GIFs: a long body thickest up front, no back
   // fin, a whale-like fluke with pointed tips, a small paddle flipper, a small eye, nostrils on top, and the snout bent
   // straight down onto a pale bristly pad. Slate grey above, fading to a pinkish belly. It moves its own way (dugongVisStep).
@@ -1555,7 +1572,7 @@ const VIS_LORE = {
   jelly: 'No brain, no worries. It squeezes its bell to bob upward, then sinks slowly while the water carries it. The four pink rings showing through its dome are where it makes its eggs.', otter: 'Floats on its back with a favorite shell on its chest. It dives to the sand for a snack, cracks it open on a rock, then grooms and rolls over and over to keep its thick fur dry. Mums carry their pup on their chest. Living the good life.',
   duck: 'Calm on top, paddling like crazy underneath. A goldeneye: it dives with a little hop, swims down on its feet alone, and pops back up like a cork.', combjelly: 'Rows of tiny hairs scatter light into rainbows as it drifts.',
   anglerfish: 'Hangs still in the dark with a glowing lure on its forehead, wiggling it to draw little fish close. When one comes near the light it gulps it in a flash. Tap it and it puts its light out and sinks into the dark, then slowly lights up again.', manta: 'A gentle giant that flies through the water on slow beats of its huge wings. When it finds a cloud of plankton it unrolls the fins on its head into scoops and somersaults through it, mouth wide open. It\'s curious, too: now and then it swims right up to the glass to look at you.',
-  diver: 'A curious human, here to see your tank up close. Sometimes waves.', whale: 'So big it barely fits in the far water. A rare and lucky sight.',
+  diver: 'A curious human, here to see your tank up close. Sometimes waves.', whale: 'A humpback whale, so big it barely fits in the far water. Long white flippers, a knobbly head, and a song you can almost feel through the glass: it hangs head-down while the notes ripple out, and the fish stop to listen. Now and then it rises to blow, or brings its calf along. Tap it and it sings you a little of its song. A rare and lucky sight.',
   dugong: 'A gentle grazer, cousin to the manatee. It drifts along the seagrass with its nose down and leaves little trails behind it, comes up now and then for a breath, and never travels without its escort of tiny golden fish.',
   ghostcrab: 'Still keeping watch over its old ship. The fastest crab there is: it races over the sand in bursts and stops dead, digs a burrow beside the ship and sits in the doorway with just its tall eyes and its hat showing, and now and then fades almost away. Tap it and it zooms down its burrow. It never lets go of the hat.', gannet: 'Folds its wings and plunges in like an arrow, chases a fish under the water, then bobs up to float and swallow it.',
   boneworm: 'Tiny glowing worms that make their homes in old whale bones.', vampsquid: 'Not quite a squid, and not a vampire. It drifts through the dark on slow flaps of its two ear-like fins, and lets out one long thin filament to catch falling marine snow. Startle it and its arm tips flash, it puffs out a cloud of glowing blue instead of ink, then pulls its cape up over itself inside out, all soft spines, like a pineapple.',
@@ -5234,7 +5251,7 @@ function updateWorld(dt) {
   if (visitorT <= 0) { visitorT = rand(70, 200); if (visitors.length < 2) spawnVisitor(); }
   for (const v of visitors) {
     const V = VIS[v.type]; v.t += dt;
-    if (!v.loop && v.loops > 0 && v.type !== 'octopus' && v.type !== 'dugong' && v.type !== 'oldturtle' && v.type !== 'shoal' && v.type !== 'jelly' && v.type !== 'manta' && v.type !== 'ray' && v.type !== 'gannet' && v.type !== 'anglerfish' && v.type !== 'otter' && v.type !== 'vampsquid' && v.type !== 'crab' && v.type !== 'ghostcrab' && v.type !== 'duck') startVisitorLoop(v, V);
+    if (!v.loop && v.loops > 0 && v.type !== 'octopus' && v.type !== 'dugong' && v.type !== 'oldturtle' && v.type !== 'shoal' && v.type !== 'jelly' && v.type !== 'manta' && v.type !== 'ray' && v.type !== 'gannet' && v.type !== 'anglerfish' && v.type !== 'otter' && v.type !== 'vampsquid' && v.type !== 'crab' && v.type !== 'ghostcrab' && v.type !== 'duck' && v.type !== 'whale') startVisitorLoop(v, V);
     if (v.type === 'octopus') octoVisStep(v, dt);   // v29: it swims its own way (jet pulses, settling; a tap makes it dart)
     else if (v.type === 'dugong') dugongVisStep(v, dt);   // v29: grazes, leaves trails, rises to breathe, keeps its little golden fish
     else if (v.type === 'oldturtle') oldTurtleVisStep(v, dt);   // v29: strokes and glides, rises to breathe, naps on the sand, keeps two cleaner fish
@@ -5248,6 +5265,7 @@ function updateWorld(dt) {
     else if (v.type === 'vampsquid') vampVisStep(v, dt);   // v29.1: drifts on fin flaps, fishes for marine snow; when tapped flashes, puffs a blue cloud and turns into a "pineapple"
     else if (v.type === 'ghostcrab') ghostCrabVisStep(v, dt);   // v29.1: races in bursts, sits in its burrow by the ship, fades in and out; zooms down its burrow when tapped
     else if (v.type === 'duck') duckVisStep(v, dt);   // v29.1: a goldeneye: paddles, dives for snacks and bobs up, tips bottom-up, preens and flaps; crash-dives when tapped
+    else if (v.type === 'whale') whaleVisStep(v, dt);   // v29.1: a humpback: lazy tail strokes, sings with the fish listening, blows at the surface, sometimes a calf; tail up as it leaves
     else if (v.type === 'crab') crabVisStep(v, dt);   // v29.1: sideways bursts and freezes, picks at the sand, digs itself in; when tapped raises its claws, then digs in nearby
     else if (v.loop) visitorLoop(v, V, dt, k);
     else {
@@ -10444,6 +10462,95 @@ function drawDuckVisitor(v) {
   ctx.save(); ctx.translate(v.x + gx, v.y + gy); ctx.rotate((v.tilt || 0) * v.dir);
   drawArt(v.dir > 0 ? a.R[0] : a.L[0], 0, off, fs, 1, DK.glow, 4, FISH_EDGE); ctx.restore();
 }
+/* v29.1: the Whale (Crim, from her humpback pictures). A humpback passing slowly through the far water, behind the fish:
+   lazy up-and-down strokes of its tail, turning back at the sides. Once a visit it stops and sings: it tips head-down and
+   hangs there while notes and soft rings ripple out through the tank, and the fish nearby stop to listen. Once a visit it
+   rises until its back is at the surface and blows a misty spout. One visit in four it's a mother, her small pale calf
+   riding just above her back. When it leaves it tips nose-down, its tail lifts, and it sinks away into the blue. A tap: a
+   short song, and it stays while you keep tapping. */
+const WH = { life: [75, 100], stroke: 1.7, in: 5, turnAt: 0.8, singAt: [20, 34], sing: [9, 13], tapSing: [4.5, 6], tilt: 0.42, tapTilt: 0.25, note: [0.45, 0.8], ringT: 2.2,
+  hear: 300, blowAt: [40, 58], rise: 0.5, blow: 4.5, puffs: [0.4, 2.6], calf: 0.25, calfFs: 0.8, fluke: 5, alpha: 0.9, glow: 'rgba(169,186,205,0.3)', noteCol: '#d6ecff', spray: '#e8f6ff' };
+const WH_HOLE = [16, -3], WH_HEAD = [21, -1], WH_CALF_AT = [3, -5.6], WH_CALF_UP = [33, 0];   // the blowhole, its head, where the calf rides and where it surfaces beside her: in cells from its middle (facing right)
+function whPt(v, P) {                    // a point on its letters, turned with its tilt
+  const fs = visFs(VIS.whale), px = v.dir * P[0] * cwAt(fs), py = P[1] * lhAt(fs), a = (v.tilt || 0) * v.dir;
+  return [v.x + px * Math.cos(a) - py * Math.sin(a), v.y + px * Math.sin(a) + py * Math.cos(a)];
+}
+function whSing(v, dur, tilt) { const m = v.wm; m.k = 'sing'; m.t = 0; m.dur = dur; m.tiltTo = tilt; m.nt = 0.5; m.rt = 0.8; m.heard = new Set(); }
+function whaleVisStep(v, dt) {
+  const V = VIS.whale, sp = visSp(V), fs = visFs(V), lh = lhAt(fs), k = dt * 60;
+  const m = v.wm || (v.wm = { k: 'in', t: 0, a: 1, singAt: rand(...WH.singAt), blowAt: rand(...WH.blowAt), sung: false, blown: false, cy: v.y, stay0: v.stay });
+  if (v.life == null) { v.life = rand(...WH.life); v.tilt = 0; v.vx = sp * WH.in; if (Math.random() < WH.calf) v.calf = { x: v.x, y: v.y - 6 * lh, ph: rand(0, 6) }; }
+  m.t += dt;
+  const staying = v.stay && T < v.stay, leaving = v.t > v.life && !staying;
+  if (v.stay !== m.stay0) {              // tapped: a short song (after its blow, if it's at the surface)
+    m.stay0 = v.stay;
+    if (m.k === 'sing') m.dur = Math.max(m.dur, m.t + 3);
+    else if (m.k === 'rise' || m.k === 'blow') m.tapQ = true;
+    else { if (m.k === 'fluke') m.k = 'swim'; whSing(v, rand(...WH.tapSing), WH.tapTilt); }
+  }
+  let vx = sp, ty = m.cy + Math.sin(v.t * Math.PI / WH.stroke + v.ph) * 3 * UK, tilt = 0;
+  if (m.k === 'in') {                    // swimming in from the side (it would take minutes at its lazy pace)
+    vx = sp * WH.in;
+    if (v.x > W * 0.2 && v.x < W * 0.8) m.k = 'swim';
+  } else if (m.k === 'swim') {           // lazy strokes; it turns back at the sides
+    if (leaving) { m.k = 'fluke'; m.t = 0; }
+    else if (!m.sung && v.t > m.singAt) { m.sung = true; whSing(v, rand(...WH.sing), WH.tilt); }
+    else if (!m.blown && v.t > m.blowAt) { m.blown = true; m.k = 'rise'; m.t = 0; }
+    else if (v.x > W * WH.turnAt && v.dir > 0 || v.x < W * (1 - WH.turnAt) && v.dir < 0) { v.dir = -v.dir; v.vx = 0; }
+    if (staying) vx *= 0.5;
+  } else if (m.k === 'sing') {           // hangs head-down, singing: notes and rings ripple out, nearby fish stop to listen
+    vx = 0; tilt = m.tiltTo;
+    const [hx, hy] = whPt(v, WH_HEAD);
+    if ((m.nt -= dt) <= 0) { m.nt = rand(...WH.note);
+      parts.push({ x: hx + rand(-20, 20) * UK, y: hy + rand(-10, 10) * UK, vx: rand(-0.25, 0.25) * UK, vy: -rand(0.2, 0.4) * UK, ch: pick(['♪', '♫']), color: WH.noteCol, t: 0, life: rand(2.8, 3.8), glow: 1, fs: 15, fi: 1, a: 0.9 }); }
+    if ((m.rt -= dt) <= 0) { m.rt = WH.ringT; addRings(hx, hy, true); }
+    if (m.t > 1) for (const f of state.fish) {
+      if (m.heard.has(f.id) || f.hide || isAsleep(f) || Math.random() > dt * 0.9 || Math.hypot(f.x - hx, f.y - hy) > WH.hear * UK) continue;
+      m.heard.add(f.id); setEmo(f, '♪', WH.noteCol, 1.8, 'pop'); f.vx *= 0.3; f.vy *= 0.3;   // a moment's pause to listen; its own plans carry on
+    }
+    if (m.t > m.dur) { m.k = 'swim'; m.t = 0; }
+  } else if (m.k === 'rise') {           // up to the surface, its back just at the waterline
+    vx = sp * 0.5; ty = surfY + v.h / 2 - 0.4 * lh;
+    if (Math.abs(v.y - ty) < 2 * UK) { m.k = 'blow'; m.t = 0; m.puffs = [...WH.puffs]; }
+  } else if (m.k === 'blow') {           // a misty spout or two from its blowhole, then back down
+    vx = sp * 0.3; ty = surfY + v.h / 2 - 0.4 * lh;
+    if (m.puffs.length && m.t > m.puffs[0]) {
+      m.puffs.shift(); const [hx] = whPt(v, WH_HOLE);
+      for (let i = 0; i < 34; i++) drops.push({ x: hx + rand(-5, 5) * UK, y: surfY - 3, vx: rand(-0.6, 0.6) * UK, vy: -rand(3.5, 6.5) * UK, ch: pick([':', "'", '.', ',', '°']) });
+      for (let i = 0; i < 10; i++) parts.push({ x: hx + rand(-16, 16) * UK, y: surfY - rand(25, 75) * UK, vx: rand(-0.2, 0.2) * UK, vy: -0.05 * UK, ch: pick(['·', '.', "'"]), color: WH.spray, t: -rand(0, 0.4), life: rand(1.6, 2.6), glow: 1, fs: 12, fi: 1, a: 0.75 });
+      disturb(hx, surfY + 3, 2, 4); addRings(hx, surfY + 6, false);
+    }
+    if (m.t > WH.blow) { m.k = 'swim'; m.t = 0; if (m.tapQ) { m.tapQ = false; whSing(v, rand(...WH.tapSing), WH.tapTilt); } }
+  } else if (m.k === 'fluke') {          // leaving: nose down, tail up, and it sinks away into the blue
+    vx = sp * 0.8; tilt = 0.55; ty = null;
+    v.y += 0.35 * UK * k; m.a = Math.max(0, 1 - m.t / WH.fluke);
+    if (m.a <= 0) { v.x = -1e5; return; }   // gone (pruned)
+  }
+  if (m.k !== 'fluke') m.a = Math.min(1, m.a + dt);
+  if (ty != null) {
+    if (m.k === 'swim' || m.k === 'rise') tilt = clamp((ty - v.y) * 0.003, -0.18, 0.18);   // nose up as it rises, down as it goes back down
+    v.y += clamp((ty - v.y) * Math.min(1, dt * 1.2), -WH.rise * UK * k, WH.rise * UK * k);
+  }
+  v.tilt += (tilt - v.tilt) * Math.min(1, dt * (m.k === 'sing' ? 0.9 : 1.5));
+  v.vx += (vx - v.vx) * Math.min(1, dt * 0.8);
+  v.x += v.dir * v.vx * k;
+  if (v.calf) {                          // the calf rides just above her back, a little behind her movements
+    const c = v.calf, up = m.k === 'rise' || m.k === 'blow', clh = lhAt(fs * WH.calfFs);   // when she goes up to blow, it surfaces just ahead of her head
+    const [cx, cy] = whPt(v, up ? WH_CALF_UP : WH_CALF_AT), ty = up ? surfY + 1.6 * clh : Math.max(surfY + 2.5 * clh, cy);
+    c.x += (cx - c.x) * Math.min(1, dt * 1.5);
+    c.y += (ty + Math.sin(T * 1.1 + c.ph) * 3 * UK - c.y) * Math.min(1, dt * 1.5);
+  }
+}
+const whPoseNow = v => v.wm && v.wm.k === 'fluke' ? 'swim' : v.wm && v.wm.k === 'sing' ? 'swim2' : Math.floor(v.t / WH.stroke) % 2 ? 'swim2' : 'swim';
+function drawWhaleVisitor(v) {
+  const fs = visFs(VIS.whale), m = v.wm, a = whPose(whPoseNow(v)), [gx, gy] = gradAt(v.x, v.y);
+  const al = WH.alpha * (0.6 + 0.4 * LIGHT) * (m ? m.a : 1);
+  if (al <= 0.01) return;
+  ctx.save(); ctx.translate(v.x + gx, v.y + gy); ctx.rotate((v.tilt || 0) * v.dir);
+  drawArt(v.dir > 0 ? a.R[0] : a.L[0], 0, 0, fs, al, WH.glow, 4, FISH_EDGE); ctx.restore();
+  if (v.calf) { const c = v.calf, ca = whPose(Math.floor(v.t / 1.1) % 2 ? 'calf2' : 'calf');
+    drawArt(v.dir > 0 ? ca.R[0] : ca.L[0], c.x + gx, c.y + gy, fs * WH.calfFs, al, WH.glow, 4, FISH_EDGE); }
+}
 /* v29: the Reef Shoal (Crim, from real anthias): a ball of about 35 fish, orange-gold females and a few pink-violet males,
    each its own glyph. They wheel round the ball's middle as one, on a ring seen from slightly above, so the far side swims
    the other way (drawn dimmer, behind); now and then the wheel slows and turns the other way, and the ball slowly pulses in
@@ -10565,6 +10672,7 @@ function drawVisitor(v) {
   if (v.type === 'duck') { drawDuckVisitor(v); return; }
   if (v.type === 'vampsquid') { drawVampVisitor(v); return; }
   if (v.type === 'crab') { drawCrabVisitor(v); return; }
+  if (v.type === 'whale') { drawWhaleVisitor(v); return; }
   if (v.type === 'ghostcrab') { drawGhostCrabVisitor(v); return; }
   const V = VIS[v.type], frames = v.dir > 0 ? V.R : V.L, fi = Math.floor(v.t * 2.5) % frames.length;
   const [gx, gy] = gradAt(v.x, v.y);
@@ -13323,8 +13431,26 @@ function pfDiver() {                    // a scuba diver swimming along: mask, h
    knobbly head, a long mouth line over a pleated throat, a small eye at the corner of the mouth, a little dorsal
    hump far back, long pale flippers, and flat flukes that beat up and down rather than side to side. Slate blue
    above, pale below, and now and then a spout of spray from the blowhole. */
+/* v29.1: recoloured to match its new tank letters (Crim's humpback pictures): a charcoal back (a shade lighter than in the
+   tank: the card and the follow cam are dark), a white belly, bright white flippers with bumps along the front edge, small
+   pale bumps on the head (not o's: they read as extra eyes). What it's doing comes in o.st: st.sing (notes rising from its
+   head), st.blow (the spout, now only when it really blows), st.calf (her small pale calf riding above her back). */
 function pfWhale() {
-  const TOP = '#5a7d96', BEL = '#e6f0f3', M = { x0: -1.75, x1: 1.1, y0: -.9, y1: .66, ax: 0, ay: 0 };
+  const M = { x0: -1.75, x1: 1.1, y0: -.95, y1: .66, ax: 0, ay: 0 }, CALF = { s: .3, x: -.15, y: -.64 };
+  const adult = pfWhaleBody('#4a5666', '#e8eef2'), calf = pfWhaleBody('#6a7a8c', '#f0f4f6');
+  M.sample = (x, y, o) => {
+    const st = o.st || {};
+    if (st.sing) for (let i = 0; i < 4; i++) {   // notes drifting up from its head
+      const p = (o.t * .3 + i * .27) % 1, nx = .55 + .16 * i + .05 * Math.sin(o.t + i * 2), ny = -.42 - p * .5;
+      if (Math.abs(x - nx) < o.px * .5 && Math.abs(y - ny) < o.px * .6) return { k: '#d6ecff', raw: true, L: 1 - p * .5, ch: i % 2 ? '♫' : '♪', em: .4 };
+    }
+    { const r = adult(x, y, o, !!st.blow); if (r) return r; }
+    if (st.calf) { const s = CALF.s, oc = o._wcalf || (o._wcalf = Object.assign({}, o, { px: o.px / s, eyes: null })); oc.t = o.t; return calf((x - CALF.x) / s, (y - CALF.y) / s, oc, false); }
+    return null;
+  };
+  return M;
+}
+function pfWhaleBody(TOP, BEL) {          // the whale's body, for the mother and (smaller) her calf: sample(x, y, o, blowing)
   const cyAt = (x, t) => x < -.1 ? .13 * Math.sin(t * 1.5 + x * 1.8) * ((-.1 - x) / 1.6) ** 2 : 0;   // the tail end bends up and down
   const half = x => {                                                // body half-heights above and below the middle line
     const s = (x + 1.18) / 2.24;
@@ -13333,13 +13459,13 @@ function pfWhale() {
     if (x > .82) { const q = Math.sqrt(Math.max(0, 1 - ((x - .82) / .24) ** 2)); ht *= q; hb *= q; }   // a blunt, rounded snout
     return [ht, hb];
   };
-  M.sample = (x, y, o) => {
+  return (x, y, o, blow) => {
     const t = o.t;
-    { const e = pfEye(x, y, .4, .085, .05, o, '#1b2630'); if (e) return e; }
+    { const e = pfEye(x, y, .4, .085, .05, o, '#d8e2ea'); if (e) return e; }
     // the long pale flipper, with knobs along its front edge
-    { const f = pfLeaf(x, y, .3, .2, 2.45, .8, .085, .7); if (f) return { k: Math.abs(f.v) > .55 ? ['#dfeaee', .3, TOP] : '#dfeaee', L: .55 + .3 * (1 - Math.abs(f.v)) - .2 * f.u, ch: f.v < -.75 && ((f.u * 14) | 0) % 2 ? 'o' : null }; }
-    // a spout of spray every so often
-    { const p = (t % 8) / 1.6; if (p < 1 && !o.st.still && y < -.3 && x > .3 && x < .8) { const top = -.3 - .55 * Math.min(1, p * 2), w = .025 + (-.3 - y) * .45;
+    { const f = pfLeaf(x, y, .3, .2, 2.45, .8, .085, .7); if (f) return { k: Math.abs(f.v) > .7 ? ['#f2f6f8', .2, TOP] : '#f2f6f8', L: .7 + .3 * (1 - Math.abs(f.v)) - .15 * f.u, ch: f.v < -.75 && ((f.u * 14) | 0) % 2 ? '·' : null }; }
+    // a spout of spray, puffing while it blows
+    { const p = (t % 2.2) / 1.6; if (p < 1 && blow && y < -.3 && x > .3 && x < .8) { const top = -.3 - .55 * Math.min(1, p * 2), w = .025 + (-.3 - y) * .45;
       if (y > top && Math.abs(x - .55) < w && pfHash(Math.floor(x * 30 + 60), Math.floor((y + t * .6) * 30 + 60)) > .5) return { k: '#e8f6ff', raw: true, L: .95 - p * .4, ch: (-.3 - y) > .3 ? ':' : '.', em: .3 }; } }
     // the flukes: flat and wide, seen edge-on as they beat; wider as they tip toward you
     { const tc = -1.12, tcy = cyAt(tc, t), sl = (cyAt(tc + .02, t) - cyAt(tc - .02, t)) / .04, a = Math.atan2(-sl, -1);
@@ -13358,12 +13484,11 @@ function pfWhale() {
     const my = cy + .05 + (1.04 - x) * .1;                           // the long mouth line
     if (x > .38 && Math.abs(y - my) < .02) return { k: '#1b2630', L: .7, ch: '-' };
     if (x > -.05 && y > my && ny > .22 && ((y - cy) * 34 + 100) % 1 < .35) { ch = '-'; L *= .8; }   // the throat pleats
-    if (x > .45 && ny < -.15 && pfGrain(x, y, 22) > .88) return { k: '#e8eef0', L: .75, ch: 'o' };   // knobs and barnacles on the head
+    if (x > .45 && ny < -.15 && pfGrain(x, y, 22) > .88) return { k: '#c8d2da', L: .7, ch: '·' };   // knobs and barnacles on the head (dots: o's read as eyes)
     if (Math.abs(x - .55) < .025 && ny < -.82) return { k: '#1b2630', L: .6, ch: '"' };   // the blowhole
     if (belly < .5 && pfGrain(x, y, 9) > .93) k = [TOP, .45, '#9fb6c4'];   // pale scars
     return { k, L, ch, sp: .12 * pfShine(x, y, .5, -.25, .05) };
   };
-  return M;
 }
 function pfGannet() {                   // v29.1: a gannet (Crim's pictures): white, butter-yellow head, a blue-grey dagger bill with a black line round
   // its face and along the gape, a pale blue eye, black wingtips and a pointed white tail. Its wing slowly lifts and folds back.
@@ -13959,8 +14084,9 @@ function fwCritter(kind, it) {
       ...(it.type === 'duck' ? { under: dkUnder(it.km) || !!(it.km && it.km.k === 'hop' && it.km.t > DK.hop * 0.4) } : {}),   // v29.1: the Duck diving, long and low
       ...(it.type === 'crab' && it.cm ? { walk: /dash|flee|sink/.test(it.cm.k), up: it.cm.k === 'up', pick: it.cm.k === 'pick', tuck: it.cm.tuck > 0, bury: it.cm.bury } : {}),   // v29.1: what the Crab is doing
       ...(it.type === 'ghostcrab' && it.gm ? { walk: /dash|go|zoom/.test(it.gm.k) } : {}),   // v29.1: the Ghost Crab Captain's legs run when it does
+      ...(it.type === 'whale' && it.wm ? { sing: it.wm.k === 'sing', blow: it.wm.k === 'blow', calf: !!it.calf } : {}),   // v29.1: the Whale singing, blowing, with her calf
       ...(it.type === 'vampsquid' && it.vm ? { pine: it.vm.k === 'pine', open: it.vm.k === 'unpine' || it.vm.k === 'flash' ? 0 : it.vm.open, flash: it.vm.flash, beat: it.vm.fp } : {}) },   // v29.1: the Vampire Squid's cape, pineapple and arm-tip flash
-    rot: it.type === 'dugong' || it.type === 'oldturtle' || it.type === 'manta' || it.type === 'ray' || it.type === 'otter' || it.type === 'duck' ? (it.tilt || 0) * (it.dir || 1) : 0 };   // v29: the Dugong, the Old Turtle (and the Manta's rolls) tilt as in the tank
+    rot: it.type === 'dugong' || it.type === 'oldturtle' || it.type === 'manta' || it.type === 'ray' || it.type === 'otter' || it.type === 'duck' || it.type === 'whale' ? (it.tilt || 0) * (it.dir || 1) : 0 };   // v29: the Dugong, the Old Turtle (and the Manta's rolls) tilt as in the tank
 }
 const fwCritterDims = G => [G.sw, G.sw * (G.M.y1 - G.M.y0) / (G.M.x1 - G.M.x0)];
 function fwPlaceCritter(kind, it, Z, dt) {
