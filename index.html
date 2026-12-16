@@ -723,7 +723,7 @@ const SPECIES = {
   // More often than not it settles onto a rock, a decoration or a project and takes on its colors (see "camouflage").
   octo: { name: 'Coconut Octopus', price: 950, rate: 5.0, speed: 0.45, fs: 14, cm: 40, bottom: true, camo: true,
     frames: [[' .-~~~-. ', '( °:.:° )', ' ((/|\\)) '], [' .-~~~-. ', '( °:.:° )', ' )(\\|/)( ']],   // v29: facing you, a rounder head with the eyes low and wide (Crim's pick); its legs fan out from one point under the head, the tips curling. In the tank its arms are drawn live
-    mask: [' mmmmmmm ', 'mmEsssEmm', ' aaaaaaa '], pal: { m: '#b84d32', a: '#a3432a', s: '#f6e8dc' }, desc: 'Walks on its arms, and loves to hide on rocks and decorations by taking on their colors.' },
+    mask: [' mmmmmmm ', 'mmEsssEmm', ' aaaaaaa '], pal: { m: '#b84d32', a: '#a3432a', s: '#f6e8dc' }, desc: 'Walks on its arms, hides by taking on the colors of rocks and decorations, and carries a coconut shell it can shut itself inside.' },
   // v29: from the Reef Fund at 250,000 given. Silvery, with three black bars (one through the eye), a tall first
   // dorsal fin, long trailing fins behind it, and white pearl spots. Hangs almost still near cover.
   banggai: { name: 'Banggai Cardinalfish', price: 1300, rate: 6.4, speed: 0.55, fs: 14, cm: 8, fund: 250000,
@@ -812,7 +812,7 @@ const LORE = {
   shark: 'A small shark that hides by day, lying tucked beside a rock or the cave. At night it comes out and walks along the sand on its fins, nosing for crabs and shrimp, and the little fish always give it plenty of room. Tap near it and it scoots off a short way, then settles down again. Young ones are cream with bold brown bands that fade as it grows up, and its eggs are leathery cases called mermaid’s purses.',
   eel: 'Long, slow and very calm. Winds along the bottom like a ribbon. It breathes air, so every few minutes it rises for a gulp at the surface. It can swim backwards just by rippling its fin the other way, and it feels its way with faint electric pulses. Every so often a little spark runs up the nearest plant, and at night it glows faintly.',
   mola: 'The biggest fish you can keep. It has no real tail: it swims by flapping its two tall fins together, and slurps up any jelly that drifts past. On bright days it rises to the surface and lies on its side to sunbathe, and little striped fish come to pick it clean. Cleaner shrimp adore it. Its babies are tiny spiky stars.',
-  octo: 'Not a fish either, and it knows it. Walks along the sand on its arms, then drapes itself over a rock, a decoration or a project and slowly turns the same color, until it looks like just another lumpy stone. Tap it and it flinches; poke it a third time and it gets up, stretches and wanders off somewhere else.',
+  octo: 'Not a fish either, and it knows it. Walks along the sand on its arms, then drapes itself over a rock, a decoration or a project and slowly turns the same color, until it looks like just another lumpy stone. It also keeps a coconut shell. Now and then it fetches it, stilts off on two arms with the halves tucked under it, and shuts itself inside with only its eyes peeking out. Tap it and it flinches; poke it a third time and it gets up, stretches and wanders off somewhere else.',
   banggai: 'Found wild in just one small corner of the ocean, and bred in the Reef Fund nursery. It hangs almost perfectly still near cover, and the fathers carry the eggs in their mouths until they hatch.',
   seadragon: 'A cousin of the seahorse that looks like a floating piece of seaweed. It barely moves its fins and drifts with the water. It can’t hold on with its tail the way a seahorse does, so it parks beside a plant and sways along with it, hidden so well you can look straight at one and miss it. Tap near it and its leaves shiver. The fathers carry the eggs, in a pink patch under the tail, until they hatch.',
 };
@@ -1411,7 +1411,7 @@ const VIS_LORE = {
   shoal: 'Anthias: orange-gold females, and a few pink-purple males with one long spine on the back fin. They wheel over the reef as one ball, dart out to snap up drifting plankton, and dive into the coral the moment anything startles them. They only come back when a reef is truly alive again.',
   oldturtle: 'The very old turtle from the Reef Fund council. Nobody knows quite how old it is, and in all that time it has never once voted. These days it mostly naps on the sand, comes up now and then for a long slow breath, and lets two little cleaner fish tidy its barnacles.',
   turtle: 'An old traveler passing through on its long journey between oceans.', ray: 'A blue-spotted ray that glides just above the sand, waves rippling along the edges of its disc. It fans the sand to dig out crabs and worms, and sometimes buries itself until only its eye and tail show. Tap it and it bolts off in a puff of sand, then hides under the sand nearby.',
-  crab: 'Always in a hurry, always sideways.', octopus: 'Eight arms, three hearts, and strong opinions about your decorations.',
+  crab: 'Always in a hurry, always sideways.', octopus: 'Eight arms, three hearts, and strong opinions about your decorations. Resting, it turns pale and bumpy to match the sand; startle it and it flushes dark red. It likes to pick up little treasures and carry them around.',
   jelly: 'No brain, no worries. It squeezes its bell to bob upward, then sinks slowly while the water carries it. The four pink rings showing through its dome are where it makes its eggs.', otter: 'Floats on its back with a favorite shell on its belly. Living the good life.',
   duck: 'Calm on top, paddling like crazy underneath.', combjelly: 'Rows of tiny hairs scatter light into rainbows as it drifts.',
   anglerfish: 'Lives in the dark and carries its own light to lure in a snack.', manta: 'A gentle giant that flies through the water on slow beats of its huge wings. When it finds a cloud of plankton it unrolls the fins on its head into scoops and somersaults through it, mouth wide open. It\'s curious, too: now and then it swims right up to the glass to look at you.',
@@ -6583,7 +6583,7 @@ const COMPANIONS = {
     lore: 'It talks in flashes of light. Mostly it says “this fish is mine.”' },
   octopus: { name: 'Mimic Octopus', frames: [[' ,-.', '( °°)']], icon: '( °°)', col: '#c9a0ff',   // v29: only its head; its arms are drawn live (drawMimic)
     style: 'trail', price: 40000, sellAt: 20000, rare: true, merchant: true, mimic: true, ink: true, move: 'bob', ebb: 10,
-    desc: 'Jets along behind its fish in little pulses and changes color to match it, dye and all. Settles on the sand beside it when it rests down low. Puffs a tiny ink cloud when startled.',
+    desc: 'Jets along behind its fish in little pulses and changes color to match it, dye and all. Near the sand it crawls with its striped arms spread flat, and when it rests down low it settles on the sand beside its fish. Puffs a tiny ink cloud when startled.',
     lore: 'A master of disguise who has decided, after careful thought, to be your fish.' },
   jockey: { name: 'Copepod Jockey', frames: [['°']], col: '#e9ff70', glow: '#e9ff70', style: 'ride', egg: true, move: 'bob',
     desc: 'Rides on another companion, and waves when you pet the fish underneath.',
@@ -7136,9 +7136,11 @@ function fishMainCol(f) {
   let best = null; for (const k in n) if (!best || n[k] > n[best]) best = k;
   f._mcA = a; return (f._mc = best || '#c9a0ff');
 }
+// v29.1 (Crim): its head banded like its arms: every other column cream, the rest its color
+const mimicHeadCol = (ch, cc, col) => ch === '°' ? '#fff8ec' : cc % 2 ? mixAny('#f2e4cc', col, 0.18) : col;
 function mimicArt(c) {
   const C = COMPANIONS[c.key], f = c.on != null ? anyFish(c.on) : null, col = f ? fishMainCol(f) : C.col;
-  if (c._mk !== col) { c._mk = col; const mk = lines => compile(lines, (r, cc) => lines[r][cc] === '°' ? '#fff8ec' : col); c._ma = { R: C.frames.map(mk), L: C.frames.map(fr => mk(mirror(fr))) }; }
+  if (c._mk !== col) { c._mk = col; const mk = lines => compile(lines, (r, cc) => mimicHeadCol(lines[r][cc], cc, col)); c._ma = { R: C.frames.map(mk), L: C.frames.map(fr => mk(mirror(fr))) }; }
   return c._ma;
 }
 /* v21.4: companion dyes. Same dyes, strengths and picker as fish, stored per companion as c.dye = {k, s}.
@@ -7151,6 +7153,7 @@ function compDyedSet(k, dye, ph) {
   const D = COMPANIONS[k];
   const mk = (lines, flip) => { const w = Math.max(...lines.map(l => l.length)) - 1 || 1;
     return compile(lines, (r, cc) => { const base = (D.rowCol && D.rowCol[r]) || D.col, t = flip ? 1 - cc / w : cc / w;
+      if (D.mimic) return mimicHeadCol(lines[r][cc], cc, dyeCell(base, dye, t, r, Math.round(t * w), ph));   // v29.1: dyed, still banded
       return base.toLowerCase() === '#ffffff' ? base : dyeCell(base, dye, t, r, Math.round(t * w), ph); }); };
   s = { R: D.frames.map(f => mk(f, false)), L: D.frames.map(f => mk(mirror(f), true)), alt: D.alt ? mk(D.alt, false) : null, altL: D.alt ? mk(mirror(D.alt), true) : null };
   if (COMP_DYE_MEMO.size > 300) COMP_DYE_MEMO.clear();
@@ -7206,13 +7209,16 @@ function drawComp(c, alpha = 1, glowPass = false) {
    at its fish (rarer now), which flinches a little. */
 const MIMIC = { L: 2.6, armK: 0.62, ay: 1.05, ax: 0.1, hw: 0.8, cream: '#f2e4cc', bands: 7 };
 const mimicJet = c => Math.sin(T * 1.2 + c.ph * 5) > 0.72;   // the same pulses as its 'trail' following
-const mimicArms = () => Array.from({ length: OCTO_ARMS }, () => ({ c: 0, tgt: 0, t: rand(1, 8), ph: rand(0, 6), L: MIMIC.L * rand(0.88, 1.08), j: rand(-0.12, 0.12), w: rand(0.8, 1.2) }));
+const mimicArms = () => Array.from({ length: OCTO_ARMS }, () => ({ c: 0, tgt: 0, t: rand(1, 8), ph: rand(0, 6), L: MIMIC.L * rand(0.88, 1.08), j: rand(-0.12, 0.12), w: rand(0.8, 1.2), cc: rand(0.7, 1.2) }));
 /* v29 (round 2): resting low by its fish, it buries itself in the sand with only its eyes showing, and comes back
    out in a puff of sand. Now and then (fairly rarely) it does what real mimics do and pretends to be something else:
    - a lionfish, when its fish is startled: its arms spread out wide and stiff all round it, before the ink;
    - a flatfish, near the bottom: its arms fold back into one flat, rippling shape and it glides along low;
    - a sea snake, while it's buried: two banded arms come up out of the sand and wave, the rest stays hidden. */
-const MIMIC_IMP = { lion: [1.8, 2.6], flat: [6, 9], snake: [7, 10] };   // how long each lasts (s)
+/* v29.1 (Crim): and a mantis shrimp, while it's buried: two arms held up out of the sand with their tips folded down
+   like a mantis shrimp's claws, now and then snapping open. And low over the sand, going somewhere, it crawls the way
+   real mimics do: its long banded arms spread out flat round it on the sand, rippling as it goes. */
+const MIMIC_IMP = { lion: [1.8, 2.6], flat: [6, 9], snake: [7, 10], mantis: [6, 9] };   // how long each lasts (s)
 function mimicPlay(c, f, dm, fy, dt, asleep, special) {
   if (!c._arms) c._arms = mimicArms();
   const bury = !!c._low && !special;
@@ -7223,23 +7229,32 @@ function mimicPlay(c, f, dm, fy, dt, asleep, special) {
   if (bury) { c.y = lerp(c.y, duneY(c.x) - lhAt(compFs(c)) * 0.6, Math.min(1, dt * 2)); if (c.vy) c.vy *= 0.8; }   // settling onto the sand as it goes in
   // the impressions (each on its own long wait, so they stay a surprise)
   c.cdL = Math.max(0, (c.cdL ?? 0) - dt); c.cdF = Math.max(0, (c.cdF ?? rand(60, 120)) - dt);
-  if (c._bur > 0.95) c.cdS = Math.max(0, (c.cdS ?? rand(25, 60)) - dt);
+  if (c._bur > 0.95) { c.cdS = Math.max(0, (c.cdS ?? rand(25, 60)) - dt); c.cdM = Math.max(0, (c.cdM ?? rand(40, 80)) - dt); }
   const st = f.startle > 0.5, stUp = st && !c._st; c._st = st;
   const I = c._imp, nearBed = duneY(f.x) - fy < 130 * UK;
-  if (I) { I.t += dt; if (I.t >= I.dur || (I.k === 'snake' && !bury) || (I.k === 'flat' && (bury || !nearBed || special)) || (I.k !== 'snake' && c._bur > 0.3)) c._imp = null; }
+  if (I) { I.t += dt; if (I.t >= I.dur || ((I.k === 'snake' || I.k === 'mantis') && !bury) || (I.k === 'flat' && (bury || !nearBed || special)) || (I.k !== 'snake' && I.k !== 'mantis' && c._bur > 0.3)) c._imp = null; }
   else if (stUp && !(c.cdL > 0) && c._bur < 0.3 && Math.random() < 0.5) { c._imp = { k: 'lion', t: 0, dur: rand(...MIMIC_IMP.lion) }; c.cdL = rand(120, 240); }
   else if (!(c.cdF > 0) && !bury && !asleep && !special && nearBed && Math.hypot(f.vx, f.vy) > 0.25) { c._imp = { k: 'flat', t: 0, dur: rand(...MIMIC_IMP.flat) }; c.cdF = rand(150, 300); }
   else if (!(c.cdS > 0) && c._bur > 0.95) { c._imp = { k: 'snake', t: 0, dur: rand(...MIMIC_IMP.snake) }; c.cdS = rand(90, 180); }
+  else if (!(c.cdM > 0) && c._bur > 0.95) { c._imp = { k: 'mantis', t: 0, dur: rand(...MIMIC_IMP.mantis), snap: rand(1.5, 3) }; c.cdM = rand(100, 200); }
   const k = c._imp && c._imp.k;
+  c._imantis = lerp(c._imantis || 0, k === 'mantis' ? 1 : 0, Math.min(1, dt * 1.5));
+  if (k === 'mantis' && (c._imp.snap -= dt) <= 0) { c._imp.snap = rand(1.8, 3.5); c._msnap = 0.28; }   // a snap: the claws flick open and fold back
+  c._msnap = Math.max(0, (c._msnap || 0) - dt);
+  // the crawl: low over the sand and on the move, not buried, not showing off
+  const sandGap = duneY(c.x) - c.y, lhC = lhAt(compFs(c));
+  const crawl = !bury && !k && !special && sandGap < lhC * 2.6 && Math.hypot(c.vx || 0, c.vy || 0) > 0.12;
+  c._crawl = lerp(c._crawl || 0, crawl ? 1 : 0, Math.min(1, dt * (crawl ? 2 : 3)));
+  if (c._crawl > 0.05) { c.y = lerp(c.y, duneY(c.x) - lhC * 0.95, Math.min(1, dt * 4 * c._crawl)); if (c.vy) c.vy *= 1 - 0.5 * c._crawl; }
   c._ilion = lerp(c._ilion || 0, k === 'lion' ? 1 : 0, Math.min(1, dt * 6));
   c._iflat = lerp(c._iflat || 0, k === 'flat' ? 1 : 0, Math.min(1, dt * 2.5));
   c._isnake = lerp(c._isnake || 0, k === 'snake' ? 1 : 0, Math.min(1, dt * 1.5));
   if (c._iflat > 0.05) { c.y = lerp(c.y, duneY(c.x) - lhAt(compFs(c)) * 1.15, Math.min(1, dt * 5 * c._iflat)); if (c.vy) c.vy *= 1 - c._iflat; }   // gliding along just over the sand
   // its arms, as in round 1 (streaming on each jet push, open between them; still while it shows off)
-  const jet = !c._low && !k && mimicJet(c);
-  c._sw = lerp(c._sw || 0, c._low || k === 'lion' ? 0 : jet ? 0.85 : 0.04, Math.min(1, dt * (jet ? 7 : 3.5))); c._jk = jet ? 1 : 0;
+  const jet = !c._low && !k && c._crawl < 0.5 && mimicJet(c);
+  c._sw = lerp(c._sw || 0, c._low || k === 'lion' || c._crawl > 0.5 ? 0 : jet ? 0.85 : 0.04, Math.min(1, dt * (jet ? 7 : 3.5))); c._jk = jet ? 1 : 0;
   c._avx = (c.vx || 0) * (jet ? 0.9 : 0.45); c._avy = (c.vy || 0) * (jet ? 0.9 : 0.45);
-  c._calmT = c._low ? 0.6 : 0;
+  c._calmT = c._low ? 0.6 : jet || k ? 0 : OCTO_REST_LIMP;   // v29.1: between pushes, following its fish, its arms settle too (Crim)
   c.batT = (c.batT ?? rand(15, 30)) - dt;
   if (c.batT <= 0) {
     c.batT = rand(20, 45);
@@ -7272,6 +7287,9 @@ function drawMimic(c, a, fs, alpha, glow, blur, rim) {
   mimicShape(arms, c._ilion || 0, (i, side, j, s, x0, y0) => {   // the lionfish: all its arms out stiff, all round it
     const ang = Math.PI / 2 - side * (0.3 + j * 0.47) + 0.04 * Math.sin(T * 17 + i * 2), L = AL * c._arms[i].L * 1.05;
     return [x0 + Math.cos(ang) * L * s, y0 + Math.sin(ang) * L * s]; });
+  mimicShape(arms, (c._crawl || 0) * (1 - (c._iflat || 0)), (i, side, j, s, x0, y0) => {   // v29.1: the crawl: arms spread out flat round it on the sand
+    const ang = Math.PI / 2 - side * (0.5 + j * 0.34) + side * 0.14 * Math.sin(T * 2.2 + i * 1.3 - s * 4) * s, L = AL * c._arms[i].L * 1.15;
+    const x = x0 + Math.cos(ang) * L * s; return [x, Math.min(duneY(clamp(x, 0, W)) - 1, y0 + Math.sin(ang) * L * s)]; });   // (down to the sand, then out along it)
   mimicShape(arms, c._iflat || 0, (i, side, j, s, x0, y0) => {   // the flatfish: one flat, rippling shape behind its head
     const L = AL * MIMIC.L * 1.35, o = i / 7 - 0.5;
     return [x0 - dir * s * L, y0 - afs * 0.5 + o * afs * 0.9 * Math.sin(Math.PI * (0.18 + 0.82 * s)) + afs * 0.35 * Math.sin(T * 4.5 - s * 9) * s]; });
@@ -7290,6 +7308,16 @@ function drawMimic(c, a, fs, alpha, glow, blur, rim) {
       two.push({ pts, back: false }); }
     drawOctoArms(two, false, col, cream, afs, al * Math.min(1, sn * 1.5), OCTO_STYLE, band, 1);
   }
+  const mi = c._imantis || 0;
+  if (mi > 0.01) {                                                   // v29.1: the mantis shrimp: two arms up out of the sand, tips folded down like claws
+    const L = AL * MIMIC.L * 0.85 * mi, N = 18, two = [], fold = c._msnap > 0 ? 0.3 : 1;
+    for (const side of [-1, 1]) { let x = hx + dir * hw * 0.2 + side * hw * 0.1, y = sy, ang = -Math.PI / 2 + side * 0.12 + 0.04 * Math.sin(T * 1.3 + side); const pts = [[x, y, 0, ang]];
+      for (let k = 1; k <= N; k++) { const s = k / N; if (s > 0.6) ang += dir * fold * 2.7 / (N * 0.4);   // the fold, toward where it faces
+        x += Math.cos(ang) * L / N; y = Math.min(sy - 1, y + Math.sin(ang) * L / N); pts.push([x, y, s, ang]); }
+      two.push({ pts, back: side < 0 }); }
+    drawOctoArms(two, true, mixAny(col, '#140c08', 0.35), mixAny(cream, '#140c08', 0.3), afs, al * Math.min(1, mi * 1.5), OCTO_STYLE, band, OCTO_EDGE_BACK);
+    drawOctoArms(two, false, col, cream, afs, al * Math.min(1, mi * 1.5), OCTO_STYLE, band, 1);
+  }
   if (bur > 0.3) { const e = Math.min(1, (bur - 0.3) / 0.6), E = mimicEyes(col);   // its eyes, up on top of the sand
     drawArt(dir < 0 ? E.L : E.R, hx + dir * cwAt(fs) * 0.2 + Math.sin(T * 0.4 + c.ph * 3) * cwAt(fs) * 0.15, sy - lh * 0.32 * e, fs, al * e, null, 0, rim); }
 }
@@ -7299,7 +7327,7 @@ function mimicModel(col) {
   return { key: 'octopus', x: 0, y: -1000, dir: 1, ph: 0, vx: 0, vy: 0, _sw: 0, _jk: 0, _calm: 0, _aph: 1.2, _col: col,
     _arms: Array.from({ length: OCTO_ARMS }, (_, i) => ({ c: 0, tgt: 0, t: 1e9, ph: i * 0.8, L: MIMIC.L, j: 0, w: 0.9 })) };
 }
-const mimicHeadArt = col => { const H = COMPANIONS.octopus.frames[0]; return compile(H, (r, cc) => H[r][cc] === '°' ? '#fff8ec' : col); };
+const mimicHeadArt = col => { const H = COMPANIONS.octopus.frames[0]; return compile(H, (r, cc) => mimicHeadCol(H[r][cc], cc, col)); };
 const drawMimicModel = (m, x, y) => { m.x = x; m.y = y; drawMimic(m, mimicHeadArt(m._col), COMP_FS * UK, 1, null, 0, FISH_EDGE); };
 function mimicPic(col) { const k = 'mimic|' + col; let p = livePics.get(k); if (!p) livePics.set(k, p = drawnPic(COMP_FS * UK, () => drawMimicModel(mimicModel(col), 0, -1000))); return p; }
 // a companion as menus show it: its letters, or (the Mimic Octopus) its picture, sized in em of the text round it
@@ -8499,7 +8527,27 @@ const OCTO_ARMS = 8;
    walks on its arms; anywhere else it swims, in jet pulses, head first, its arms closing up behind it on each push and
    fanning out in the glide (v29, like the visitor Octopus). Sitting on the sand or on top of something, its arms lie
    out round it in a star. Food, the lure, a fright, a finger, a gift or bedtime all come first, exactly as for every other fish. */
-const OCTO_MOODS = [['rest', 35], ['explore', 30], ['play', 35]];   // Crim's pick: mischievous. v29: no hiding trip; it may fade wherever it rests
+/* v29.1 (Crim): its shell. Like the real coconut octopus it keeps a coconut shell (two halves, one in the other) lying
+   on the sand. Now and then it fetches it, walks off on two stiff arms with the halves held under its body, sets it
+   down, climbs in and closes it round itself, only its eyes peeking out of the gap; then it opens up and leaves it
+   there. That's its second way of hiding, as often as fading into what it rests on (about a third of its rests). */
+const OCTO_MOODS = [['rest', 32], ['explore', 27], ['play', 29], ['shell', 12]];   // Crim's pick: mischievous. v29: no hiding trip; it may fade wherever it rests
+const OCTO_SHELL = { col: '#b07a42', rim: '#e0b27a', fib: '#7a4c26', lift: 0.5, hold: [20, 45], carry: [70, 200] };
+// lying on the sand (the two halves, one in the other, cup up); and closed up, its own color showing in the gap with its eyes
+const OCTO_SHELL_LIE = ['\\~~~~~/', ' \\___/ '], OCTO_SHELL_IN = [' /~~~~~\\ ', '(=°===°=)', ' \\_____/ '];
+const octoShellArts = new Map();
+function octoShellArt(k, col) {          // k: 'lie' or 'in' (both are the same either way round)
+  const key = k + col; let a = octoShellArts.get(key); if (a) return a;
+  const L = k === 'lie' ? OCTO_SHELL_LIE : OCTO_SHELL_IN, S = OCTO_SHELL;
+  a = compile(L, (r, c) => { const ch = L[r][c];
+    if (ch === '°') return '#ffffff';
+    if (ch === '=') return col;                                     // the octopus, between the halves
+    if (ch === '~') return S.rim;                                   // the hairy husk round the rim
+    if (ch === '.') return S.fib;
+    return S.col; });
+  if (octoShellArts.size > 40) octoShellArts.clear();
+  octoShellArts.set(key, a); return a;
+}
 const OCTO_LEN = 0.38;                  // v29: arms about half as long as v28's (Crim: the legs were too long)
 const OCTO_GLIDE = 0.55;                // v29: what the arms read in the glide (out of 1.1 on the push): they open out instead of hanging
 const OCTO_REST_LIMP = 0.45;            // v29: sitting, only this limp, so the arms keep their spread (a star, not a curtain)
@@ -8539,6 +8587,7 @@ function octoMood(f, dm, prev) {
   if (m === 'hide' && prev === 'hide') m = 'rest';
   const o = { m, ph: 'go', t: 0 };
   if (m === 'rest') { o.tx = clamp(f.x + rand(-60, 60), 40, W - 40); o.dur = rand(14, 32); }
+  else if (m === 'shell') { o.ph = 'get'; o.dur = rand(...OCTO_SHELL.hold); }   // v29.1: fetch its shell, carry it off, close up in it
   else if (m === 'play') {
     const fish = state.fish.filter(q => q !== f && q.sp !== 'octo' && !q.hide && !q.burrow && !camoOn(q) && !q.jump && !SPECIES[q.sp].crawl && Math.hypot(q.x - f.x, q.y - f.y) < W * 0.7);
     if (!fish.length) return octoMood(f, dm, 'hide');
@@ -8564,6 +8613,12 @@ function octoRestCamo(f, o, col) {      // settled: about a third of the time it
   f._fadeCol = col || camoMute((sceneSand().grad || ['#8a7a5a'])[0]);
 }
 function octoStep(f, S, dm, dt, food, lu, asleep) {
+  // v29.1: its shell lies somewhere near it (not saved: after a reload it's back near it); whatever interrupts the
+  // carry (food, a fright, a finger...) makes it drop the shell where it is, and only its shell mood closes it up
+  if (f._shx == null) f._shx = clamp(f.x + rand(-90, 90) * UK, 40, W - 40);
+  f._shinT = 0;
+  if (f._carry && !(f.om && f.om.m === 'shell' && f.om.ph === 'carry')) f._carry = false;
+  if (f._carry) f._shx = f.x;
   const busy = food || lu || asleep || f.startle > 0.5 || f.gift || (petting && Math.hypot(petting.x - f.x, petting.y - f.y) < petRadius(f));
   if (f.camo) {                          // hiding: it walks or swims to its perch itself (camoStep set the spot)
     f._calmT = 1; f._latch = 0; f._fkT = 0;
@@ -8596,6 +8651,13 @@ function octoStep(f, S, dm, dt, food, lu, asleep) {
   const lh = lhAt(dm.fs), floorAt = x => duneY(clamp(x, 0, W)) - dm.h / 2 - 1;
   f._calmT = 0; f._latch = 0; f._fkT = 0;
   const next = () => { f.om = octoMood(f, dm, o.m); };
+  if (o.m === 'shell') {                 // v29.1: its shell
+    if (o.ph === 'get') { if (octoMove(f, S, dm, dt, f._shx, floorAt(f._shx), 0.9) < 6) { o.ph = 'carry'; o.t = 0; f._carry = true; o.tx = clamp(f.x + (Math.random() < 0.5 ? -1 : 1) * rand(...OCTO_SHELL.carry) * UK, 40, W - 40); } else if ((o.t += dt) > 25) next(); }
+    else if (o.ph === 'carry') { if (octoMove(f, S, dm, dt, o.tx, floorAt(o.tx), 0.55) < 6 || (o.t += dt) > 22) { o.ph = 'in'; o.t = 0; } }   // slower, stilting on two arms
+    else if (o.ph === 'in') { octoSit(f, dt, f.x, floorAt(f.x)); f._calmT = OCTO_REST_LIMP; f._shinT = 1; if ((o.t += dt) > o.dur) { o.ph = 'out'; o.t = 0; } }
+    else { octoSit(f, dt, f.x, floorAt(f.x)); f._calmT = OCTO_REST_LIMP; if ((o.t += dt) > 1.4) next(); }   // opening up, then off; the shell stays here
+    return true;
+  }
   if (o.m === 'rest') {
     if (o.ph === 'go') { if (octoMove(f, S, dm, dt, o.tx, floorAt(o.tx), 0.8) < 6 || (o.t += dt) > 20) { o.ph = 'sit'; o.t = 0; octoRestCamo(f, o, null); } }
     else { octoSit(f, dt, f.x, floorAt(f.x)); f._calmT = OCTO_REST_LIMP; f._fkT = o.camo && o.t > 2.5 ? 1 : 0; if ((o.t += dt) > o.dur) next(); }
@@ -8651,8 +8713,10 @@ function octoFloor(x, fromY) {
   for (const [a, b, top] of octoSurfs()) if (x >= a && x < b && top >= fromY - 2 && top < y) y = top;
   return y;
 }
+// v29.1: how settled an octopus is, 0..1: resting, sitting or pausing (calm ≥ 0.45), and not holding a stalk or swimming
+const octoRestK = f => clamp((f._calm || 0) / OCTO_REST_LIMP, 0, 1) * (1 - (f._lk || 0)) * (1 - (f._sw || 0));
 function octoArms(f, hx, hy, hw, fs) {   // [{pts: [[x, y, s, ang]], back}] for each arm
-  const A = f._arms || (f._arms = Array.from({ length: OCTO_ARMS }, (_, i) => ({ c: 0, tgt: 0, t: rand(1, 8), ph: rand(0, 6), L: rand(1.9, 2.5), j: rand(-0.12, 0.12), w: rand(0.7, 1.2) })));
+  const A = f._arms || (f._arms = Array.from({ length: OCTO_ARMS }, (_, i) => ({ c: 0, tgt: 0, t: rand(1, 8), ph: rand(0, 6), L: rand(1.9, 2.5), j: rand(-0.12, 0.12), w: rand(0.7, 1.2), cc: rand(0.7, 1.2) })));
   const out = [], N = 22, sw = f._sw || 0, calm = f._calm || 0, lk = f._lk || 0, jk = f._jk || 0, R = f._reach;
   const avx = f._avx ?? f.vx ?? 0, avy = f._avy ?? f.vy ?? 0;   // v29: how it's swimming (octoMove), else its speed
   const spd = Math.hypot(avx, avy), slow = clamp(1 - spd / 0.9, 0, 1);
@@ -8662,26 +8726,37 @@ function octoArms(f, hx, hy, hw, fs) {   // [{pts: [[x, y, s, ang]], back}] for 
   back += angWrap(Math.PI / 2 - back) * slow;                       // hanging in the water: they hang below it
   const re = R ? Math.sin(Math.PI * Math.min(1, R.t / R.dur)) : 0;
   const limp = calm * (1 - lk) * (1 - sw);                          // v29: resting, its arms are limp and fall with gravity
+  const rk = octoRestK(f);                                          // v29.1: how settled it is (the calm idle, below)
   for (let i = 0; i < OCTO_ARMS; i++) {
     const a = A[i], side = i < 4 ? -1 : 1, j = i % 4, reach = R && R.i === i ? re : 0;
     const holds = lk > 0.01 && side === f._latch && j < 2;
-    let ang0 = (side > 0 ? Math.PI / 2 - (0.3 + j * 0.36) : Math.PI / 2 + (0.3 + j * 0.36)) + a.j;
+    const sp0 = 0.3 - 0.06 * rk, spj = 0.36 - 0.08 * rk;            // v29.1: settled, its arms gather in closer round it
+    let ang0 = (side > 0 ? Math.PI / 2 - (sp0 + j * spj) : Math.PI / 2 + (sp0 + j * spj)) + a.j * (1 - 0.5 * rk);
     if (sw > 0.01) { const spread = side * (0.14 + j * 0.15) * (0.6 + 0.9 * (1 - jk)) * (1 + 1.6 * slow); ang0 += angWrap(back + spread - ang0) * sw; }   // behind it, opening in each glide; slow, fanned right out (never one bundle)
     if (lk > 0.01) { const t0 = holds ? (side > 0 ? 0.12 + j * 0.3 : Math.PI - 0.12 - j * 0.3) : Math.PI / 2 + side * (0.3 + j * 0.3); ang0 += angWrap(t0 - ang0) * lk; }   // two arms round the stalk, the rest hanging, spread
     if (reach) ang0 += angWrap(R.ang - ang0) * reach;
-    const g = Math.max(limp, holds ? 0 : 0.3 * lk, 0.4 * sw * slow) * (1 - reach);   // how much this arm just hangs
-    const L0 = hw * a.L * OCTO_LEN * (j === 0 ? 0.85 : 1), L1 = holds ? lerp(L0, (f._latchD || L0) * 1.45, lk) : L0, L = reach ? lerp(L1, Math.max(L1, Math.min(R.len * 1.05, L1 * 1.8)), reach) : L1, ds = L / N;
-    const amp = 1.1 * a.w * (1 - 0.55 * sw) * (1 - reach) * (1 - g), curl = a.c * (1 - sw) * (1 - reach) * (1 - lk) * (1 - g) + (holds ? 3.2 * lk : 0);
+    // v29.1: carrying its shell: the two lowest arms walk, stiff, stepping as it goes; the rest wrap up round the shell
+    const cs = f._cs || 0, stilt = cs > 0.01 && j === 0, wrapK = stilt ? 0 : cs;
+    if (cs > 0.01) { const t0 = stilt ? Math.PI / 2 - side * 0.12 + side * 0.22 * Math.sin(f.x * 0.09 + (side > 0 ? 0 : Math.PI)) : side > 0 ? 0.75 : Math.PI - 0.75; ang0 += angWrap(t0 - ang0) * cs; }
+    const g = Math.max(limp, holds ? 0 : 0.3 * lk, 0.4 * sw * slow) * (1 - reach) * (1 - cs);   // how much this arm just hangs
+    const L0 = hw * a.L * OCTO_LEN * (j === 0 ? 0.85 : 1) * (1 - 0.12 * rk) * (stilt ? 1 + 0.15 * cs : 1 - 0.45 * wrapK), L1 = holds ? lerp(L0, (f._latchD || L0) * 1.45, lk) : L0, L = reach ? lerp(L1, Math.max(L1, Math.min(R.len * 1.05, L1 * 1.8)), reach) : L1, ds = L / N;
+    const amp = 1.1 * a.w * (1 - 0.55 * sw) * (1 - reach) * (1 - g) * (1 - 0.45 * rk) * (1 - 0.8 * cs), curl = a.c * (1 - sw) * (1 - reach) * (1 - lk) * (1 - g) * (1 - cs) + (holds ? 3.2 * lk : 0);
+    /* v29.1 (Crim: the idle arms were still a little crazy): settled, each arm keeps a soft tuck at its tip (curling
+       up off the sand, not lying flat and flicking), its ripple is a gentle, lazier S (fewer bends along it), and
+       the tip sway is smaller. The odd slow curl still comes now and then, but small (octoArmTick). */
+    const tuck = (a.cc ?? 1) * rk * (1 - reach), wk = 7 - 3 * rk, tipSw = 0.5 * (1 - 0.5 * rk);
     let x = hx + side * hw * 0.04 + Math.cos(ang0) * fs * 0.12, y = hy + fs * 0.5, ang = ang0 - trail;   // every arm leaves the one crown under the head
     const pts = [[x, y, 0, ang]];
     for (let k = 1; k <= N; k++) {
       const s = k / N;
-      ang += (amp + g * 0.5 * a.w * s * s) * Math.sin((f._aph != null ? f._aph : T * 1.1) + a.ph + i * 1.9 - s * 7) * 3 / N;   // the ripple out to the tip (limp: only a slow sway near the tip)
+      ang += (amp + g * tipSw * a.w * s * s) * Math.sin((f._aph != null ? f._aph : T * 1.1) + a.ph + i * 1.9 - s * wk) * 3 / N;   // the ripple out to the tip (limp: only a slow sway near the tip)
       ang += (holds ? side : -side) * curl * 2.6 * Math.pow(s, 1.6) / N;   // a curl, wound up toward the tip (a holding arm winds downward, under the stalk)
+      if (tuck > 0.01) ang -= side * tuck * 3.5 * Math.pow(s, 2.5) / N;   // v29.1: the resting tuck
+      if (wrapK > 0.01) ang += side * 3.2 * wrapK * 2.6 * Math.pow(s, 1.6) / N;   // v29.1: holding the shell: curled in under it
       if (g > 0.01) ang += angWrap(Math.PI / 2 - ang) * g * 0.2 * Math.min(1, s * 2.2);   // gravity (more with distance, so they fan out from the body before they droop)
       const nx = x + Math.cos(ang) * ds, ny = y + Math.sin(ang) * ds, fl = octoFloor(nx, y);
       x = nx; y = ny;
-      if (y > fl) { y = fl; if (Math.abs(curl) < 1.5) ang += ((side > 0 ? 0.04 : Math.PI - 0.04) - ang) * (0.4 + 0.45 * g); }   // on the sand or a ledge it lies along it, and off an edge it drops
+      if (y > fl) { y = fl; if (Math.abs(curl) < 1.5 && !(rk > 0.5 && s > 0.72)) ang += ((side > 0 ? 0.04 : Math.PI - 0.04) - ang) * (0.4 + 0.45 * g); }   // on the sand or a ledge it lies along it, and off an edge it drops
       pts.push([x, y, s, ang]);
     }
     out.push({ pts, back: j % 2 === 1 && !reach });
@@ -8696,7 +8771,10 @@ function octoArmTick(f, dt) {             // now and then an arm curls its tip i
   f._fk = lerp(f._fk || 0, f._fkT || 0, Math.min(1, dt * (f._fkT ? 0.4 : 2.5)));   // v29: fading into where it rests (slowly), back again quickly
   f._calm = lerp(f._calm || 0, f._calmT || 0, Math.min(1, dt * 1.5));
   f._lk = lerp(f._lk || 0, f._latch ? 1 : 0, Math.min(1, dt * 3));
-  f._aph = (f._aph || 0) + dt * (1.1 + Math.min(1, Math.hypot(f.vx, f.vy)) * 1.2) * (camoOn(f) ? 0.3 : 1) * (1 - 0.7 * f._calm);
+  f._cs = lerp(f._cs || 0, f._carry ? 1 : 0, Math.min(1, dt * 4));          // v29.1: the Coconut carrying its shell
+  f._shin = lerp(f._shin || 0, f._shinT || 0, Math.min(1, dt * 2.5));     // ... and closed up in it
+  const rk = octoRestK(f);                // v29.1: settled, the ripple slows further and the curls come rarely, and small
+  f._aph = (f._aph || 0) + dt * (1.1 + Math.min(1, Math.hypot(f.vx, f.vy)) * 1.2) * (camoOn(f) ? 0.3 : 1) * Math.max(0.2, 1 - 0.7 * f._calm - 0.25 * rk);
   const R = f._reach;
   if (R) {
     R.t += dt;
@@ -8709,8 +8787,8 @@ function octoArmTick(f, dt) {             // now and then an arm curls its tip i
   if (!f._arms) return;
   for (const a of f._arms) {
     if ((a.t -= dt) <= 0) {
-      if (a.tgt) { a.tgt = 0; a.t = rand(4, 12); }
-      else { a.tgt = rand(6, 10) * (1 - 0.7 * f._calm); a.t = rand(2, 4.5); }
+      if (a.tgt) { a.tgt = 0; a.t = rand(4, 12) * (1 + 1.5 * rk); }
+      else { a.tgt = lerp(rand(6, 10) * (1 - 0.7 * f._calm), rand(1.5, 2.5), rk); a.t = rand(2, 4.5); }
     }
     a.c += (a.tgt - a.c) * Math.min(1, dt * 1.6);
   }
@@ -8754,7 +8832,7 @@ function octoGeo(f) {                  // the head sprite and where it sits (sha
   const S = SPECIES[f.sp], dm = fishDims(f), dye = dyeOf(f), hue = f.var === 'prism' ? prismPhase(f) : 0;
   const set = artFor(S, f.var, 'head', hue, dye, dye ? dyePhase(DYES[dye.k]) : 0), a = (f.dir < 0 ? set.L : set.R)[0];
   const lh = lhAt(dm.fs);
-  return { a, dm, lh, fs: dm.fs, hw: a.w * cwAt(dm.fs), hx: f.x, hy: f.y - lh * 0.9 + Math.sin(T * 1.4 + f.ph) * 0.8 };   // raised up on its arms; the head breathes, just
+  return { a, dm, lh, fs: dm.fs, hw: a.w * cwAt(dm.fs), hx: f.x, hy: f.y - lh * 0.9 - lh * OCTO_SHELL.lift * (f._cs || 0) + Math.sin(T * 1.4 + f.ph) * 0.8 };   // raised up on its arms (higher, stilting with its shell); the head breathes, just
 }
 const octoFadeArts = new Map();
 function octoFadeArt(a, col, k) {       // v29: the head taking on the colors of where it rests (the eyes last)
@@ -8803,10 +8881,17 @@ function drawOcto(f, alpha, glow, blur, live) {
     glow = null; blur = 0; alpha *= 1 - 0.15 * fk;
   }
   const edge = 1 - 0.9 * fk;            // v29: the outline fades with it, or it would give away where it hides
-  drawOctoArms(arms, true, mixAny(col, '#0c0a0d', OCTO_BACK_DK), mixAny(sucker, '#0c0a0d', OCTO_BACK_DK * 0.8), dm.fs, alpha, f._style, tint, edge * OCTO_EDGE_BACK);
-  if (!live) drawArt(a, hx, hy, dm.fs, alpha, glow, blur, FISH_EDGE);
-  else { const cw = cwAt(dm.fs); ctx.globalAlpha = alpha; ctx.shadowColor = glow; ctx.shadowBlur = blur; drawArtLive(ctx, a, hx - a.w * cw / 2, hy - a.h * lh / 2 + lh / 2, dm.fs, FISH_EDGE); ctx.shadowBlur = 0; ctx.globalAlpha = 1; }
-  drawOctoArms(arms, false, col, sucker, dm.fs, alpha, f._style, tint, edge);
+  // v29.1: its shell: lying on the sand where it left it, held under its body, or closed up round it
+  const cs = f._cs || 0, shin = f._shin || 0, sfs = dm.fs * 1.05;
+  if (f._shx != null && cs < 0.5 && shin < 0.5) drawArt(octoShellArt('lie', col0), f._shx, duneY(clamp(f._shx, 0, W)) - lhAt(sfs) * 0.75, sfs, alpha, null, 0, FISH_EDGE);
+  if (shin > 0.98) { drawArt(octoShellArt('in', col0), hx, f.y + dm.h / 2 - lhAt(sfs) * 1.3, sfs, alpha, null, 0, FISH_EDGE); return; }
+  const oa = alpha * (1 - shin);         // climbing in (or out): it fades as the shell closes, and the shell takes its place
+  drawOctoArms(arms, true, mixAny(col, '#0c0a0d', OCTO_BACK_DK), mixAny(sucker, '#0c0a0d', OCTO_BACK_DK * 0.8), dm.fs, oa, f._style, tint, edge * OCTO_EDGE_BACK);
+  if (!live) drawArt(a, hx, hy, dm.fs, oa, glow, blur, FISH_EDGE);
+  else { const cw = cwAt(dm.fs); ctx.globalAlpha = oa; ctx.shadowColor = glow; ctx.shadowBlur = blur; drawArtLive(ctx, a, hx - a.w * cw / 2, hy - a.h * lh / 2 + lh / 2, dm.fs, FISH_EDGE); ctx.shadowBlur = 0; ctx.globalAlpha = 1; }
+  drawOctoArms(arms, false, col, sucker, dm.fs, oa, f._style, tint, edge);
+  if (cs > 0.5) drawArt(octoShellArt('lie', col0), hx, hy + lh * 1.3, sfs, oa, null, 0, FISH_EDGE);   // held under it, in front of its arms
+  if (shin > 0.02) drawArt(octoShellArt('in', col0), hx, f.y + dm.h / 2 - lhAt(sfs) * 1.3, sfs, alpha * shin, null, 0, FISH_EDGE);
 }
 // v29: the close-up doesn't copy the tank's flat arms (that made it drift); it reads what the tank octopus is doing and
 // builds its own arms round its body like the real animal: resting limp, draped, swimming, batting, holding a stalk
@@ -8814,7 +8899,7 @@ function octoPoseModel(it, Z, k, fc, fy, bob) {
   const sg = Math.sign(fc) || 1, kx = k * fc / Z, ky = k * fy / Z;
   const floor = (mx, my) => (octoFloor(clamp(it.x + mx * kx, 0, W), it.y + bob + my * ky) - it.y - bob) / ky;   // the sand or a ledge, in its own units
   const sw = it._sw || 0, calm = it._calm || 0, lk = it._lk || 0, R = it._reach;
-  const P = { sw, jk: it._jk || 0, lk, limp: calm * (1 - lk) * (1 - sw), vx: (it.vx || 0) * sg, vy: it.vy || 0, floor, reach: null, latch: null };
+  const P = { sw, jk: it._jk || 0, lk, limp: calm * (1 - lk) * (1 - sw), vx: (it.vx || 0) * sg, vy: it.vy || 0, floor, reach: null, latch: null, cs: it._cs || 0, shin: it._shin || 0 };   // v29.1: cs, shin: its shell
   if (R) P.reach = { e: Math.sin(Math.PI * Math.min(1, R.t / R.dur)), ang: Math.atan2(Math.sin(R.ang) * Math.sign(fy || 1), Math.cos(R.ang) * sg), len: R.len * Z / k };
   if (lk > 0.01) P.latch = { side: (it._latch || 1) * sg, len: (it._latchD || 20) * Z / k };
   return P;
@@ -8878,7 +8963,10 @@ const fwDrawsVis = v => !!follow && (!VIS[v.type].far || follow.ref === v);
    on top of a free perch (the trophy, the chest...) with its arms draped over the edges. A tap makes it dart off a
    little way; tapping keeps it in the tank, as for every visitor. After a while it swims out of the tank. */
 const OV = { pulse: 1.7, thrust: 1.9, glide: 0.55, settleEvery: [9, 16], settleFor: [4, 8], restUp: 1, perchUp: 0.55, perchP: 0.6,
-  sinkSw: 0.75, sinkLimp: 0.25, headK: 1.3, armK: 0.72, ax: 0.1, ay: 0.4, backDk: 0.42, col: '#ff7b72' };
+  sinkSw: 0.75, sinkLimp: 0.25, headK: 1.3, armK: 0.72, ax: 0.1, ay: 0.4, backDk: 0.42, col: '#ff7b72',
+  // v29.1: its skin (pale and bumpy at rest, dark red when startled), its walks on the sand, and the bits it collects
+  pale: '#e2cdb0', spot: '#a8554a', flush: '#9e1f18', crawl: 0.5, crawlP: 0.5, findP: 0.5, findFs: 11,
+  finds: [['(=)', '#c0c8d0'], ['<>', '#7fd1c7'], ['°', '#f3ead8']] };   // a bottle cap, a bit of sea glass, a little pearl-white pebble
 function octoVisPerch(v) {              // a free perch near it, none the Coconut is on or near: its middle, and the top there
   const best = [];
   for (const p of camoPerches()) {
@@ -8897,11 +8985,15 @@ function octoVisStep(v, dt) {
   if (v.x > W * 0.12 && v.x < W * 0.88) v.inside = true;
   const staying = v.stay && T < v.stay, leaving = v.t > v.life && !staying, lh = lhAt(visFs(VIS.octopus));
   m.t += dt;
-  if (v.loops > 0) {                     // tapped: a startled dart
-    v.loops = 0; v.dart = 1.4;
-    if (m.k !== 'swim') { m.k = 'swim'; m.t = 0; m.next = rand(6, 10); }
+  if (v.loops > 0) {                     // tapped: a startled dart (v29.1: it flushes dark red, then sinks and settles nearby)
+    v.loops = 0; v.dart = 1.4; v._flush = 1;
+    m.k = 'swim'; m.t = 0; m.next = 1.6;
     m.tx = v.x + v.dir * rand(160, 240); m.ty = clamp(v.y - rand(30, 70), sandY - 170, sandY - 60);
   }
+  /* v29.1 (Crim): its skin. Resting, it slowly goes pale and bumpy, mottled with darker spots, like the real one
+     blending in; it flushes red again as it moves off, and dark red when it's startled. */
+  v._pale = lerp(v._pale || 0, m.k === 'rest' && m.t > 1.2 ? 1 : 0, Math.min(1, dt * (m.k === 'rest' ? 0.5 : 2.5)));
+  v._flush = Math.max(0, (v._flush || 0) - dt * 0.45);
   if (m.k === 'swim') {
     if (v.inside && !leaving) { if (v.x < W * 0.12) v.dir = 1; else if (v.x > W * 0.88) v.dir = -1; }
     if (Math.abs(m.tx - v.x) < 30 || Math.sign(m.tx - v.x) !== v.dir) { m.tx = v.x + v.dir * rand(140, 240); m.ty = clamp(v.y + rand(-50, 50), sandY - 170, sandY - 60); }
@@ -8923,21 +9015,55 @@ function octoVisStep(v, dt) {
     if (m.perch && !over && v.y > m.perch.top - lh * 2.5) v.y -= 0.6 * UK * dt * 60; else v.y += 0.35 * UK * dt * 60;
     v.vx = 0; v.vy = 0; v._sw = lerp(v._sw, OV.sinkSw, Math.min(1, dt * 3)); v._jk = 0; v._calmT = OV.sinkLimp;
     if (v.y >= fl) { v.y = fl; m.k = 'rest'; m.t = 0; m.dur = rand(...OV.settleFor); }
+  } else if (m.k === 'crawl') {          // v29.1: walking along the sand on its arms (to a find, if it spotted one)
+    const fl = octoFloor(v.x, v.y) - lh * OV.restUp, gx = v.find && !v.find.held ? v.find.x - v.dir * lh * 0.8 : m.tx;
+    const dx = gx - v.x; v.vx = Math.sign(dx) * Math.min(Math.abs(dx) * 0.05, OV.crawl * UK); v.vy = 0;
+    v.x += v.vx * dt * 60; v.y += (fl - v.y) * Math.min(1, dt * 4);
+    if (Math.abs(v.vx) > 0.05) v.dir = Math.sign(v.vx);
+    v._sw = lerp(v._sw || 0, 0, Math.min(1, dt * 3)); v._jk = 0; v._calmT = 0;
+    if (v.find && !v.find.held && Math.abs(v.find.x - v.x) < lh * 1.4) { v.find.held = true; parts.push({ x: v.find.x, y: v.find.y, vy: -0.25, ch: '·', color: '#d8c39a', t: 0, life: 0.6 }); }   // picked up
+    if (m.t > m.dur || leaving || v.x < W * 0.1 || v.x > W * 0.9 || (Math.abs(dx) < 4 && (!v.find || v.find.held))) { m.k = 'rest'; m.t = 0; m.dur = rand(...OV.settleFor); }
   } else {                               // resting: arms out round it in a star
-    v.vx = 0; v.vy = 0; v._sw = lerp(v._sw, 0, Math.min(1, dt * 2)); v._calmT = OCTO_REST_LIMP;
-    if (m.t > m.dur || leaving) { m.k = 'swim'; m.t = 0; m.next = rand(...OV.settleEvery); m.tx = v.x + v.dir * rand(140, 240); m.ty = v.y - rand(40, 90); }
+    v.vx = 0; v.vy = 0; v._sw = lerp(v._sw || 0, 0, Math.min(1, dt * 2)); v._calmT = OCTO_REST_LIMP;
+    if (m.t > m.dur || leaving) {
+      const onSand = Math.abs(octoFloor(v.x, v.y) - (duneY(clamp(v.x, 0, W)) - 1)) < 2;
+      if (!leaving && onSand && !m.crawled && Math.random() < OV.crawlP && v.x > W * 0.15 && v.x < W * 0.85) {   // v29.1: a walk along the sand first
+        m.k = 'crawl'; m.t = 0; m.crawled = true; m.dur = rand(4, 8);
+        const d = (v.x < W / 2 ? 1 : -1) * rand(70, 150) * UK; m.tx = clamp(v.x + d, W * 0.12, W * 0.88);
+        if (!v.find && Math.random() < OV.findP) { const it = pick(OV.finds), x = clamp(v.x + d * 0.8, W * 0.12, W * 0.88); v.find = { ch: it[0], col: it[1], x, y: duneY(x) - lhAt(OV.findFs * UK) * 0.45, held: false }; }
+      } else { m.crawled = false; m.k = 'swim'; m.t = 0; m.next = rand(...OV.settleEvery); m.tx = v.x + v.dir * rand(140, 240); m.ty = v.y - rand(40, 90); }
+    }
   }
   if (m.k === 'swim' && Math.abs(m.tx - v.x) > 4) v.dir = Math.sign(m.tx - v.x);
   octoArmTick(v, dt);
 }
+// v29.1: its head going pale and bumpy (pk: 0..1 in eighths, fk: the startled flush): the same shape, with bumps
+// (∙ ∘) coming up on the skin and darker mottling
+const VIS_OCTO_BUMPY = ['  .∙-._  ', ' (∙·∘·°) '];
+const octoVisHeads = new Map();
+function octoVisHead(dir, pk, fk) {
+  const key = dir + '|' + pk + '|' + fk; let a = octoVisHeads.get(key); if (a) return a;
+  const L0 = pk > 0.5 ? VIS_OCTO_BUMPY : VIS_OCTO_HEAD.R[0].lines, L = dir < 0 ? mirror(L0) : L0;
+  const skin = mixAny(mixAny(OV.col, OV.pale, pk), OV.flush, fk);
+  a = compile(L, (r, c) => { const ch = L[r][c]; return ch === '°' ? '#ffffff' : ch === '∙' || ch === '∘' ? mixAny(skin, OV.spot, 0.6) : ch === '·' ? mixAny(skin, '#fff4ea', 0.4) : skin; });
+  if (octoVisHeads.size > 80) octoVisHeads.clear();
+  octoVisHeads.set(key, a); return a;
+}
 function drawOctoVisitor(v) {
-  const fs = visFs(VIS.octopus), hfs = fs * OV.headK, a = (v.dir < 0 ? VIS_OCTO_HEAD.L : VIS_OCTO_HEAD.R)[0], lh = lhAt(hfs), hw = a.w * cwAt(hfs);
+  const fs = visFs(VIS.octopus), hfs = fs * OV.headK, pk = Math.round((v._pale || 0) * 8) / 8, fk = Math.round((v._flush || 0) * 8) / 8;
+  const a = pk || fk ? octoVisHead(v.dir, pk, fk) : (v.dir < 0 ? VIS_OCTO_HEAD.L : VIS_OCTO_HEAD.R)[0], lh = lhAt(hfs), hw = a.w * cwAt(hfs);
   const [gx, gy] = gradAt(v.x, v.y), hx = v.x + gx, hy = v.y + gy - lh * 0.5 + Math.sin(T * 1.4 + v.ph) * 0.8;
-  const col = mixAny(OV.col, '#000000', 0.06), sucker = mixAny(OV.col, '#fff1e8', 0.55);
+  const skin = mixAny(mixAny(OV.col, OV.pale, pk), OV.flush, fk);
+  const col = mixAny(skin, '#000000', 0.06), sucker = mixAny(skin, '#fff1e8', 0.55);
+  const tint = pk > 0.05 ? (c, x, y) => Math.sin(x * 0.31 + y * 0.07) * Math.sin(y * 0.37 - x * 0.05) > 0.45 ? mixAny(c, OV.spot, 0.5 * pk) : c : null;   // mottled arms
+  if (v.find && !v.find.art) v.find.art = compile([v.find.ch], () => v.find.col);
+  if (v.find && !v.find.held) drawArt(v.find.art, v.find.x, v.find.y, OV.findFs * UK, 1, null, 0, FISH_EDGE);   // a find, lying on the sand
   const arms = octoArms(v, hx + v.dir * hw * OV.ax, hy + lh * OV.ay - fs * 0.5, hw * OV.armK, fs);   // from under the eye end of the head
-  drawOctoArms(arms, true, mixAny(col, '#3a0d10', OV.backDk), mixAny(sucker, '#3a0d10', OV.backDk * 0.8), fs, 1, OCTO_STYLE, null, OCTO_EDGE_BACK);
+  drawOctoArms(arms, true, mixAny(col, '#3a0d10', OV.backDk), mixAny(sucker, '#3a0d10', OV.backDk * 0.8), fs, 1, OCTO_STYLE, tint, OCTO_EDGE_BACK);
   drawArt(a, hx, hy, hfs, 1, null, 0, FISH_EDGE);
-  drawOctoArms(arms, false, col, sucker, fs, 1, OCTO_STYLE, null, 1);
+  drawOctoArms(arms, false, col, sucker, fs, 1, OCTO_STYLE, tint, 1);
+  if (v.find && v.find.held) { const P = arms[v.dir > 0 ? 4 : 0].pts, p = P[Math.floor(P.length * 0.85)];   // ... or held near the tip of its front arm
+    drawArt(v.find.art, p[0], p[1] - 2, OV.findFs * UK, 1, null, 0, FISH_EDGE); }
 }
 /* v29: the visitor Octopus for the Fishdex: a stand-in, still, facing right, sitting on a flat floor with its arms out
    round it in a star, drawn by the tank's own code */
@@ -10830,14 +10956,17 @@ function pfCoconut(C = {}) {   // v29: C, another octopus's look (OCTO_COMMON_CU
     arms = [];
     for (let i = 0; i < 8; i++) {
       const hh = pfHash(i, 3), th = (i + .5) * Math.PI / 4 + (hh - .5) * .3, ct = Math.cos(th), st = Math.sin(th), side = ct >= 0 ? 1 : -1;
-      const back = st < -.2, Ln = (1.55 + .45 * hh) * (back ? .8 : 1) * AL, ds = Ln / n;
+      // v29.1: settled (rk), the arms gather in a little, the tips keep a soft tuck, and the sway is small and slow
+      // (it used to switch only above limp .5, so a resting octopus at .45 got the big, quick sway)
+      const rk = clamp(oc.limp / OCTO_REST_LIMP, 0, 1);
+      const back = st < -.2, Ln = (1.55 + .45 * hh) * (back ? .8 : 1) * AL * (1 - .12 * rk), ds = Ln / n;
       // limp/planted: out along the ground in its own direction, falling over any edge
       const G = [];
       { let x = cx0 + ct * .07, yy = cy0 + Math.max(0, st) * .03, z = 0, cx = ct, cz = st, vx = ct * .85, vy = .5;
         G.push([x, yy]);
         for (let s = 1; s <= n; s++) {
-          const t = s / n, curl = (t > .7 ? (t - .7) / .3 : 0) * (.8 + .6 * hh) * (1 - .55 * oc.limp);
-          const sway = (oc.limp > .5 ? .06 : .22) * Math.sin(tp * (oc.limp > .5 ? .35 : .9) + i * 1.7 - t * 5) * t;
+          const t = s / n, curl = (t > .7 ? (t - .7) / .3 : 0) * (.8 + .6 * hh) * (1 - .55 * oc.limp + .45 * rk);
+          const sway = lerp(.22, .08, rk) * Math.sin(tp * lerp(.9, .35, rk) + i * 1.7 - t * lerp(5, 3.5, rk)) * t;
           const g0 = fl(x, yy) + z * PZ;
           if (yy >= g0 - .03) {                                     // on the ground: lie along it
             const a = sway + side * curl * .3, c = Math.cos(a), sn = Math.sin(a), ncx = cx * c - cz * sn; cz = cx * sn + cz * c; cx = ncx;
@@ -10875,6 +11004,10 @@ function pfCoconut(C = {}) {   // v29: C, another octopus's look (OCTO_COMMON_CU
       if (oc.snake > .01 && (i === 1 || i === 2)) { const Q = [], sd = i === 1 ? 1 : -1, L = Ln * 1.4 * oc.snake;   // and its sea snake: two arms out along the sand
         for (let s = 0; s <= n; s++) { const t = s / n, x = cx0 + sd * t * L; let y = fl(x, cy0 - 3) - .08 - .16 * (.5 + .5 * Math.sin(tp * 2.4 - t * 9)) * Math.min(1, t * 3); Q.push([x, y]); }
         blend(Q, 1); P.snake = true; }
+      if (oc.mantis > .01 && (i === 1 || i === 2)) { const Q = [], sd = i === 1 ? 1 : -1, L = Ln * 1.1 * oc.mantis, f = oc.msnap ? .3 : 1;   // v29.1: and its mantis shrimp: two arms up out of the sand, tips folded
+        let x = cx0 + .25 + sd * .1, y = fl(cx0 + .25, cy0 - 3), a = -Math.PI / 2 + sd * .1; Q.push([x, y]);
+        for (let s = 1; s <= n; s++) { const t = s / n; if (t > .6) a += f * 2.7 / (n * .4); x += Math.cos(a) * L / n; y = Math.min(fl(x, cy0 - 3) - .02, y + Math.sin(a) * L / n); Q.push([x, y]); }
+        blend(Q, 1); P.snake = true; }
       P.back = back;
       arms.push(P);
     }
@@ -10882,7 +11015,16 @@ function pfCoconut(C = {}) {   // v29: C, another octopus's look (OCTO_COMMON_CU
   M.sample = (x, y, o) => {
     if (at !== o.t) { at = o.t; build(o); }
     const ax = x, ay = y; y -= OY;              // the body rides on its arms
-    const rm = o.px * .5, br = 1 + .035 * Math.sin(o.t * 1.4);
+    const rm = o.px * .5, br = 1 + .035 * Math.sin(o.t * 1.4), oc = o.oc;
+    const shellAt = (nx, ny, nz, top) => {     // v29.1: the coconut shell's skin: brown, its rim paler, fine husk fibres
+      const fib = Math.sin(x * 40 + Math.sin(y * 9) * 2) > .7;
+      return { k: top ? OCTO_SHELL.rim : fib ? OCTO_SHELL.fib : OCTO_SHELL.col, raw: true, L: Math.max(.45, pfLit(nx, ny, nz)), ch: fib ? ':' : null }; };
+    if (oc && oc.shin > .5) {                   // v29.1: closed up in its shell, its eye peeking out of the gap
+      const cx = .2, cy = .02, nx = (x - cx) / .95, ny = (y - cy) / .62, r2 = nx * nx + ny * ny;
+      if (r2 < 1) { if (Math.abs(y - cy) < .075) { const eh = pfEye(x, y, .5, cy, .07, o, C.eye || '#d9c58a'); if (eh) return eh; return { k: ['m', .4, '#1c0a06'], L: .55 }; }
+        return shellAt(nx, ny, Math.sqrt(Math.max(0, 1 - r2)), ny < -.75); }
+      return null;
+    }
     const ex = .62, ey = -.22;                  // the eye, up on top of the head
     const eh = pfEye(x, y, ex, ey - EL, .09, o, C.eye || '#d9c58a'); if (eh) return eh;
     if (pfEl(x, y, ex - .02, ey - EL, .16, .14) < 1) { const nx = (x - ex + .02) / .16, ny = (y - ey + EL) / .14; return { k: ['m', .6, C.sock || '#cfe8e2'], L: Math.max(.6, pfLit(nx, ny, Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)))) }; }   // the raised eye socket
@@ -10908,6 +11050,8 @@ function pfCoconut(C = {}) {   // v29: C, another octopus's look (OCTO_COMMON_CU
       const nx = (x - hx) / hrx, ny = (y - hy) / hry, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
       return skin(nx, ny, 'm', pfLit(nx, ny, nz)) || { k: 'm', L: pfLit(nx, ny, nz) };
     }
+    if (oc && oc.cs > .5) { const nx = (x - .4) / .55, ny = (y - .44) / .3, r2 = nx * nx + ny * ny;   // v29.1: carrying its shell: the halves held under its body, cup up
+      if (r2 < 1 && ny > -.15) return shellAt(nx, ny, Math.sqrt(Math.max(0, 1 - r2)), ny < 0); }
     for (let i = 0; i < 8; i++) {                                       // the near arms, in front of the body
       if (arms[i].back) continue;
       const T = pfTube(arms[i], ax, ay, rm); if (!T) continue;
@@ -10937,7 +11081,7 @@ function pfCoconut(C = {}) {   // v29: C, another octopus's look (OCTO_COMMON_CU
   };
   if (C.bury) { const s0 = M.sample; M.sample = (x, y, o) => { const q = s0(x, y, o), oc = o.oc;   // v29: a buried Mimic: what's under the sand is hidden (but its eyes, and its snake arms)
     if (!q || q.eye || !oc || !(oc.bur > .01) || !oc.floor || (oc.bur < .6 && y <= oc.floor(x, y) + .02)) return q;   // (well down, its arms are under too)
-    if (oc.snake > .01 && arms && (pfTube(arms[1], x, y) || pfTube(arms[2], x, y))) return q; return null; }; }
+    if ((oc.snake > .01 || oc.mantis > .01) && arms && (pfTube(arms[1], x, y) || pfTube(arms[2], x, y))) return q; return null; }; }
   if (C.lk) { const s0 = M.sample; M.sample = (x, y, o) => { const q = s0(x, y, o); if (q && !q.eye && q.L != null) q.L = Math.min(1.1, q.L * C.lk); return q; }; }   // a brighter skin
   return M;
 }
@@ -11380,7 +11524,7 @@ function fwPlace(it, isComp, Z, dt) {
     o.axR = A.axR; o.axW = clamp(sp / 0.25, 0, 1); o.axG = it.kGape > T;
   }
   if (!isComp && it.sp === 'seadragon') { o.eggs = seaEggs(it); o.quiv = it._quiv ? Math.max(0, 1 - (T - it._quiv) / 1.3) : 0; }   // v29: a father's eggs, the leaves' shiver
-  if (isComp && it.key === 'octopus') Object.assign(o.oc, { bur: it._bur || 0, lion: it._ilion || 0, flat: it._iflat || 0, snake: it._isnake || 0 });   // v29: its impressions
+  if (isComp && it.key === 'octopus') Object.assign(o.oc, { bur: it._bur || 0, lion: it._ilion || 0, flat: it._iflat || 0, snake: it._isnake || 0, mantis: it._imantis || 0, msnap: (it._msnap || 0) > 0 });   // v29: its impressions (v29.1: the mantis shrimp)
   return { it, isComp, M, k, sx, sy, fc, fy, rot, cr: Math.cos(-rot), sr: Math.sin(-rot), x0: sx - ext, x1: sx + ext, y0: sy - ext, y1: sy + ext, o, F: ctxC,
     burrow: !isComp && it.burrow, hide: !isComp && it.hide && it.hide.ph !== 'peek', buried: isComp && it.buried };
 }
