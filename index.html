@@ -1297,6 +1297,26 @@ function angPose(k, flick) {             // 'hang' or 'gulp'; flick: the tail sw
 }
 const angDexArt = (() => { const l = ANG_ART.hang.map((s, r) => r === ANG_BULB.hang[0] ? s.slice(0, ANG_BULB.hang[1]) + '@' + s.slice(ANG_BULB.hang[1] + 1) : s);   // the Fishdex letters, bulb and all
   return mkVis([l, l.map((s, r) => r === 3 || r === 4 ? '}' + s.slice(1) : s)], angMask(l), ANG_PAL, ANG_PAL.k, {}); })();
+/* v29.1: the Vampire Squid's letters (Crim picked the small side view, from Chun's 1903 drawing). It swims mantle first, so
+   the dark wine mantle with its two ear-fins is in front, the big blue eye sits at the neck, and the webbed cape of arms
+   flares out behind, soft pale spines on its inside and arm tips that glow blue in the dark (drawn live, drawVampGlow).
+   'shut' is the cape folded back; 'pine' is its "pineapple" defence: the cape pulled up over its body inside out, spines
+   out. A lighter red rim keeps the dark body showing on the blue. All three keep the eye in the same cell. */
+const VS_ART = {
+  open: [" .-~~-._            ", "( , ,  `-._ .---. ,)", "{,  , ,    °(:::::)>", "( , ,  _.-' `---' `)", " `-~~-'             "],
+  shut: ["                    ", "    .-~~-._ .---. ,)", "  {,,,,,,,,°(:::::)>", "    `-~~-.' `---' `)", "                    "],
+  pine: ["     ,',',',',      ", "   .'::::::::::'. ,)", "  {::::::::°::::::)>", "   `.::::::::::.' `)", "     `,`,`,`,`      "] };
+const VS_EYE = [2, 11];                  // the eye's cell (row, column, facing right) in every pose
+const VS_PAL = { b: '#5a1828', r: '#b04a5e', f: '#c25a6c', c: '#7a2236', k: '#2e0c16', s: '#ecc8cf', e: '#7fd8ff', t: '#d9a3ad' };   // body, rim, fins, cape, cape inside, spines, eye, arm tips
+const vsMask = (lines, pine) => lines.map((l, r) => l.split('').map((ch, c) => ch === ' ' ? ' ' : ch === '°' ? 'e' :
+  pine && ch === ':' ? 'k' : pine && (r === 0 || r === 4) ? 's' : c >= 18 && (r === 1 || r === 3) ? 'f' : ch === ':' ? 'b' :
+  c < 11 && (ch === '{' || c === 0) ? 't' : c < 11 && ch === ',' ? 's' : c < 11 && ch === '~' ? 'c' : 'r').join(''));
+const VS_POSE = {};
+function vsPose(k, flap) {               // 'open', 'shut' or 'pine'; flap: the fins mid-stroke (level, '-')
+  const key = k + (flap ? '~' : '');
+  if (!VS_POSE[key]) { const l = VS_ART[k].map((s, r) => flap && (r === 1 || r === 3) ? s.slice(0, 18) + '-' + s.slice(19) : s); const mk = vsMask(l, k === 'pine'); VS_POSE[key] = mkVis([l], mk, VS_PAL, VS_PAL.r, { lines: l, mask: mk }); }
+  return VS_POSE[key];
+}
 /* v29.1: the Diving Gannet's letters (Crim, from her gannet pictures): a white bird with a butter-yellow head, a dagger
    of a blue-grey bill, black wingtips and a pointed white tail. Every side pose is 14 wide and 5 tall with the body on the
    middle row, so it doesn't jump between poses: wings up and down (flying), wings half open and swept back (chasing a
@@ -1439,11 +1459,11 @@ const VIS = {
     [' , ~  ~', ' ~  , ~', '  ~ ,  ']],
     {}, null, '#9dffcf',
     { speed: 0.14, fs: 15, zone: 'low', bob: 6, emissive: '#7dffb0', proj: 'whale', name: 'Bone-worm Swarm', w: [2, 6], hint: 'Glows around a finished Whale Skeleton.' }),
-  vampsquid: mkVis([
-    ['  ~ .----. ', '~~=(° ::: >', "  ~ '----' "],
-    [' ~  .----. ', '~-=(° ::: >', " ~  '----' "]],
-    { '°': '#7fd8ff', '~': '#e05a86', '-': '#ff6f96', '=': '#e05a86', ':': '#b8365f' }, null, '#ff5c8a',
-    { speed: 0.22, fs: 15, zone: 'low', bob: 7, emissive: '#7fd8ff', proj: 'squid', name: 'Vampire Squid', w: [2, 6], hint: 'Lurks near a finished Giant Squid.' }),
+  // v29.1: redrawn from Chun's 1903 drawing (VS_ART); its letters here are its open pose with the fins beating (the
+  // Fishdex shows that). In the tank it moves its own way (vampVisStep): drifts on slow fin flaps, fishes for marine snow
+  // with a long filament, and when tapped flashes its arm tips, puffs a glowing blue cloud and turns into a "pineapple".
+  vampsquid: mkVis([VS_ART.open, vsPose('open', true).lines], vsMask(VS_ART.open), VS_PAL, VS_PAL.r,
+    { speed: 0.22, fs: 15, zone: 'low', bob: 7, proj: 'squid', name: 'Vampire Squid', w: [2, 6], hint: 'Lurks near a finished Giant Squid.' }),
 };
 /* v29: the visitor Octopus in the tank (the big red Common Octopus) is only this head, side-on with its one eye; its arms
    are drawn live like the Coconut's (octoArms). Its letters above are only its size now (where a tap finds it): its close-up and
@@ -1461,7 +1481,7 @@ const VIS_LORE = {
   diver: 'A curious human, here to see your tank up close. Sometimes waves.', whale: 'So big it barely fits in the far water. A rare and lucky sight.',
   dugong: 'A gentle grazer, cousin to the manatee. It drifts along the seagrass with its nose down and leaves little trails behind it, comes up now and then for a breath, and never travels without its escort of tiny golden fish.',
   ghostcrab: 'Still keeping watch over its old ship. Faintly glows, and never lets go of the hat.', gannet: 'Folds its wings and plunges in like an arrow, chases a fish under the water, then bobs up to float and swallow it.',
-  boneworm: 'Tiny glowing worms that make their homes in old whale bones.', vampsquid: 'A deep-sea drifter with glowing blue eyes and a cape of webbed arms. Not actually a vampire.',
+  boneworm: 'Tiny glowing worms that make their homes in old whale bones.', vampsquid: 'Not quite a squid, and not a vampire. It drifts through the dark on slow flaps of its two ear-like fins, and lets out one long thin filament to catch falling marine snow. Startle it and its arm tips flash, it puffs out a cloud of glowing blue instead of ink, then pulls its cape up over itself inside out, all soft spines, like a pineapple.',
 };
 // a visitor's background makes it 4x as likely (Deep Sea dwellers also show up by day there);
 // the blacklight doubles the glowing ones
@@ -4869,7 +4889,7 @@ function updateWorld(dt) {
   if (visitorT <= 0) { visitorT = rand(70, 200); if (visitors.length < 2) spawnVisitor(); }
   for (const v of visitors) {
     const V = VIS[v.type]; v.t += dt;
-    if (!v.loop && v.loops > 0 && v.type !== 'octopus' && v.type !== 'dugong' && v.type !== 'oldturtle' && v.type !== 'shoal' && v.type !== 'jelly' && v.type !== 'manta' && v.type !== 'ray' && v.type !== 'gannet' && v.type !== 'anglerfish' && v.type !== 'otter') startVisitorLoop(v, V);
+    if (!v.loop && v.loops > 0 && v.type !== 'octopus' && v.type !== 'dugong' && v.type !== 'oldturtle' && v.type !== 'shoal' && v.type !== 'jelly' && v.type !== 'manta' && v.type !== 'ray' && v.type !== 'gannet' && v.type !== 'anglerfish' && v.type !== 'otter' && v.type !== 'vampsquid') startVisitorLoop(v, V);
     if (v.type === 'octopus') octoVisStep(v, dt);   // v29: it swims its own way (jet pulses, settling; a tap makes it dart)
     else if (v.type === 'dugong') dugongVisStep(v, dt);   // v29: grazes, leaves trails, rises to breathe, keeps its little golden fish
     else if (v.type === 'oldturtle') oldTurtleVisStep(v, dt);   // v29: strokes and glides, rises to breathe, naps on the sand, keeps two cleaner fish
@@ -4880,6 +4900,7 @@ function updateWorld(dt) {
     else if (v.type === 'gannet') gannetVisStep(v, dt);   // v29.1: flies in, plunges in as an arrow, chases a fish, floats and swallows, darts when tapped
     else if (v.type === 'anglerfish') anglerVisStep(v, dt);   // v29.1: hangs still, its lure pulsing; lures in a little fish and gulps it; puts its light out when tapped
     else if (v.type === 'otter') otterVisStep(v, dt);   // v29.1: floats on its back; dives for a snack and cracks it on its rock, grooms and rolls, dozes; looks at you when tapped
+    else if (v.type === 'vampsquid') vampVisStep(v, dt);   // v29.1: drifts on fin flaps, fishes for marine snow; when tapped flashes, puffs a blue cloud and turns into a "pineapple"
     else if (v.loop) visitorLoop(v, V, dt, k);
     else {
       const staying = v.stay && T < v.stay;
@@ -8020,7 +8041,7 @@ function render() {
   drawPlankton();
   if ((L < 0.6 || lamp.uv) && !follow) for (const f of state.fish) if (camoOn(f)) continue; else if (f.var === 'midnight' || f.var === 'prism' || f.var === 'aurora' || (lamp.uv && tierOf(f.var) === 3)) drawFish(f, lamp.uv ? 0.85 : 0.6);
     else if (SPECIES[f.sp].glowNight && L < 0.6 && !f.hide && !f.burrow) drawFish(f, 0.35 * clamp((0.6 - L) / 0.4, 0, 1));   // v25.1: the eel's faint glow
-  for (const v of visitors) { if (VIS[v.type].emissive) drawVisitor(v); else if (VIS[v.type].lure) drawLure(v); }
+  for (const v of visitors) { if (VIS[v.type].emissive) drawVisitor(v); else if (VIS[v.type].lure) drawLure(v); else if (v.type === 'vampsquid') drawVampGlow(v); }
   if (!follow && !calmNow()) drawCompsGlow(); if (!calmNow()) drawHikers('glow');   // v17: copepods and glass worms glow in the dark; the jockey always glows
   drawFinds(); drawGlints();   // v25.1
   for (const p of pearls) {
@@ -9842,6 +9863,7 @@ function drawVisitor(v) {
   if (v.type === 'gannet') { drawGannetVisitor(v); return; }
   if (v.type === 'anglerfish') { drawAnglerVisitor(v); return; }
   if (v.type === 'otter') { drawOtterVisitor(v); return; }
+  if (v.type === 'vampsquid') { drawVampVisitor(v); return; }
   const V = VIS[v.type], frames = v.dir > 0 ? V.R : V.L, fi = Math.floor(v.t * 2.5) % frames.length;
   const [gx, gy] = gradAt(v.x, v.y);
   const alpha = V.far ? V.far * (0.6 + 0.4 * LIGHT) : V.emissive ? 0.9 : 1;
@@ -9959,6 +9981,143 @@ function drawLure(v) {
     }
     ctx.globalAlpha = Math.min(1, lit) * (0.55 + 0.2 * night + 0.25 * pulse);
     drawGlyph('●', ANG.bulb, x - cwAt(9 * UK) / 2, y, 9 * UK, night > 0.4 ? 16 : 8);
+  }
+  ctx.globalAlpha = 1;
+}
+/* v29.1: the Vampire Squid (Crim, from Chun's 1903 drawing and two old paintings: no free live photos exist). It drifts
+   in mantle first on slow flaps of its two ear-fins and hangs almost weightless, its cape slowly opening and folding.
+   Once or twice a visit it lets out one long thin filament that trails down behind it; falling specks of marine snow
+   stick to it, and it reels the filament in and eats them. Now and then it pulls into its "pineapple" pose by itself
+   for a moment. A tap makes its arm tips flash, it puffs out a cloud of glowing blue specks (it has no ink), beats its
+   fins hard to get away from the cloud, then pulls its cape up over itself inside out, all soft spines, and hangs there
+   before opening up again. While you keep tapping it stays. */
+const VS = { life: [55, 80], drift: [6, 11], move: [2.5, 4], flap: 0.6, snows: [1, 2], snowAt: [8, 15], snowGap: [14, 22], filLen: 64, filOut: 3, filHold: [6, 9], filIn: 1.8,
+  pineChance: 0.4, pineAfter: 18, pine: [3, 5], unpine: 0.9, flash: 0.7, flee: 1.4, cloud: 24, cloudLife: [3.5, 5.5], snowMax: 8,
+  glow: 'rgba(225,170,185,0.3)', tip: '#8fe3ff', eye: '#a8e8ff', fil: '#d9a3ad', snow: '#eef4ff', blue: '#6fd0ff' };
+function vsHangY(v) { const lo = surfY + v.h / 2 + 40, hi = sandY - v.h / 2 - 20; return rand(lo + (hi - lo) * 0.35, hi); }
+function vsPickSpot(v) {                 // a new spot to hang, a little way along (and a new depth)
+  const m = v.vm; let tx = v.x + (Math.random() < 0.5 ? -1 : 1) * rand(70, 170) * UK;
+  if (tx < W * 0.15 || tx > W * 0.85) tx = v.x + (v.x < W / 2 ? 1 : -1) * rand(70, 170) * UK;
+  v.tx = clamp(tx, W * 0.15, W * 0.85); v.dir = v.tx > v.x ? 1 : -1; m.cy = vsHangY(v);
+}
+function vsCell(v, a, r, c) {            // the middle of a letter cell of its pose, in the tank (facing either way)
+  const fs = visFs(VIS.vampsquid), cw = cwAt(fs), lh = lhAt(fs), col = v.dir > 0 ? c : a.R[0].w - 1 - c;
+  return [v.x - a.R[0].w * cw / 2 + (col + 0.5) * cw, v.y - a.R[0].h * lh / 2 + (r + 0.5) * lh];
+}
+function vsFilPt(v, s) {                 // a point s (0 root .. 1 tip) along the filament, trailing down behind the cape
+  const m = v.vm, [ox, oy] = vsCell(v, vsPose('open'), 3, 9), L = VS.filLen * UK * m.fil;
+  return [ox - v.dir * s * L * 0.45 + Math.sin(T * 1.3 + s * 4 + v.ph) * 3 * UK * s, oy + s * L * 0.9];
+}
+function vsPoseNow(v) {                  // [pose, fins mid-stroke]
+  const m = v.vm; if (!m) return ['open', false];
+  const k = m.k === 'pine' ? 'pine' : m.k === 'unpine' || m.k === 'flash' || m.open < 0.2 ? 'shut' : 'open';
+  return [k, Math.floor(m.fp) % 2 === 1];
+}
+function vsStartle(v) {                  // tapped: the arm tips flash and it puffs out a cloud of glowing blue specks
+  const m = v.vm; m.k = 'flash'; m.t = 0; m.flash = 1; m.fil = Math.min(m.fil, 0.3);
+  if (m.snow) m.snow.forEach(s => { s.stuck = null; });
+  const [cx, cy] = vsCell(v, vsPose('open'), 2, 2);
+  for (let i = 0; i < VS.cloud; i++) { const a = rand(0, Math.PI * 2), s = rand(0.2, 1);
+    m.cloud.push({ x: cx + rand(-6, 6) * UK, y: cy + rand(-6, 6) * UK, vx: (Math.cos(a) * s - v.dir * 0.4) * 0.9 * UK, vy: Math.sin(a) * s * 0.6 * UK, t: 0, life: rand(...VS.cloudLife), ch: Math.random() < 0.65 ? '·' : '*' }); }
+}
+function vampVisStep(v, dt) {
+  const V = VIS.vampsquid, sp = visSp(V), k = dt * 60;
+  const m = v.vm || (v.vm = { k: 'in', t: 0, dur: 0, cy: clamp(v.y, surfY + v.h / 2 + 40, sandY - v.h / 2 - 20), snows: irand(...VS.snows), snowAt: rand(...VS.snowAt),
+    pined: Math.random() >= VS.pineChance, open: 1, flash: 0, fil: 0, fp: 0, snow: [], cloud: [], snowT: 0 });
+  if (v.life == null) { v.life = rand(...VS.life); v.vx = sp; v.tx = rand(0.25, 0.75) * W; }
+  if (v.x - v.w / 2 > 0 && v.x + v.w / 2 < W) v.inside = true;
+  const staying = v.stay && T < v.stay, leaving = v.t > v.life && !staying;
+  m.t += dt;
+  if (v.loops > 0) {                    // tapped (already a pineapple: it just stays one longer, tips flashing)
+    v.loops = 0;
+    if (m.k === 'pine' || m.k === 'unpine') { m.k = 'pine'; m.t = 0; m.dur = rand(...VS.pine); m.flash = 1; }
+    else if (m.k !== 'flash' && m.k !== 'flee') vsStartle(v);
+  }
+  const drift = () => { m.k = 'drift'; m.t = 0; m.dur = rand(...VS.drift); };
+  let vx = 0, ty = m.cy + Math.sin(v.t * 0.6 + v.ph) * 3 * UK, open = 0.55 + 0.45 * Math.sin(v.t * 0.8 + v.ph), beat = 1;   // the cape slowly opens and folds
+  if (m.k === 'in') {                   // flaps in to its first spot (at its drifting speed it took most of a visit to arrive)
+    vx = sp * 2.5; beat = 1.5;
+    if (v.inside && (v.dir > 0 ? v.x > v.tx : v.x < v.tx)) drift();
+  } else if (m.k === 'drift') {         // hangs almost weightless, fins beating lazily
+    vx = sp * 0.12; beat = 0.6;
+    if (m.t > m.dur) {
+      if (leaving) { m.k = 'out'; m.t = 0; v.dir = v.x < W / 2 ? -1 : 1; }
+      else if (m.snows > 0 && v.t > m.snowAt && v.inside) { m.k = 'snow'; m.t = 0; m.dur = rand(...VS.filHold); }
+      else if (!m.pined && v.t > VS.pineAfter && v.inside) { m.pined = true; m.k = 'pine'; m.t = 0; m.dur = rand(...VS.pine); }
+      else { m.k = 'move'; m.t = 0; m.dur = rand(...VS.move); vsPickSpot(v); }
+    }
+  } else if (m.k === 'move') {          // flaps along to a new spot (it sets its own goal: no random retarget)
+    vx = sp * 1.3; beat = 1.6;
+    if (m.t > m.dur || (v.dir > 0 ? v.x > v.tx : v.x < v.tx)) drift();
+  } else if (m.k === 'snow') {          // the filament out, trailing down behind it; marine snow sticks to it
+    beat = 0.4; open = Math.max(open, 0.5);
+    const out = Math.min(1, m.t / VS.filOut), back = m.t > VS.filOut + m.dur ? Math.min(1, (m.t - VS.filOut - m.dur) / VS.filIn) : 0;
+    m.fil = out * (1 - back);
+    if (out >= 1 && !back && (m.snowT -= dt) <= 0 && m.snow.length < VS.snowMax) {   // a speck drifts down near the filament
+      m.snowT = rand(0.4, 0.9); const [fx, fy] = vsFilPt(v, rand(0.3, 1));
+      m.snow.push({ x: fx + rand(-14, 14) * UK, y: fy - rand(30, 60) * UK, stuck: null, a: 0 });
+    }
+    if (back >= 1) { m.fil = 0; m.snow = m.snow.filter(s => s.stuck == null); m.snows--; m.snowAt = v.t + rand(...VS.snowGap); drift(); }
+  } else if (m.k === 'pine') {          // the pineapple: cape pulled up over its body, spines out
+    beat = 0;
+    if (m.t > m.dur) { m.k = 'unpine'; m.t = 0; }
+  } else if (m.k === 'unpine') {        // opening up again
+    beat = 0.3;
+    if (m.t > VS.unpine) drift();
+  } else if (m.k === 'flash') {         // tapped: tips flash, the cloud puffs out
+    beat = 0;
+    if (m.t > VS.flash) { m.k = 'flee'; m.t = 0; }
+  } else if (m.k === 'flee') {          // hard fin beats away from the cloud, mantle first
+    vx = sp * 4 * Math.max(0.2, 1 - m.t / VS.flee); beat = 3;
+    if (m.t > VS.flee) { m.k = 'pine'; m.t = 0; m.dur = rand(...VS.pine); m.cy = clamp(v.y, surfY + v.h / 2 + 30, sandY - v.h / 2 - 16); }
+  } else { vx = sp * 1.2; beat = 1.3; }  // 'out': flaps slowly off
+  if (m.k !== 'snow') m.fil = Math.max(0, m.fil - dt / VS.filIn);
+  m.open = open; m.fp += dt * beat / VS.flap; m.flash = Math.max(0, m.flash - dt * 0.9);
+  // marine snow: specks drift down, catch on the filament, ride it in
+  for (const s of m.snow) {
+    s.a = Math.min(1, s.a + dt * 1.5);
+    if (s.stuck != null) { if (m.fil <= 0.02) s.gone = true; continue; }
+    s.y += 0.18 * UK * k; s.x += Math.sin(T * 0.9 + s.y * 0.05) * 0.08 * UK * k;
+    if (m.fil > 0.5) for (let i = 2; i <= 10; i++) { const [px, py] = vsFilPt(v, i / 10); if (Math.hypot(px - s.x, py - s.y) < 5 * UK) { s.stuck = i / 10; break; } }
+    if (s.y > sandY - 4) s.gone = true;
+  }
+  m.snow = m.snow.filter(s => !s.gone);
+  for (const c of m.cloud) { c.t += dt; c.x += c.vx * k; c.y += c.vy * k - 0.02 * UK * k; c.vx *= Math.pow(0.4, dt); c.vy *= Math.pow(0.4, dt); }
+  m.cloud = m.cloud.filter(c => c.t < c.life);
+  if (m.k !== 'flash' && m.k !== 'pine') {
+    v.vx += (vx - v.vx) * Math.min(1, dt * (m.k === 'flee' ? 4 : 1.2));
+    v.x += v.dir * v.vx * k;
+    v.y += clamp((ty - v.y) * Math.min(1, dt * 1.2), -0.6 * UK * k, 0.6 * UK * k);
+  } else { v.vx *= Math.pow(0.1, dt); v.x += v.dir * v.vx * k; v.y += clamp((ty - v.y) * Math.min(1, dt * 0.6), -0.3 * UK * k, 0.3 * UK * k); }
+  if (staying) { if (v.x < W * 0.12 && v.dir < 0) v.dir = 1; else if (v.x > W * 0.88 && v.dir > 0) v.dir = -1; }   // stays on screen while you keep tapping
+}
+function drawVampVisitor(v) {
+  const [k, fl] = vsPoseNow(v), a = vsPose(k, fl), [gx, gy] = gradAt(v.x, v.y), m = v.vm;
+  if (m && m.fil > 0.02) {               // the filament, and the specks stuck to it
+    const n = Math.max(2, Math.round(14 * m.fil)), fs = 10 * UK;
+    for (let i = 1; i <= n; i++) { const [x, y] = vsFilPt(v, i / n); ctx.globalAlpha = 0.75; drawGlyph(i % 2 ? '.' : "'", VS.fil, x + gx - cwAt(fs) / 2, y + gy, fs, 0); }
+  }
+  if (m) for (const s of m.snow) {
+    let x = s.x, y = s.y; if (s.stuck != null) [x, y] = vsFilPt(v, s.stuck);   // rides the filament in as it shortens
+    ctx.globalAlpha = 0.75 * s.a; drawGlyph('·', VS.snow, x + gx - cwAt(11 * UK) / 2, y + gy, 11 * UK, 0);
+  }
+  ctx.globalAlpha = 1;
+  drawArt(v.dir > 0 ? a.R[0] : a.L[0], v.x + gx, v.y + gy, visFs(VIS.vampsquid), 1, VS.glow, 4, FISH_EDGE);
+}
+// its glowing arm tips, its blue eye and the blue cloud, drawn over the night
+function drawVampGlow(v) {
+  const m = v.vm; if (!m) return;
+  const [k, fl] = vsPoseNow(v), a = vsPose(k, fl), [gx, gy] = gradAt(v.x, v.y), night = 1 - LIGHT, fs = 9 * UK;
+  const tip = Math.min(1, night * 0.8 + m.flash + (m.k === 'flash' ? 0.6 : 0));
+  if (tip > 0.03) {
+    a.mask.forEach((row, r) => [...row].forEach((ch, c) => { if (ch !== 't') return;
+      const [x, y] = vsCell(v, a, r, c), fl2 = 0.75 + 0.25 * Math.sin(T * 3 + r * 1.7 + v.ph);
+      ctx.globalAlpha = tip * fl2; drawGlyph('•', VS.tip, x + gx - cwAt(fs) / 2 - v.dir * cwAt(fs) * 0.5, y + gy, fs, 10); }));
+  }
+  if (night > 0.3) { const [x, y] = vsCell(v, a, ...VS_EYE); ctx.globalAlpha = 0.6 * (night - 0.3) / 0.7; drawGlyph('°', VS.eye, x + gx - cwAt(visFs(VIS.vampsquid)) / 2, y + gy, visFs(VIS.vampsquid), 8); }
+  for (const c of m.cloud) {             // the glowing cloud: puffs out, spreads, fades (fainter by day)
+    const p = c.t / c.life; ctx.globalAlpha = Math.min(1, c.t * 4) * (1 - p) * (0.55 + 0.45 * night);
+    drawGlyph(c.ch, VS.blue, c.x + gx - cwAt(11 * UK) / 2, c.y + gy, 11 * UK, 12);
   }
   ctx.globalAlpha = 1;
 }
@@ -12452,18 +12611,44 @@ function pfBoneworms() {                // a swarm of tiny glowing worms, each o
   };
   return M;
 }
-function pfVampSquid() {                // a vampire squid: big blue eyes, ear-like fins, and a webbed cape of arms that opens and shuts
-  const C = '#ff5c8a', D = '#b8365f', M = { x0: -1.35, x1: 1.1, y0: -.7, y1: .7, ax: 0, ay: 0 };
+/* v29.1: the Vampire Squid up close, to match its tank letters (Crim picked the small side view, from Chun's 1903
+   drawing): mantle first, a dark wine mantle with a lighter red rim and two ear-like fins at its tip that beat, a big blue
+   eye at the neck, and the webbed cape flaring out behind with dark arm ribs, soft pale spines and blue-glowing arm tips.
+   What it's doing comes in o.st: st.open (how far the cape is open, else it breathes on its own), st.pine (the
+   "pineapple": the cape pulled up over its body inside out, spines out), st.flash (arm tips flashing), st.beat (fins). */
+function pfVampSquid() {
+  // a shade lighter than its tank letters: the card and the follow cam are dark, and the true wine-black vanished there
+  const B = '#8a2a40', RIM = '#d8788a', FIN = '#e08898', CAPE = '#a03850', IN = '#5a1a2c', SP = '#f4d6dc', TIP = '#8fe3ff', EYE = '#7fd8ff';
+  const M = { x0: -1.45, x1: 1.3, y0: -.8, y1: .8, ax: 0, ay: 0 };
   M.sample = (x, y, o) => {
-    const pu = Math.sin(o.t * 1.6);
-    { const eh = pfEye(x, y, -.05, -.14, .11, o, '#7fd8ff'); if (eh) return eh; }
-    for (const s of [-1, 1]) { const f = pfLeaf(x, y, .55, s * .15, s * (1.2 + pu * .2), .3, .1, .5); if (f) return { k: [C, .25, '#ffd0dc'], L: .65, fin: true, ch: pfStroke(.3, s) }; }
-    { const T = pfTube([[-.2, 0, .3], [.4, 0, .28], [.85, 0, .14], [1.05, 0, .03]], x, y);
-      if (T) { const nz = Math.sqrt(1 - T.n * T.n), spot = pfHash(Math.floor(x * 10 + 20), Math.floor(y * 10 + 20)) > .85; return { k: spot ? [C, .6, '#ffe0ea'] : C, L: pfLit(T.nx, T.ny, nz), em: spot ? .4 : 0 }; } }
-    const open = .3 + .25 * pu, xx = -x - .2;
-    if (xx > 0 && xx < 1.1) { const half = (.28 + xx * open) * (1 - Math.pow(xx / 1.1, 3) * .3);
-      if (Math.abs(y) < half) { const arm = Math.abs(Math.sin(y / half * Math.PI * 2)) > .9; return { k: arm ? '#5a0f2a' : D, L: .4 + .35 * (1 - Math.abs(y / half)), ch: arm ? '~' : null }; } }
-    return null;
+    const st = o.st || {}, pine = !!st.pine, flash = st.flash || 0;
+    const open = st.open != null ? st.open : .55 + .45 * Math.sin(o.t * .8), beat = st.beat != null ? st.beat * Math.PI : o.t * 4;
+    { const eh = pfEye(x, y, .12, pine ? -.2 : -.06, .1, o, EYE); if (eh) return eh; }   // the big blue eye (peeking over the cape in the pineapple)
+    for (const s of [-1, 1]) { const f = pfLeaf(x, y, 1.0, s * .2, s * (1.2 + .3 * Math.sin(beat)), .32, .11, .5); if (f) return { k: [FIN, .3, '#e89aa8'], L: .5 + .3 * (1 - Math.abs(f.v)), fin: true, ch: pfStroke(.3, s) }; }
+    if (pine) {                         // the pineapple: one round bundle, the cape's black inside turned out, all soft spines
+      const e = pfEl(x, y, .42, 0, .78, .48);
+      if (e >= 1) return null;
+      const nx = (x - .42) / .78, ny = y / .48, nz = Math.sqrt(Math.max(0, 1 - e)), L = .15 + .55 * pfLit(nx, ny, nz);
+      if (x > 1.05) return { k: TIP, L: .9, em: .5 + .5 * flash, ch: '*' };   // the arm tips, gathered at the front
+      if (e > .8) return { k: RIM, L: L + .2 };
+      if (pfGrain(x, y, 11) > .74) return { k: SP, L: .55 + .35 * nz, ch: pfGrain(x, y, 23) > .5 ? "'" : ',' };
+      return { k: IN, L };
+    }
+    { const e = pfEl(x, y, .62, 0, .45, .33);   // the mantle
+      if (e < 1) { const nx = (x - .62) / .45, ny = y / .33, nz = Math.sqrt(1 - e);
+        return e > .78 ? { k: RIM, L: .45 + .5 * pfLit(nx, ny, nz) } : { k: B, L: .35 + .65 * pfLit(nx, ny, nz) }; } }
+    { const e = pfEl(x, y, .14, .02, .22, .25);  // the head, at the neck
+      if (e < 1) { const nx = (x - .14) / .22, ny = (y - .02) / .25; return { k: e > .8 ? RIM : B, L: .2 + .7 * pfLit(nx, ny, Math.sqrt(1 - e)) }; } }
+    const xx = .02 - x, end = 1.05 + .32 * open;   // the cape, flaring out behind (shorter and narrower when it folds)
+    if (xx <= 0 || xx > end) return null;
+    const half = (.18 + Math.pow(xx, 1.4) * (.12 + .32 * open)) * (1 - .2 * Math.pow(xx / end, 4)) + .03 * Math.sin(o.t * 1.1 + xx * 3);   // a bell, flaring towards its rim
+    if (Math.abs(y) >= half) return null;
+    const v = y / half, rib = Math.abs(Math.sin(v * Math.PI * 2)) > .93;
+    if (xx > end - .1) return rib || Math.abs(Math.abs(v) - 1) < .15 ? { k: TIP, L: .9, em: .45 + .55 * flash, ch: '*' } : { k: RIM, L: .6 };   // glowing arm tips at the rim
+    if (Math.abs(v) > .86) return { k: RIM, L: .45 + .25 * (1 - xx / end) };
+    if (rib) return { k: IN, L: .55, ch: '~' };
+    if (xx > .45 && pfGrain(x, y, 13) > .82) return { k: SP, L: .75, ch: ',' };   // the soft spines inside the web
+    return { k: CAPE, L: .4 + .4 * (1 - Math.abs(v)) * (1 - .4 * xx / end) };
   };
   return M;
 }
@@ -12983,7 +13168,8 @@ function fwCritter(kind, it) {
       feed: !!(it.mm && it.mm.k === 'feed') || !!(it.rm && it.rm.k === 'feed'), look: !!(it.mm && it.mm.k === 'glass'),   // v29.1: the Manta (or the Stingray) feeding, the Manta looking at you
       bury: it.rm ? it.rm.bury : 0,   // v29.1: how far under the sand the Stingray is
       gulp: !!(it.am && (it.am.k === 'lunge' || it.am.k === 'chew')), lit: it.am ? it.am.light : 1,   // v29.1: the Anglerfish's mouth shut on a catch, how bright its lure is
-      ...(it.type === 'otter' ? soCloseSt(it) : {}) },   // v29.1: what the Sea Otter is doing (rock, doze, pup, kelp, belly down)
+      ...(it.type === 'otter' ? soCloseSt(it) : {}),   // v29.1: what the Sea Otter is doing (rock, doze, pup, kelp, belly down)
+      ...(it.type === 'vampsquid' && it.vm ? { pine: it.vm.k === 'pine', open: it.vm.k === 'unpine' || it.vm.k === 'flash' ? 0 : it.vm.open, flash: it.vm.flash, beat: it.vm.fp } : {}) },   // v29.1: the Vampire Squid's cape, pineapple and arm-tip flash
     rot: it.type === 'dugong' || it.type === 'oldturtle' || it.type === 'manta' || it.type === 'ray' || it.type === 'otter' ? (it.tilt || 0) * (it.dir || 1) : 0 };   // v29: the Dugong, the Old Turtle (and the Manta's rolls) tilt as in the tank
 }
 const fwCritterDims = G => [G.sw, G.sw * (G.M.y1 - G.M.y0) / (G.M.x1 - G.M.x0)];
