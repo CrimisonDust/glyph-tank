@@ -1277,6 +1277,30 @@ function rayPose(k) {                   // 'glide' (whole), 'edge' (its rippling
   }
   return RAY_POSE[k];
 }
+/* v29.1: the Diving Gannet's letters (Crim, from her gannet pictures): a white bird with a butter-yellow head, a dagger
+   of a blue-grey bill, black wingtips and a pointed white tail. Every side pose is 14 wide and 5 tall with the body on the
+   middle row, so it doesn't jump between poses: wings up and down (flying), wings half open and swept back (chasing a
+   fish underwater), floating with its wingtips crossed over its tail, and its bill tipped up to swallow. The plunge is
+   its own pose: folded into an arrow, bill first, wingtips sticking up behind. Each mask letter colours the one above it. */
+const GN_ART = {
+  flyUp:   ['       ,/     ', '     ,//      ', ' <=(___(°==-  ', '', ''],
+  flyDown: ['', '', ' <=(___(°==-  ', '     `\\\\     ', '       `\\    '],
+  swim:    ['', "   _.--'      ", ' <=(___(°==-  ', '   `--.,      ', ''],
+  swim2:   ['', "     _.-'     ", ' <=(___(°==-  ', '    `-.,      ', ''],
+  float:   ['', '', '       (°==-  ', '   ,___/ )    ', ' <______/     '],
+  swallow: ['         ,    ', '        //    ', '       (°     ', '   ,___/ )    ', ' <______/     '],
+  arrow:   ['\\   /', ' \\^/ ', ' |:| ', ' |:| ', ' (°) ', '  V  '] };
+const GN_MASK = {
+  flyUp:   ['       kk     ', '     www      ', ' wwwwwwyebbb  ', '', ''],
+  flyDown: ['', '', ' wwwwwwyebbb  ', '     www      ', '       kk     '],
+  swim:    ['', '   kwwww      ', ' wwwwwwyebbb  ', '   wwwkk      ', ''],
+  swim2:   ['', '     kwww     ', ' wwwwwwyebbb  ', '    wwkk      ', ''],
+  float:   ['', '', '       yebbb  ', '   kwwwy w    ', ' wwwwwwww     '],
+  swallow: ['         b    ', '        bb    ', '       ye     ', '   kwwwy w    ', ' wwwwwwww     '],
+  arrow:   ['k   k', ' kwk ', ' www ', ' www ', ' yey ', '  b  '] };
+const GN_PAL = { w: '#f4f4ef', y: '#f2cf7a', e: '#1b1b1b', b: '#a9bccd', k: '#2a2c3d' };   // white, yellow head, eye, bill, wingtips
+const GN_POSE = {};
+function gnPose(k) { if (!GN_POSE[k]) { const n = k === 'arrow' ? 5 : 14, l = GN_ART[k].map(s => s.padEnd(n)); GN_POSE[k] = mkVis([l], GN_MASK[k].map(s => s.padEnd(n)), GN_PAL, GN_PAL.w, {}); } return GN_POSE[k]; }
 /* Visitors. w: spawn weight [day, night] (0 = never). zone: where they travel.
    hint: shown in the Fishdex until you meet them. Each one you tap for the first time adds +2% income. */
 const VIS = {
@@ -1363,11 +1387,10 @@ const VIS = {
     ['  _n_  ', 'Y(°_°)Y', " \\' '/ "]],
     ['  hgh  ', 'bbwbwbb', 'bbbbbbb'], { h: '#2b2d42', g: '#ffd166', b: '#d8f3ff', w: '#ffffff' }, '#d8f3ff',
     { speed: 0.35, fs: 17, zone: 'sand', emissive: '#bfefff', proj: 'ship', name: 'Ghost Crab Captain', w: [3, 6], hint: 'Haunts a finished Sunken Ship.' }),
-  gannet: mkVis([
-    ['   ,__  ', '=<(___°>'],
-    ["   `__  ", '=<(___°>']],
-    { '=': '#3d405b', '<': '#3d405b', '>': '#ffb703', '°': '#222222', ',': '#3d405b', '`': '#3d405b' }, null, '#f1f1f1',
-    { speed: 0.6, fs: 16, zone: 'high', bob: 8, bubbles: true, proj: 'lighthouse', name: 'Diving Gannet', w: [6, 2], hint: 'Dives down to a finished Lighthouse.' }),
+  // v29.1: redrawn from Crim's pictures (GN_ART); its letters here are its flying pose (the Fishdex shows that). In the tank
+  // it moves its own way (gannetVisStep): flies in over the water, plunges in as an arrow, chases a fish, floats and swallows.
+  gannet: mkVis([GN_ART.flyUp.slice(0, 3).map(s => s.padEnd(14))], GN_MASK.flyUp.slice(0, 3).map(s => s.padEnd(14)), GN_PAL, GN_PAL.w,
+    { speed: 0.6, fs: 15, zone: 'high', proj: 'lighthouse', name: 'Diving Gannet', w: [6, 2], hint: 'Dives down to a finished Lighthouse.' }),
   boneworm: mkVis([
     [' ~ ,  ~', '  ~ ~ ,', ' , ~  ~'],
     [' , ~  ~', ' ~  , ~', '  ~ ,  ']],
@@ -1394,7 +1417,7 @@ const VIS_LORE = {
   anglerfish: 'Lives in the dark and carries its own light to lure in a snack.', manta: 'A gentle giant that flies through the water on slow beats of its huge wings. When it finds a cloud of plankton it unrolls the fins on its head into scoops and somersaults through it, mouth wide open. It\'s curious, too: now and then it swims right up to the glass to look at you.',
   diver: 'A curious human, here to see your tank up close. Sometimes waves.', whale: 'So big it barely fits in the far water. A rare and lucky sight.',
   dugong: 'A gentle grazer, cousin to the manatee. It drifts along the seagrass with its nose down and leaves little trails behind it, comes up now and then for a breath, and never travels without its escort of tiny golden fish.',
-  ghostcrab: 'Still keeping watch over its old ship. Faintly glows, and never lets go of the hat.', gannet: 'Folds its wings and plunges in like an arrow, trailing bubbles.',
+  ghostcrab: 'Still keeping watch over its old ship. Faintly glows, and never lets go of the hat.', gannet: 'Folds its wings and plunges in like an arrow, chases a fish under the water, then bobs up to float and swallow it.',
   boneworm: 'Tiny glowing worms that make their homes in old whale bones.', vampsquid: 'A deep-sea drifter with glowing blue eyes and a cape of webbed arms. Not actually a vampire.',
 };
 // a visitor's background makes it 4x as likely (Deep Sea dwellers also show up by day there);
@@ -4803,7 +4826,7 @@ function updateWorld(dt) {
   if (visitorT <= 0) { visitorT = rand(70, 200); if (visitors.length < 2) spawnVisitor(); }
   for (const v of visitors) {
     const V = VIS[v.type]; v.t += dt;
-    if (!v.loop && v.loops > 0 && v.type !== 'octopus' && v.type !== 'dugong' && v.type !== 'oldturtle' && v.type !== 'shoal' && v.type !== 'jelly' && v.type !== 'manta' && v.type !== 'ray') startVisitorLoop(v, V);
+    if (!v.loop && v.loops > 0 && v.type !== 'octopus' && v.type !== 'dugong' && v.type !== 'oldturtle' && v.type !== 'shoal' && v.type !== 'jelly' && v.type !== 'manta' && v.type !== 'ray' && v.type !== 'gannet') startVisitorLoop(v, V);
     if (v.type === 'octopus') octoVisStep(v, dt);   // v29: it swims its own way (jet pulses, settling; a tap makes it dart)
     else if (v.type === 'dugong') dugongVisStep(v, dt);   // v29: grazes, leaves trails, rises to breathe, keeps its little golden fish
     else if (v.type === 'oldturtle') oldTurtleVisStep(v, dt);   // v29: strokes and glides, rises to breathe, naps on the sand, keeps two cleaner fish
@@ -4811,6 +4834,7 @@ function updateWorld(dt) {
     else if (v.type === 'jelly') jellyVisStep(v, dt);   // v29: pulses up, sinks slowly, drifts with the water; a tap sets off a few quick pulses
     else if (v.type === 'manta') mantaVisStep(v, dt);   // v29.1: wing beats and glides, barrel-rolls through plankton, comes to the glass
     else if (v.type === 'ray') rayVisStep(v, dt);   // v29.1: glides low with rippling edges, feeds in the sand, buries itself, bolts when tapped
+    else if (v.type === 'gannet') gannetVisStep(v, dt);   // v29.1: flies in, plunges in as an arrow, chases a fish, floats and swallows, darts when tapped
     else if (v.loop) visitorLoop(v, V, dt, k);
     else {
       const staying = v.stay && T < v.stay;
@@ -9278,6 +9302,120 @@ function drawRayVisitor(v) {
     drawArt(R ? B.R[0] : B.L[0], v.x + gx, dy - 0.85 * lh + gy, fs, bury, RY.glow, 4, FISH_EDGE);
   }
 }
+/* v29.1: the Diving Gannet (Crim, from her gannet pictures). It flies in just above the water, flapping, picks a spot,
+   folds its wings into an arrow and plunges in bill first: a splash of drops and rings at the surface and a trail of
+   bubbles behind it as it slows. Underwater it "flies" with half-open wings after a little fish, catches it, rises and
+   pops up to float on the surface, tips its bill up to swallow, then takes off and dives again (one to three dives a
+   visit) before flying away. A tap makes it dart a short way underwater in a burst of bubbles (or plunge straight in, if
+   it was flying or floating); while you keep tapping it stays and keeps diving. */
+const GN = { life: [40, 60], dives: [1, 3], flap: 0.16, fly: 2.2, plungeMax: 7, chase: [2.2, 3.5], float: [2.6, 4], swallow: [0.8, 1.1], dart: 0.8,
+  prey: '#c8d3dc', glow: 'rgba(240,245,255,0.35)' };
+const gnFlyY = lh => Math.max(surfY - 1.7 * lh, 2.3 * lh);   // its body row, flying just above the water (lower when the sky is short)
+const gnFloatY = lh => surfY - 2.25 * lh;                     // its middle row when it floats: it sits high, the waterline along its belly
+function gnSplash(x, n, big) {           // drops up into the air, rings and a stir on the surface, bubbles just below it
+  for (let i = 0; i < n; i++) drops.push({ x: x + rand(-8, 8) * UK, y: surfY - 2, vx: rand(-1.4, 1.4) * UK, vy: -rand(2, big ? 4.5 : 3) * UK, ch: pick(["'", '.', ',', '°', '|']) });
+  disturb(x, surfY + 3, big ? 3 : 2, big ? 7 : 3); addRings(x, surfY + 8, false);
+  for (let i = 0; i < (big ? 10 : 4); i++) spawnBubble(x + rand(-10, 10) * UK, surfY + rand(8, 30) * UK, rand(0, 0.6));
+}
+function gnPickDive(v) {                 // a spot ahead to dive at (turning round if it's too near the side)
+  let x = v.x + v.dir * rand(0.2, 0.45) * W;
+  if (x < W * 0.12 || x > W * 0.88) { v.dir = -v.dir; x = v.x + v.dir * rand(0.2, 0.45) * W; }
+  v.gm.diveX = clamp(x, W * 0.12, W * 0.88);
+}
+function gnPlunge(v, lh, fromSurface) {  // folds into an arrow, its bill just above the water (the sky is short)
+  const m = v.gm; m.k = 'plunge'; m.t = 0; m.wet = false; m.dives--;
+  m.vy = (fromSurface ? 3 : 1.5) * UK; v.y = Math.min(fromSurface ? surfY - 1.5 * lh : v.y, surfY - 0.5 * lh) - 2.5 * lh + lh; v.tilt = 0;
+}
+function gnPrey(v) { const m = v.gm; m.prey = { x: clamp(v.x + v.dir * rand(90, 140) * UK, W * 0.08, W * 0.92), y: v.y + rand(-14, 14) * UK, d: v.dir, ph: rand(0, 6) }; }
+function gannetVisStep(v, dt) {
+  const V = VIS.gannet, sp = visSp(V), fs = visFs(V), lh = lhAt(fs), cw = cwAt(fs), k = dt * 60;
+  const m = v.gm || (v.gm = { k: 'fly', t: 0, dives: irand(...GN.dives), prey: null });
+  if (v.life == null) { v.life = rand(...GN.life); v.y = gnFlyY(lh); v.tilt = 0; v.vx = sp * GN.fly; m.diveX = rand(0.25, 0.75) * W; }
+  const hw = 7 * cw;
+  if (v.x - hw > 0 && v.x + hw < W) v.inside = true;
+  const staying = v.stay && T < v.stay, leaving = (v.t > v.life || m.dives <= 0) && !staying;
+  m.t += dt;
+  if (v.loops > 0) {                    // tapped: underwater it darts off in a burst of bubbles; flying or floating, it plunges straight in
+    v.loops = 0; m.dives = Math.max(m.dives, 1);
+    if (m.k === 'fly' || m.k === 'takeoff') gnPlunge(v, lh, false);
+    else if (m.k === 'float') gnPlunge(v, lh, true);
+    else {
+      if (m.k === 'plunge') v.y += 2 * lh;   // from the arrow's middle to its body row
+      if (v.inside && (v.x > W * 0.7 && v.dir > 0 || v.x < W * 0.3 && v.dir < 0)) v.dir = -v.dir;   // darts toward the middle, so it stays in view
+      for (let i = 0; i < 10; i++) spawnBubble(v.x + rand(-12, 12) * UK, v.y + rand(-6, 6) * UK, rand(0, 0.7));
+      m.k = 'dart'; m.t = 0; v.tilt = 0;
+    }
+  }
+  let vx = sp, tilt = 0;
+  if (m.k === 'fly') {                  // just above the water, flapping, to the spot it picked
+    vx = sp * GN.fly; v.y += (gnFlyY(lh) - v.y) * Math.min(1, dt * 2);
+    if (!leaving && v.inside) { if (v.x - hw < W * 0.02 && v.dir < 0) v.dir = 1; else if (v.x + hw > W * 0.98 && v.dir > 0) v.dir = -1; }
+    if (!leaving && v.inside && m.t > 0.6 && (m.diveX - v.x) * v.dir <= 0) { m.k = 'tip'; m.t = 0; }
+  } else if (m.k === 'tip') {           // a little lift, then it tips over nose down before folding its wings
+    vx = sp * 1.2; tilt = 1.1; v.y -= 0.4 * UK * k;
+    if (m.t > 0.3) gnPlunge(v, lh, false);
+  } else if (m.k === 'plunge') {        // the arrow: faster and faster down to the water, then slowing, bubbles streaming behind
+    vx = sp * 0.4;
+    const nose = v.y + 2.5 * lh;
+    if (!m.wet) { m.vy = Math.min(GN.plungeMax * UK, m.vy + 0.35 * UK * k); if (nose >= surfY) { m.wet = true; gnSplash(v.x, 14, true); } }
+    else { m.vy *= Math.max(0, 1 - dt * 1.3); if (Math.random() < dt * 22) spawnBubble(v.x + rand(-3, 3) * UK, v.y - 2.5 * lh, rand(0, 0.5)); }
+    v.y = Math.min(v.y + m.vy * k, sandY - 5 * lh);
+    if (m.wet && (m.vy < 1.2 * UK || v.y >= sandY - 5 * lh)) { m.k = 'chase'; m.t = 0; m.dur = rand(...GN.chase); v.y += 2 * lh; gnPrey(v); }
+  } else if (m.k === 'chase' || m.k === 'dart') {   // flying underwater after a little fish, wings half open
+    const P = m.prey, dart = m.k === 'dart', p = Math.min(1, m.t / GN.dart);
+    if (P) {                            // the fish flees, zigzagging, and turns back at the sides
+      P.x += P.d * sp * 1.3 * k; P.y = clamp(P.y + Math.sin(T * 5 + P.ph) * 0.6 * UK * k, surfY + 30, sandY - 30);
+      if (P.x < W * 0.06 && P.d < 0 || P.x > W * 0.94 && P.d > 0) P.d = -P.d;
+    }
+    if (dart) vx = sp * (1.2 + 3.5 * (1 - p * p));
+    else {
+      vx = sp * 1.9;
+      if (P) { if ((P.x - v.x) * v.dir < -cw) v.dir = -v.dir; v.y += clamp(P.y - v.y, -1.2 * UK * k, 1.2 * UK * k); }
+    }
+    if (v.inside) { if (v.x - hw < W * 0.02 && v.dir < 0) v.dir = 1; else if (v.x + hw > W * 0.98 && v.dir > 0) v.dir = -1; }
+    if (Math.random() < dt * (dart ? 18 : 4)) spawnBubble(v.x - v.dir * 5 * cw, v.y + rand(-4, 4) * UK, rand(0, 0.4));
+    const bx = v.x + v.dir * 5 * cw;    // its bill
+    if (!dart && P && (Math.hypot(P.x - bx, P.y - v.y) < 12 * UK && m.t > 0.8 || m.t > m.dur)) {   // caught (it nearly always is)
+      parts.push({ x: P.x, y: P.y, vy: -0.2, ch: '·', color: '#fff6d8', t: 0, life: 0.5, a: 0.8 });
+      m.prey = null; m.k = 'rise'; m.t = 0;
+    } else if (dart && m.t > GN.dart) { m.k = m.prey ? 'chase' : 'rise'; m.t = 0; m.dur = rand(...GN.chase); }
+  } else if (m.k === 'rise') {          // up to the surface, bill first
+    vx = sp * 1.1; tilt = -0.45; v.y -= 1.6 * UK * k;
+    if (v.y <= surfY + 0.5 * lh) { m.k = 'float'; m.t = 0; m.dur = rand(...GN.float); m.sw = rand(...GN.swallow); gnSplash(v.x, 5, false); }
+  } else if (m.k === 'float') {         // bobbing on the surface; after a moment it tips its bill up and swallows
+    vx = sp * 0.12; v.y = gnFloatY(lh) + Math.sin(v.x * 0.045 + T * 1.6) * 1.6;
+    if (m.t > m.dur && !staying || m.t > m.dur + 6) { m.k = 'takeoff'; m.t = 0; gnSplash(v.x, 6, false); gnPickDive(v); }
+  } else {                              // 'takeoff': running and flapping off the water, back up to flying height
+    vx = sp * 1.6; v.y += (gnFlyY(lh) - v.y) * Math.min(1, dt * 3);
+    if (m.t < 0.5 && Math.random() < dt * 14) drops.push({ x: v.x - v.dir * 3 * cw, y: surfY - 2, vx: -v.dir * rand(0.3, 1) * UK, vy: -rand(1, 2.2) * UK, ch: pick(["'", '.']) });
+    if (m.t > 0.9) { m.k = 'fly'; m.t = 0; }
+  }
+  v.tilt += (tilt - v.tilt) * Math.min(1, dt * 3);
+  v.vx += (vx - v.vx) * Math.min(1, dt * (m.k === 'dart' ? 8 : 2));
+  v.x += v.dir * v.vx * (staying && (m.k === 'fly' || m.k === 'chase') ? 0.7 : 1) * k;
+  const a = gnPose(gnPoseNow(v)).R[0]; v.w = a.w * cw; v.h = a.h * lh;   // what a tap finds
+}
+function gnPoseNow(v) {                 // which letters it shows now
+  const m = v.gm;
+  if (!m) return 'flyUp';
+  if (m.k === 'tip') return 'flyUp';
+  if (m.k === 'fly' || m.k === 'takeoff') { const f = m.k === 'takeoff' ? GN.flap * 0.7 : GN.flap; return (v.t % (2 * f)) < f ? 'flyUp' : 'flyDown'; }
+  if (m.k === 'plunge') return 'arrow';
+  if (m.k === 'chase' || m.k === 'dart') return (v.t % 0.44) < 0.22 ? 'swim' : 'swim2';
+  if (m.k === 'float') return m.t > 0.8 && m.t < 0.8 + m.sw ? 'swallow' : 'float';
+  return 'swim';
+}
+function drawGannetVisitor(v) {
+  const fs = visFs(VIS.gannet), m = v.gm, [gx, gy] = v.y > surfY ? gradAt(v.x, v.y) : [0, 0];
+  if (m && m.prey) {                    // the little fish it's chasing
+    const P = m.prey, cw = cwAt(fs * 0.8);
+    ctx.font = font(fs * 0.8); ctx.fillStyle = GN.prey; ctx.textAlign = 'left';
+    ctx.fillText(P.d > 0 ? '><>' : '<><', P.x + gx - 1.5 * cw, P.y + gy);
+  }
+  const a = gnPose(gnPoseNow(v));
+  ctx.save(); ctx.translate(v.x + gx, v.y + gy); ctx.rotate((v.tilt || 0) * v.dir);
+  drawArt(v.dir > 0 ? a.R[0] : a.L[0], 0, 0, fs, 1, GN.glow, 4, FISH_EDGE); ctx.restore();
+}
 /* v29: the Reef Shoal (Crim, from real anthias): a ball of about 35 fish, orange-gold females and a few pink-violet males,
    each its own glyph. They wheel round the ball's middle as one, on a ring seen from slightly above, so the far side swims
    the other way (drawn dimmer, behind); now and then the wheel slows and turns the other way, and the ball slowly pulses in
@@ -9393,6 +9531,7 @@ function drawVisitor(v) {
   if (v.type === 'jelly') { drawJellyVisitor(v); return; }
   if (v.type === 'manta') { drawMantaVisitor(v); return; }
   if (v.type === 'ray') { drawRayVisitor(v); return; }
+  if (v.type === 'gannet') { drawGannetVisitor(v); return; }
   const V = VIS[v.type], frames = v.dir > 0 ? V.R : V.L, fi = Math.floor(v.t * 2.5) % frames.length;
   const [gx, gy] = gradAt(v.x, v.y);
   const alpha = V.far ? V.far * (0.6 + 0.4 * LIGHT) : V.emissive ? 0.9 : 1;
@@ -11784,15 +11923,18 @@ function pfWhale() {
   };
   return M;
 }
-function pfGannet() {                   // a gannet diving in: a white arrow of a bird, butter-yellow head, a dagger bill, black wingtips
-  const WT = '#f1f1f1', M = { x0: -1.15, x1: 1.5, y0: -.45, y1: .4, ax: 0, ay: 0 };
+function pfGannet() {                   // v29.1: a gannet (Crim's pictures): white, butter-yellow head, a blue-grey dagger bill with a black line round
+  // its face and along the gape, a pale blue eye, black wingtips and a pointed white tail. Its wing slowly lifts and folds back.
+  const WT = '#f4f4ef', BILL = '#a9bccd', FACE = '#1d1d1d', M = { x0: -1.15, x1: 1.5, y0: -.75, y1: .4, ax: 0, ay: 0 };
   M.sample = (x, y, o) => {
+    const rm = o.px * .5, lift = .5 + .5 * Math.sin(o.t * .9);   // 0 folded along its back, 1 lifted half open
     { const eh = pfEye(x, y, .72, -.06, .045, o, '#9ad1ff'); if (eh) return eh; }
-    { const f = pfLeaf(x, y, .85, .0, .03, .62, .07, .5); if (f) return { k: '#9fb3c8', L: .85 - .25 * f.v, ch: Math.abs(f.v) < .12 ? '-' : null }; }
-    { const b = pfBlob(x, y, .65, -.02, .26, .2, '#f4d58d'); if (b) { if (x > .78 && Math.abs(y) < .02) b.k = '#1d1d1d'; return b; } }
-    { const f = pfLeaf(x, y, .25, -.08, Math.PI + .05, 1.25, .14, .8); if (f) { const tp = f.u > .6; return { k: tp ? '#3d405b' : [WT, .1, '#c8ccd4'], L: .6 + .3 * (1 - Math.abs(f.v)), ch: tp && Math.abs(f.v) < .5 ? '=' : Math.abs(f.v) > .7 ? '-' : null }; } }
+    { const l = pfLeg([[.66, -.1, .018], [.78, -.07, .018], [.87, -.01, .014]], x, y, rm, FACE, .5); if (l) return l; }   // the bare black skin from the eye to the bill
+    { const f = pfLeaf(x, y, .85, .0, .03, .62, .07, .5); if (f) return Math.abs(f.v) < .14 && f.u < .85 ? { k: FACE, L: .5, ch: '-' } : { k: BILL, L: .85 - .25 * f.v, ch: null }; }   // the bill, the gape a black line along it
+    { const b = pfBlob(x, y, .65, -.02, .26, .2, '#f2cf7a'); if (b) return b; }
+    { const f = pfLeaf(x, y, .25, -.08, Math.PI + .05 + .5 * lift, 1.25, .14, .8); if (f) { const tp = f.u > .62; return { k: tp ? '#4a4f66' : [WT, .1, '#c8ccd4'], L: .6 + .3 * (1 - Math.abs(f.v)), ch: tp && Math.abs(f.v) < .5 ? '=' : Math.abs(f.v) > .7 ? '-' : null }; } }
     { const h = pfArm([[-.75, .02, .07], [-.2, 0, .2], [.4, 0, .22], [.6, 0, .18]], x, y, WT); if (h) return h; }
-    { const f = pfLeaf(x, y, -.7, .02, Math.PI, .4, .08, .4); if (f) return { k: '#3d405b', L: .6, ch: '<' }; }
+    { const f = pfLeaf(x, y, -.7, .02, Math.PI, .4, .08, .4); if (f) return { k: '#e2e5ea', L: .75 - .2 * Math.abs(f.v), ch: Math.abs(f.v) < .3 ? '<' : null }; }   // the pointed white tail
     return null;
   };
   return M;
