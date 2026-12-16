@@ -665,9 +665,13 @@ const SPECIES = {
   seahorse: { name: 'Seahorse', price: 220, rate: 1.9, speed: 0.28, fs: 13, cm: 15, hover: true,
     frames: [['  ,_  ', ' (°=- ', '  )\\  ', ' ((   ', '  \\)  ', "  ~'  "], ['  ,_  ', ' (°=- ', '  )\\  ', ' ((   ', '  \\)  ', "  '~  "]],
     mask: ['  oo  ', ' owoo ', '  oo  ', ' oo   ', '  oo  ', '  oo  '], pal: { o: '#f4a261', w: '#ffffff' }, desc: 'Drifts upright and lingers near plants.' },
+  // v29.1: from Crim's photos of a pink-and-white (leucistic) axolotl, side-on: a low crest along the back, three
+  // feathery gill stalks sweeping back above and below the neck, a wide flat head with a little smile, four short legs
+  // that step as it walks, and a paddle tail. Resting, it keeps still and its gills flutter (the sit / flutter poses).
   axolotl: { name: 'Axolotl', price: 260, rate: 2.0, speed: 0.35, fs: 17, cm: 25, bottom: true,
-    frames: [['      \\|/ ', '~~===(°_°)', "  ''  /|\\ "], ['      \\|/ ', '-~===(°_°)', "  ''  /|\\ "]],
-    mask: ['      ggg ', 'ppppphwhwh', '  pp  ggg '], pal: { p: '#ffd3de', h: '#ffe2ea', g: '#ff4d8d', w: '#ffffff' }, desc: 'Walks the bottom, climbs rocks and sits still for ages.' },
+    frames: [['  ._,,_.\\\\\\__ ', '<=(::::::::°_)', "  '/|-/|///-' "], ['  ._,,_.\\\\\\__ ', '<~(::::::::°_)', "  '|\\-|\\///-' "]],
+    mask: ['  ffppppgggpp ', 'ffphhhhhhhhwmp', '  pllpllgggpp '],
+    pal: { p: '#fbeef2', h: '#f6dfe6', l: '#ffd0dc', g: '#ff7a9c', f: '#f3dbe3', m: '#d98aa0', w: '#ffffff' }, desc: 'Plods along the bottom on little legs, gulps air now and then and sits still for ages.' },
   betta: { name: 'Betta', price: 300, rate: 2.2, speed: 0.65, fs: 16, cm: 6.5,
     frames: [['  _,-.  ', '}}=(  °>', "  `'-'  "], ['  _,-.  ', '))=(  °>', "  `'-'  "]],
     mask: ['  pppp  ', 'ppbbbbwb', '  pppp  '], pal: { p: '#ff3d52', b: '#d42a40', w: '#ffffff' }, desc: 'Flowing fins, regal attitude.',
@@ -758,7 +762,7 @@ const FRY_ART = {
   pleco: [['=#°;'], ['bBEg']],
   angelfish: [[' ,. ', '>(°>', " `' "], [' ks ', 'kkEb', ' ks ']],   // v29.1: barred like its parents
   seahorse: [[' ,', '(°', ' )', ' ~'], [' o', 'oE', ' o', ' o']],
-  axolotl: [[' \\|/', '(°_°)'], [' ggg', 'hEhEh']],
+  axolotl: [['  \\\\ ', '<=(°)'], ['  gg ', 'ffpEp']],   // v29.1: a tiny side-on baby with its gills
   betta: [['}(°>'], ['pbEb']],
   discus: [['(~°)'], ['crEc']],
   archer: [[' _;_ ', '{(|°>'], [' sks ', 'sbkEb']],
@@ -778,6 +782,11 @@ SPECIES.octo.head = SPECIES.octo.frames.map(fr => fr.slice(0, 2));   // v28: the
 for (const k in SPECIES) { const S = SPECIES[k]; S.glowCol = Object.values(S.pal)[0]; S.pal.E = '#ffffff'; S.fry = [FRY_ART[k][0]]; S.fryMask = FRY_ART[k][1]; }
 SPECIES.angelfish.dark = SPECIES.angelfish.pale = SPECIES.angelfish.frames;   // v29.1: its mood bars: the same letters, darker or paler bars
 SPECIES.shark.young = SPECIES.shark.frames;   // v29.1: a young bamboo shark: the same letters with bold bands (youngMask)
+{ const A = SPECIES.axolotl, F = [A.frames[0][0].replace('\\\\\\', '|\\\\'), A.frames[0][1], A.frames[0][2].replace('///', '|//')];
+  A.sit = [A.frames[0]];                 // v29.1: sitting still: legs and tail at rest
+  A.flutter = [A.frames[0], F];          // v29.1: ... and now and then its gills flutter (the back stalks lift)
+  A.gape = A.frames.map(fr => fr.map(r => r.replace('°_)', '°o)')));   // v29.1: its mouth open wide as it sucks in food
+}
 /* Fishdex flavor text: what each species is like (and how it behaves), and what each color looks like */
 const LORE = {
   tetra: 'A tiny flash of neon. Alone it’s shy, but in a group it’s fearless. Neon tetras swim as one school and turn together.',
@@ -793,7 +802,7 @@ const LORE = {
   pleco: 'A night owl. Spends the day stuck to a rock or the castle, then cruises the bottom after dark.',
   angelfish: 'Silver with bold dark bars, like a zebra. Glides between tall plants like it owns the place, and likes to swim alongside other angelfish. Its bars darken when something startles it, and fade at night.',
   seahorse: 'Holds onto plant stems with its tail and watches the world drift by.',
-  axolotl: 'Not actually a fish, but nobody has told it. Walks along the bottom, climbs onto rocks and sits perfectly still for ages.',
+  axolotl: 'Not actually a fish, but nobody has told it. Plods along the bottom on four little legs, climbs onto rocks and sits perfectly still for ages, its feathery gills fluttering. Every so often it swims up to gulp a breath of air, and when food sinks near its face it lunges and sucks it in. Tap near it and it flicks off a short way, then settles down again.',
   betta: 'Flares its fins at any rival betta and builds little bubble nests at the surface.',
   discus: 'Gentle and a little nervous. Discus stay close together and near cover: rocks, tall plants and the castle.',
   archer: 'A sharpshooter. Spits jets of water at bugs flying over the tank, knocks them down and snaps them up.',
@@ -3124,6 +3133,8 @@ function poseOf(f) { const S = SPECIES[f.sp], st = stageOf(f.xp); if (S.tank) re
   if (st > 0 && f.sp === 'angelfish' && !f.var) { if (f.aDark > T) return 'dark'; if (LIGHT < 0.35) return 'pale'; }   // v29.1: its bars darken when startled and fade at night
   if (st === 1 && f.sp === 'shark' && !f.var) return 'young';   // v29.1: bold bands until it grows up
   if (st > 0 && f.sp === 'snail' && f.sHide > T) return 'hide';   // v29.1: tucked into its shell
+  if (st > 0 && f.sp === 'axolotl' && (f.still > 0 || f.linger > 0 || isAsleep(f)) && Math.hypot(f.vx, f.vy) < 0.15 && !f.eBreath)   // v29.1: sitting still,
+    return Math.sin(T * 0.6 + f.ph * 3) > 0.1 ? 'flutter' : 'sit';                                                           // its gills fluttering now and then
   return st === 0 ? 'fry' : (f.puff > 0 && S.puff ? 'puff' : 'frames'); }
 // size of a fish on screen; only changes with growth stage, puffing or a relayout, so it's memoized
 let dimsGen = 0;
@@ -3285,6 +3296,9 @@ function wakeNear(x, y, r, secs, friends) {
   }
 }
 // v29.1: the bamboo shark's habits (AI.shark): how often it rests and noses the sand at night, and its scoot when tapped
+// v29.1: the axolotl. breath: seconds between trips up for air; lungeR: how near its mouth food must sink for a lunge;
+// scootD / scootT: a tapped one's dash along the sand (px, s); settle: how long it then sits still
+const AXO = { breath1: [40, 90], breath: [90, 200], lungeR: 46, lunge: 0.35, lungeCD: 1.2, scootD: [50, 100], scootT: 1.6, scootK: 4.5, settle: [8, 16] };
 const SHARK = { restOdds: 0.25, noseEvery: [10, 25], nose: [3, 6], scootD: [80, 140], scootT: 2.5, scootK: 3.2, burst: 2.4, settle: [8, 15] };
 const coverSpots = () => state.decor.filter(d => d.z !== 3 && (DECOR[d.type].rock || d.type === 'castle' || d.type === 'cave' || d.type === 'log')).concat(projCover());   // v28: and what's built of the project
 /* ---------------- hidey-hole (Hollow Log) ----------------
@@ -3607,17 +3621,51 @@ const AI = {
       if (f.burrowAt && Math.abs(f.burrowAt.x - f.x) < 22 && f.y > sandY - 40) { f.burrowAt = null; f.burrow = { t: rand(15, 45) }; f.burrowCD = rand(20, 50); }
     },
   },
-  axolotl: {   // walks, climbs onto rocks, and sits perfectly still for a long time
+  /* v29.1 (Crim, from real axolotls): it plods along the sand on its little legs, a step at a time, and climbs onto
+     rocks; it sits perfectly still for ages (gills fluttering now and then, see poseOf); every couple of minutes it swims
+     up for a gulp of air (eelBreathStep) and sinks back; when food sinks near its head it lunges and sucks it in; and
+     a tap makes it flick off a short way along the bottom with its tail, then sit still again (see startle). */
+  axolotl: {
+    speed: f => f.aScoot ? AXO.scootK : f.aLunge > T ? 3.5 : 0.45 + 0.9 * Math.max(0, Math.sin(T * 4.5 + f.ph * 5)),   // walking: a step, a pause
     target(f, S, dm) {
-      if (f.still > 0) return;
-      if ((f.stillCD || 0) <= 0 && Math.random() < 0.4) { f.still = rand(20, 60); f.stillCD = f.still + rand(25, 60); return; }
+      if (f.aScoot) { f.tx = f.aScoot.x; f.ty = duneY(f.aScoot.x) - dm.h / 2 - 1; f.tt = 1; return; }   // keeps its own goal (not the 88 px retarget's)
+      if (f.still > 0) { f.tx = f.x; f.ty = f.aRock && Math.abs(f.y - f.aRockY) < 14 ? f.y : duneY(f.x) - dm.h / 2 - 1; f.tt = 1; return; }
+      if ((f.stillCD || 0) <= 0 && Math.random() < 0.4) { f.still = rand(20, 60); f.stillCD = f.still + rand(25, 60); f.tx = f.x; f.ty = f.y; f.tt = 1; return; }
       const c = coverSpots().filter(d => d.proj ? d.rock : DECOR[d.type].rock);
-      if (c.length && Math.random() < 0.35) { const b = itemBox(pick(c)); f.tx = clamp(b.x + rand(-b.w * 0.25, b.w * 0.25), 20, W - 20); f.ty = b.y0 + dm.h / 2; f.tt = rand(10, 20); }
-      else f.ty = sandY - rand(4, 10);
+      if (c.length && Math.random() < 0.35) { const b = itemBox(pick(c)); f.tx = clamp(b.x + rand(-b.w * 0.25, b.w * 0.25), 20, W - 20); f.ty = b.y0 + dm.h / 2; f.tt = rand(10, 20); f.aRock = true; f.aRockY = f.ty; }
+      else { f.aRock = false; f.tx = clamp(f.x + (Math.random() < 0.7 ? f.dir || 1 : -(f.dir || 1)) * rand(110, 220), 30, W - 30); f.ty = duneY(f.tx) - dm.h / 2 - 1; f.tt = rand(12, 22); }   // a walk along the sand (long enough to outlast the "near enough" stop)
     },
     tick(f, S, dm, dt, asleep, food) {
       f.stillCD = (f.stillCD || 0) - dt;
-      if (f.still > 0 && !food) { f.still -= dt; f.tx = f.x; f.ty = f.y; f.tt = 1; f.vx *= 0.7; f.vy *= 0.7; if (Math.random() < dt / 30) parts.push({ x: f.x, y: f.y - dm.h / 2 - 6, vy: -0.3, ch: '♥', color: '#ffb3c6', t: 0, life: 1.4 }); }
+      const floor = duneY(f.x) - dm.h / 2 - 1, mx = f.x + f.dir * dm.w * 0.45;
+      const grains = (n, x, sp) => { for (let i = 0; i < n; i++) parts.push({ x: x + rand(-4, 4), y: floor + dm.h / 2, vy: -rand(0.1, 0.35) * sp, vx: rand(-0.3, 0.3) * sp, ch: pick(['.', ',', "'", '·']), color: '#d8c39a', t: -rand(0, 0.1), life: rand(0.6, 1), a: 0.8 }); };
+      if (f.aScoot) {                  // tapped: a quick flick of the tail along the sand, then it sits still again
+        f.aScoot.t -= dt; f.still = 0; f.linger = 0; f.rested = false; f.tx = f.aScoot.x; f.ty = floor; f.tt = 1;
+        const sd = Math.sign(f.aScoot.x - f.x) || f.dir; f.dir = sd; f.vx += (sd * 2.2 * UK - f.vx) * Math.min(1, dt * 6); f.vy += (Math.sign(floor - f.y) * 0.4 - f.vy) * Math.min(1, dt * 3);
+        if (Math.random() < dt * 6) grains(1, f.x - f.dir * dm.w * 0.4, 0.8);
+        if (f.aScoot.t <= 0 || Math.abs(f.x - f.aScoot.x) < 10) { f.aScoot = null; f.still = rand(...AXO.settle); f.stillCD = f.still + rand(15, 30); f.tx = f.x; f.ty = f.y; f.tt = 1; grains(4, f.x, 1); }
+        return;
+      }
+      if (food) {                      // food sinking near its head: a quick lunge, its mouth opens wide and sucks it in
+        f.still = 0;
+        const fd = nearestFood(f, S, false);
+        if (fd) {
+          const ahead = (fd.x - f.x) * f.dir > 0, d = Math.hypot(fd.x - mx, fd.y - f.y);
+          if (!(f.aLunge > T) && ahead && d < AXO.lungeR * UK && (f.aLungeCD || 0) < T) { f.aLunge = T + AXO.lunge; f.aLungeCD = T + AXO.lungeCD; f.vx += f.dir * 1.4 * UK; }
+          if (f.aLunge > T) {
+            f.kGape = T + 0.15;                              // (the koi's open-mouth pose, shared)
+            fd.x += (mx - fd.x) * Math.min(1, dt * 9); fd.y += (f.y - fd.y) * Math.min(1, dt * 9);   // the suck pulls it into its mouth
+            if (Math.random() < dt * 14) parts.push({ x: mx + f.dir * rand(4, 12), y: f.y + rand(-4, 4), vx: -f.dir * rand(0.4, 0.8), vy: 0, ch: pick(['·', '.']), color: '#bfe6f2', t: 0, life: 0.3 });
+          }
+        }
+        return;
+      }
+      const sitOK = f.y > floor - 12 || (f.aRock && Math.abs(f.y - f.aRockY) < 14);   // on the sand, or on top of the rock it climbed
+      if (f.still > 0 && !sitOK) { f.tx = f.x; f.ty = floor; f.tt = 1; f.vx *= 0.9; f.vy = 0; f.y = Math.min(floor, f.y + 40 * UK * dt); return; }   // (drifts down: faster than its walking pace allows)   // up in the water: sink to the sand first, then sit
+      if (f.still > 0) { f.still -= dt; f.tx = f.x; f.ty = f.y; f.tt = 1; f.vx *= 0.7; f.vy *= 0.7; if (Math.random() < dt / 30) parts.push({ x: f.x, y: f.y - dm.h / 2 - 6, vy: -0.3, ch: '♥', color: '#ffb3c6', t: 0, life: 1.4 }); return; }
+      if (asleep) return;
+      if ((f.aBreathT = (f.aBreathT ?? rand(...AXO.breath1)) - dt) <= 0) { f.aBreathT = rand(...AXO.breath); f.linger = 0; f.rested = false; f.eBreath = { ph: 'up', t: 0 }; return; }   // up for a gulp of air
+      if (f.y > floor - 6 && Math.hypot(f.vx, f.vy) > 0.12 && Math.random() < dt * 1.6) grains(1, f.x + f.dir * dm.w * rand(-0.1, 0.25), 0.6);   // little feet scuffing the sand
     },
   },
   archer: {    // spots a bug over the tank, lines up under it and knocks it down with a jet of water
@@ -4588,6 +4636,14 @@ function startle(px, py, radius, power, big, soft) {   // soft: just a gentle nu
         f.sScoot = { x, t: SHARK.scootT }; f.dir = x > f.x ? 1 : -1; f.rest = 0; f.walk = 0; f.sNose = null; f.linger = 0; f.rested = false; f.hold = null; f.tx = x; f.tt = 1;
         f.wakeT = Math.max(f.wakeT || 0, SHARK.scootT + 1);
         for (let i = 0; i < 6; i++) parts.push({ x: f.x + rand(-dm.w * 0.3, dm.w * 0.3), y: f.y + dm.h / 2 - 1, vx: rand(-0.4, 0.4), vy: -rand(0.1, 0.4), ch: pick(['.', '·', ',']), color: '#c9b48a', t: -rand(0, 0.1), life: rand(0.7, 1.1), a: 0.75 }); }
+      continue;
+    }
+    if (f.sp === 'axolotl') {   // v29.1: an axolotl flicks off a short way along the bottom with its tail, then sits still again
+      if (d < radius && big && !f.aScoot && !f.eBreath) { const dm = fishDims(f), lo = dm.w / 2 + 14, hi = W - dm.w / 2 - 14, away = dx < 0 ? -1 : 1, go = rand(...AXO.scootD) * UK;
+        let x = clamp(f.x + away * go, lo, hi); if (Math.abs(x - f.x) < go * 0.4) x = clamp(f.x - away * go, lo, hi);   // backed against the glass: the other way
+        f.aScoot = { x, t: AXO.scootT }; f.dir = x > f.x ? 1 : -1; f.still = 0; f.aRock = false; f.linger = 0; f.rested = false; f.hold = null; f.tx = x; f.tt = 1;
+        f.wakeT = Math.max(f.wakeT || 0, AXO.scootT + 1);
+        for (let i = 0; i < 4; i++) parts.push({ x: f.x - f.dir * dm.w * rand(0.2, 0.45), y: f.y + dm.h / 2 - 1, vx: rand(-0.4, 0.4), vy: -rand(0.1, 0.4), ch: pick(['.', '·', ',']), color: '#c9b48a', t: -rand(0, 0.1), life: rand(0.6, 1), a: 0.75 }); }
       continue;
     }
     if (f.sp === 'lionfish') {   // v29: a lionfish doesn't bolt: it turns to face the tap, spines toward it, and holds still a moment
@@ -10578,21 +10634,25 @@ function pfAxolotl() {
   const M = { x0: -1.5, x1: 1.18, y0: -.62, y1: .66, ax: -.15, ay: 0 };
   M.sample = (x, y, o) => {
     const rm = o.px * .5, wv = .06 * Math.sin(o.tp * .6 - x * 2.4) * pfSm(.2, -1.4, x), yp = y - wv;
-    const eh = pfEye(x, yp, .92, -.08, .05, o, '#2a1a20'); if (eh) return eh;
-    for (let i = 0; i < 3; i++) {                                    // three feathery gills behind the head
-      const a = -1.95 + i * .42 + Math.sin(o.t * 1.3 + i) * .06, bx = .52, by = -.12 + i * .06, ex = bx + Math.cos(a) * .42, ey = by + Math.sin(a) * .42;
-      const T = pfTube([[bx, by, .045], [ex, ey, .03]], x, yp, rm);
+    const eh = pfEye(x, yp, .92, -.08, .05, o, '#2a1a20'); if (eh) return eh;   // (dark here: it sits on the pale head, not on the water)
+    // v29.1: three feathery gill stalks fanned back from behind the head (up-back, back, down-back), each fringed on both
+    // sides with fine pink filaments. They sway gently as it walks, and flutter faster while it sits still.
+    const gR = o.axR || 0, gw = .05 + .07 * gR, gs = 1.3 + 4.5 * gR;
+    for (let i = 0; i < 3; i++) {
+      const a = [-2.05, -2.55, 2.3][i] + Math.sin(o.t * gs + i * 1.7) * gw, L = [.5, .44, .38][i], bx = .5, by = -.1 + i * .08, ex = bx + Math.cos(a) * L, ey = by + Math.sin(a) * L;
+      const T = pfTube([[bx, by, .04], [ex, ey, .022]], x, yp, rm);
       if (T) return { k: 'g', L: .9, ch: pfStroke(T.dx, T.dy) };
       const fx = x - bx, fy = yp - by, al = fx * Math.cos(a) + fy * Math.sin(a), ac = -fx * Math.sin(a) + fy * Math.cos(a);
-      if (al > .06 && al < .44 && Math.abs(ac) < .09 * (1 - al / .5) + .02 && ((al * 22) % 1) < .55) return { k: ['g', .25, '#ffffff'], L: .75, ch: pfStroke(-Math.sin(a), Math.cos(a)), fin: true };
+      if (al > .05 && al < L + .02 && Math.abs(ac) < .11 * (1 - al / (L + .1)) + .025 && ((al * 30) % 1) < .5) return { k: ['g', .3, '#ffffff'], L: .75, ch: pfStroke(-Math.sin(a), Math.cos(a)), fin: true };
     }
-    if (pfEl(x, yp, .78, .02, .38, .28) < 1) {                       // wide flat head with a little smile
+    if (pfEl(x, yp, .78, .02, .38, .28) < 1) {                       // wide flat head with a little smile (open wide as it sucks in food)
       const nx = (x - .78) / .38, ny = (yp - .02) / .28, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+      if (o.axG && pfEl(x, yp, 1.04, .1, .09, .07) < 1) return { k: ['h', .7, '#5a1a2c'], L: .5, ch: 'o' };
       if (Math.abs(yp - (.12 + .06 * (x - .95) ** 2 * -8)) < .02 && x > .82) return { k: ['h', .5, '#7a2a3c'], L: .8, ch: '_' };
       return { k: 'h', L: pfLit(nx, ny, nz) };
     }
-    for (const [lx, ph] of [[.42, 0], [-.42, Math.PI]]) {            // four legs, walking
-      const sw = Math.sin(o.t * 3 + ph) * .1, T = pfTube([[lx, .16, .05], [lx + .06 + sw, .38, .036], [lx + .1 + sw, .52, .028]], x, yp, rm);   // v27: slimmer legs
+    for (const [lx, ph] of [[.42, 0], [-.42, Math.PI]]) {            // four legs: they step as it walks, and rest flat when it stops
+      const sw = Math.sin(o.t * 3 + ph) * .1 * (o.axW ?? 1), T = pfTube([[lx, .16, .05], [lx + .06 + sw, .38, .036], [lx + .1 + sw, .52, .028]], x, yp, rm);   // v27: slimmer legs
       if (T) { const nz = Math.sqrt(1 - T.n * T.n); return { k: 'p', L: pfLit(T.nx, T.ny, nz) }; }
       for (let t = 0; t < 4; t++) { const Tt = pfTube([[lx + .1 + sw, .52, .016], [lx + .02 + sw + t * .055, .6, .01]], x, yp, rm); if (Tt) return { k: 'p', L: .8, ch: pfStroke(Tt.dx, Tt.dy) }; }
     }
@@ -11176,6 +11236,10 @@ function fwPlace(it, isComp, Z, dt) {
     eyeCol: ctxC.eyeCol, px: follow.cw / k, curl: A.curl, drape: !isComp && camoOn(it) ? it.camo.k : 0, drapeW: it._drapeR || 1.4, eyes: new Map(), shell: isComp && !!it.shell, lit: isComp && (!COMPANIONS[it.key].blink || blinkOn(it)) };
   if ((!isComp && it.sp === 'octo' && stageOf(it.xp) > 0) || (isComp && it.key === 'octopus')) o.oc = octoPoseModel(it, Z, k, fc, fy, bob);   // v29 (the Mimic too)
   if (!isComp && it.sp === 'shark') o.juv = stageOf(it.xp) === 1;   // v29.1: a young shark keeps its bold bands
+  if (!isComp && it.sp === 'axolotl') {   // v29.1: sitting still (gills flutter), walking (legs step), gulping food (mouth open)
+    A.axR = (A.axR ?? 0) + (((it.still > 0 || it.linger > 0 || isAsleep(it)) && sp < 0.15 ? 1 : 0) - (A.axR ?? 0)) * Math.min(1, dt * 2);
+    o.axR = A.axR; o.axW = clamp(sp / 0.25, 0, 1); o.axG = it.kGape > T;
+  }
   if (!isComp && it.sp === 'seadragon') { o.eggs = seaEggs(it); o.quiv = it._quiv ? Math.max(0, 1 - (T - it._quiv) / 1.3) : 0; }   // v29: a father's eggs, the leaves' shiver
   if (isComp && it.key === 'octopus') Object.assign(o.oc, { bur: it._bur || 0, lion: it._ilion || 0, flat: it._iflat || 0, snake: it._isnake || 0 });   // v29: its impressions
   return { it, isComp, M, k, sx, sy, fc, fy, rot, cr: Math.cos(-rot), sr: Math.sin(-rot), x0: sx - ext, x1: sx + ext, y0: sy - ext, y1: sy + ext, o, F: ctxC,
