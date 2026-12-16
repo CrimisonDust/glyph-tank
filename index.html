@@ -677,10 +677,13 @@ const SPECIES = {
     frames: [['  ._,,_.\\\\\\__ ', '<=(::::::::°_)', "  '/|-/|///-' "], ['  ._,,_.\\\\\\__ ', '<~(::::::::°_)', "  '|\\-|\\///-' "]],
     mask: ['  ffppppgggpp ', 'ffphhhhhhhhwmp', '  pllpllgggpp '],
     pal: { p: '#fbeef2', h: '#f6dfe6', l: '#ffd0dc', g: '#ff7a9c', f: '#f3dbe3', m: '#d98aa0', w: '#ffffff' }, desc: 'Plods along the bottom on little legs, gulps air now and then and sits still for ages.' },
+  // v29.1 (Crim): built off its old glyph: a bigger } tail with a blue-teal edge and a fourth row, the long fin hanging
+  // under its body like a curtain (no ribbon fin under the head: a / there looked like a beard). Crimson fins, a rosy body (her red halfmoon photo).
   betta: { name: 'Betta', price: 300, rate: 2.2, speed: 0.65, fs: 16, cm: 6.5,
-    frames: [['  _,-.  ', '}}=(  °>', "  `'-'  "], ['  _,-.  ', '))=(  °>', "  `'-'  "]],
-    mask: ['  pppp  ', 'ppbbbbwb', '  pppp  '], pal: { p: '#ff3d52', b: '#d42a40', w: '#ffffff' }, desc: 'Flowing fins, regal attitude.',
-    puff: [[' _.,-~-. ', '}}}=(  °>', " `~'-'~' "]], puffMask: [' ppppppp ', 'pppbbbbwb', ' ppppppp '] },   // flared fins
+    frames: [['  _,--.  ', '}}}=(  °>', "}}}`'--' ", " `''''   "], ['  _,--.  ', ')))=(  °>', ")))`'--' ", " `''''   "]],
+    mask: ['  ppppp  ', 'epppbbbwb', 'eppppppp ', ' pdddd   '], pal: { p: '#d81e3c', b: '#e0707e', d: '#b0142f', e: '#45c2e6', g: '#f4a0aa', k: '#5a0a1a', w: '#ffffff' },
+    desc: 'Flowing fins, regal attitude.',
+    puff: [['  _.,-~-.  ', '}}}}=<  °> ', "}}}}`~'-'~ ", " `'''''    "]], puffMask: ['  ppppppp  ', 'epppbkbbwb ', 'eppppppppp ', ' pddddd    '] },   // flared fins, dark gill ruff <
   discus: { name: 'Discus', price: 400, rate: 2.7, speed: 0.6, fs: 19, cm: 18, school: true,
     frames: [['  .--.  ', '>(~~~ °)', "  `--'  "], ['  .--.  ', '}(~~~ °)', "  `--'  "]],
     mask: ['  cccc  ', 'ccrrrcwc', '  cccc  '], pal: { c: '#2ec4b6', r: '#c0603a', w: '#ffffff' }, desc: 'A living dinner plate with wavy stripes.' },
@@ -768,7 +771,7 @@ const FRY_ART = {
   angelfish: [[' ,. ', '>(°>', " `' "], [' ks ', 'kkEb', ' ks ']],   // v29.1: barred like its parents
   seahorse: [[' ^ ', '(°-', ' :)', "@' "], [' g ', 'gEg', ' dg', 'gg ']],   // v29.1: a tiny curled seahorse (not the sea dragon's twig)
   axolotl: [['  \\\\ ', '<=(°)'], ['  gg ', 'ffpEp']],   // v29.1: a tiny side-on baby with its gills
-  betta: [['}(°>'], ['pbEb']],
+  betta: [['(=:(°>'], ['pbbgEb']],   // v29.1: a plain little baby, its fins still short
   discus: [['(~°)'], ['crEc']],
   archer: [[' _;_ ', '{(|°>'], [' sks ', 'sbkEb']],
   puffer: [[' ,. ', '{(°)'], [' ss ', 'fsEs']],
@@ -825,7 +828,7 @@ const LORE = {
   angelfish: 'Silver with bold dark bars, like a zebra. Glides between tall plants like it owns the place, and likes to swim alongside other angelfish. Its bars darken when something startles it, and fade at night.',
   seahorse: 'A little golden horse of the sea with a crown on its head. It swims upright, pushed along by the fin on its back, and curls its tail round a plant stalk to hang there, slowly taking on the plant’s colour. Its eyes look about on their own. It waits for food to drift close, then snaps it up with a quick flick of its head. Tap near it and it tucks its head in, or drifts a moment before grabbing hold of a plant again. In the morning two grown seahorses meet to dance and link tails. The fathers carry the eggs, in a round pouch on the belly, until they hatch.',
   axolotl: 'Not actually a fish, but nobody has told it. Plods along the bottom on four little legs, climbs onto rocks and sits perfectly still for ages, its feathery gills fluttering. Every so often it swims up to gulp a breath of air, and when food sinks near its face it lunges and sucks it in. Tap near it and it flicks off a short way, then settles down again.',
-  betta: 'Flares its fins at any rival betta and builds little bubble nests at the surface.',
+  betta: 'A red halfmoon that breathes air. It swims slowly to show off its fins, rests on leaves near the top, and flares at rival bettas, its own reflection and your finger. Dads blow bubble nests at the surface and guard the eggs in them.',
   discus: 'Gentle and a little nervous. Discus stay close together and near cover: rocks, tall plants and the castle.',
   archer: 'A sharpshooter. Spits jets of water at bugs flying over the tank, knocks them down and snaps them up.',
   puffer: 'Curious about everything. It hovers on its little fins, turns round on the spot to look, and crunches at rocks with its beak. Tap near it and it comes over to see you. It only puffs up when really frightened, and that wears it out: afterwards it rests on the sand for a while.',
@@ -2539,10 +2542,17 @@ function giveTreat(f, opt = {}) {
   }
   // hearts over the parents, eggs bubble out of the cave
   for (const p of [f, m]) for (let k = 0; k < 3; k++) heart(p.x + rand(-8, 8), p.y - 14, -0.35 - k * 0.1, 1.8, -k * 0.25);
-  const cx = caveX(), cy = duneY(cx) - 20;
-  for (let k = 0; k < 8; k++) spawnBubble(cx + rand(-14, 14), cy + rand(-6, 6), 0.2);
-  addRings(cx, cy, false);
-  toast(`${f.name} and ${m.name} laid ${n} egg${n > 1 ? 's' : ''}. ${n > 1 ? 'They hatch' : 'It hatches'} in ${ageStr(EGG_TIME)}.`, 3200);
+  const nest = f.sp === 'betta' && state.fish.includes(f) ? (bettaNest(f) || bettaNewNest(f, BETTA.nestMax)) : null;
+  if (nest) {                          // v29.1: a betta dad puts the eggs up into his bubble nest, and guards it
+    const sx = (f.x + m.x) / 2, sy = (f.y + m.y) / 2;
+    for (let k = 0; k < n * 2; k++) { const x = sx + rand(-6, 6), y = sy + rand(-4, 4), fr = rand(60, 90); parts.push({ x, y, vx: (nest.x + rand(-8, 8) - x) / fr, vy: (surfY + 14 - y) / fr, ch: '·', color: '#fff3c8', t: -k * 0.12, life: fr / 60 }); }
+    f.bGo = { kind: 'guard' };
+  } else {
+    const cx = caveX(), cy = duneY(cx) - 20;
+    for (let k = 0; k < 8; k++) spawnBubble(cx + rand(-14, 14), cy + rand(-6, 6), 0.2);
+    addRings(cx, cy, false);
+  }
+  toast(`${f.name} and ${m.name} laid ${n} egg${n > 1 ? 's' : ''}${nest ? ` in ${f.name}'s bubble nest` : ''}. ${n > 1 ? 'They hatch' : 'It hatches'} in ${ageStr(EGG_TIME)}.`, 3200);
   Snd.chime(); save();
   return true;
 }
@@ -2557,16 +2567,18 @@ function hatchEggs(now, live) {
   if (!state.eggs.length) return out;
   state.eggs.sort((a, b) => a.hatchAt - b.hatchAt);
   while (state.eggs.length && state.eggs[0].hatchAt <= now && (roomFront() > 0 || roomBack() > 0)) {
-    const e = state.eggs.shift(), cx = caveX(), toBack = roomFront() <= 0;   // the front tank first; the back tank when the front is full
-    const baby = makeFish(e.sp, { xp: 0, hunger: 0.2, born: Math.max(e.hatchAt, now - 60e3), var: e.var, x: cx + e.ox * 30, y: duneY(cx) - 26,
+    const nst = live ? bettaEggNest(state.eggs[0]) : null;   // v29.1: a betta egg in its dad's nest hatches up there
+    const e = state.eggs.shift(), cx = nst ? nst.x : caveX(), toBack = roomFront() <= 0;   // the front tank first; the back tank when the front is full
+    const baby = makeFish(e.sp, { xp: 0, hunger: 0.2, born: Math.max(e.hatchAt, now - 60e3), var: e.var, x: cx + e.ox * (nst ? 12 : 30), y: nst ? surfY + 22 : duneY(cx) - 26,
       trait: e.trait, genes: e.genes, gen: e.gen, lin: e.lin, luck: e.luck });   // v28: genes, personality and family tree come from the egg
     baby.parents = e.parents; baby.tierUp = e.tierUp; baby.toBack = toBack;
     if (live) setTimeout(() => babyGeneNews(baby), 3800);
     checkPedigree(baby, live);
     (toBack ? state.back : state.fish).push(baby); out.push(baby); state.births = (state.births || 0) + 1;
     discover(baby, live);
-    if (live && toBack) { celebrateBirth(baby, cx, true); toast(`🐣 ${baby.name} the ${fullName(baby)} hatched${baby.tierUp ? ' (tier up!)' : ''} and went to the back tank.`, 3600); Snd.chime(); }
-    else if (live) { if (baby.var === 'prism') { celebrateBirth(baby, cx, true); prismArrival(baby); } else celebrateBirth(baby, cx); }
+    const cy = nst ? surfY + 22 : undefined;
+    if (live && toBack) { celebrateBirth(baby, cx, true, cy); toast(`🐣 ${baby.name} the ${fullName(baby)} hatched${baby.tierUp ? ' (tier up!)' : ''} and went to the back tank.`, 3600); Snd.chime(); }
+    else if (live) { if (baby.var === 'prism') { celebrateBirth(baby, cx, true, cy); prismArrival(baby); } else celebrateBirth(baby, cx, false, cy); }
   }
   return out;
 }
@@ -2593,8 +2605,8 @@ function checkPedigree(f, live) {
   }, 4800);
 }
 let eggWaitNoteT = 0;
-function celebrateBirth(baby, cx, quiet) {
-  const cy = duneY(cx) - 22;
+function celebrateBirth(baby, cx, quiet, cy0) {
+  const cy = cy0 ?? duneY(cx) - 22;   // (v29.1: a betta hatches up in its dad's bubble nest)
   for (let i = 0; i < 10; i++) spawnBubble(cx + rand(-14, 14), cy + rand(-6, 6), 0.2);
   for (let i = 0; i < 5; i++) parts.push({ x: cx + rand(-10, 10), y: cy, vy: -rand(0.3, 0.7), vx: rand(-0.4, 0.4), ch: pick(["'", ',', '`', '.']), color: '#fff3d6', t: 0, life: 0.9 });
   addRings(cx, cy, false);
@@ -3522,6 +3534,18 @@ function groupGoal(key, sec) {
 }
 const nearestOf = (f, list, r) => { let b = null, bd = r; for (const o of list) { const d = Math.hypot(o.x - f.x, o.y - f.y); if (o !== f && d < bd) { bd = d; b = o; } } return b; };
 let nests = [];                      // betta bubble nests at the surface
+// v29.1: one nest's letters as [x, y, ch, egg]: a row of bubbles (a second row once it's big) that grows with n, and
+// under it a dad's eggs (n.eggs), which wobble when they're ready to hatch. Old nests without n show 7 bubbles.
+function nestCells(n) {
+  const out = [], m = Math.max(1, Math.min(BETTA.nestMax, Math.round(n.n ?? 7))), r0 = Math.min(m, 9), CH = ['o', '°', 'o', 'O'];
+  for (let i = 0; i < m; i++) {
+    const row = i < r0 ? 0 : 1, j = row ? i - r0 : i, cnt = row ? m - r0 : r0;
+    out.push([n.x + (j - (cnt - 1) / 2) * 4.5 + Math.sin(T + n.s + i) * 0.8, surfY + 5 + row * 4 + (j % 2) * 2, CH[(i + row) % 4], 0]);
+  }
+  const eg = n.eggs || 0;
+  for (let i = 0; i < eg; i++) out.push([n.x + (i - (eg - 1) / 2) * 4 + (n.ready ? Math.sin(T * 9 + i) * 1 : 0), surfY + 14 + (i % 2) * 2, '·', 1]);
+  return out;
+}
 // a bug flying over the tank (only shows up when there's an archerfish)
 let bug = null;
 function spawnBug() { const dir = Math.random() < 0.5 ? 1 : -1; bug = { x: dir > 0 ? -10 : W + 10, y: surfY * 0.55 + rand(0, surfY * 0.3), y0: 0, vx: dir * rand(0.5, 0.9), ph: rand(0, 6), t: 0, fall: false, vy: 0 }; bug.y0 = bug.y; }
@@ -3650,21 +3674,21 @@ const AI = {
     },
     tick(f) { if (f.startle > 0.3) f.aDark = T + 3; },   // v29.1: a fright darkens its bars for a few seconds
   },
+  /* v29.1 (Crim): a real betta. It swims slowly, showing off its fins, and often stops to hang still. Every minute or
+     two it rises to gulp air (it breathes air, like the eel: eelBreathStep). It lies on a leaf near the top now and
+     then, and sleeps on one at night. It flares (fins spread, gill ruff out) at another betta, at its own reflection
+     in the side glass, and at a tap (see startle), facing it instead of fleeing. An adult blows a bubble nest at the
+     surface; after a Heart Treat the dad's eggs go up into his nest (drawn there instead of in the cave, and they hatch
+     there) and he guards it, darting at fish that come close. See bettaTick. */
   betta: {
-    target(f) { f.ty = rand(surfY + 22, surfY + 120); },
-    tick(f, S, dm, dt, asleep) {
-      if (asleep) return;
-      if ((f.flareT = (f.flareT || 0) - dt) <= 0) {
-        f.flareT = 1;
-        const rival = nearestOf(f, state.fish.filter(o => o.sp === 'betta'), 110);
-        if (rival && f.puff <= 0 && rival.puff <= 0) {   // flare, then both back off and calm down for a while
-          f.puff = rival.puff = 2.2; setEmo(f, '!', '#c77dff', 0.8, 'pop');
-          const d = Math.sign(f.x - rival.x) || 1; f.vx += d * 2.5; rival.vx -= d * 2.5; f.tt = rival.tt = 0;
-          f.flareT = rival.flareT = rand(12, 25);
-        }
-      }
-      if (f.y < surfY + 60 && nests.length < 3 && Math.random() < dt / 45) nests.push({ x: f.x, t: 0, life: 60, s: rand(0, 6) });
+    speed: f => f.bGo ? (f.bGo.arr ? 0.6 : isAsleep(f) ? 4.5 : 1.15) : 0.8,   // unhurried, so its fins trail (heading to bed at night at a normal pace)
+    target(f, S, dm, asleep) {
+      if (bettaGoal(f, dm)) return;                    // busy: keeps heading for its own spot (not the 88 px retarget's)
+      if (!asleep && Math.random() < BETTA.leaf) { const L = bettaLeaf(f, false); if (L) { f.bGo = L; bettaGoal(f, dm); return; } }
+      if (!asleep && Math.random() < BETTA.hang) { f.tx = clamp(f.x + (f.dir || 1) * rand(15, 30), 30, W - 30); f.ty = f.y; f.tt = 1; return; }   // stops to hang there, fins waving
+      f.ty = rand(surfY + 22, surfY + 120);
     },
+    tick(f, S, dm, dt, asleep, food) { bettaTick(f, dm, dt, asleep, food); },
   },
   discus: {
     target(f) { const c = [...coverSpots(), ...tallPlants()]; if (c.length && Math.random() < 0.6) { const b = itemBox(pick(c)); f.tx = clamp(b.x + rand(-45, 45), 30, W - 30); f.ty = clamp(b.y1 - rand(30, 130), surfY + 60, sandY - 30); } },
@@ -4000,7 +4024,7 @@ function eelBreathStep(f, dm, dt) {
     else if (b.t > 25) { b.ph = 'down'; b.t = 0; }
   } else if (b.ph === 'gulp') {
     f.y = top;
-    if (b.t > 0.7) { b.ph = 'down'; b.t = 0; b.to = Math.min(duneY(f.x) - dm.h / 2 - 1, sandY - rand(15, 60) * UK); for (let i = 0; i < 4; i++) spawnBubble(mx() + rand(-4, 4), f.y + rand(2, 8), 0.1); }
+    if (b.t > 0.7) { b.ph = 'down'; b.t = 0; b.to = Math.min(duneY(f.x) - dm.h / 2 - 1, b.back ?? sandY - rand(15, 60) * UK); for (let i = 0; i < 4; i++) spawnBubble(mx() + rand(-4, 4), f.y + rand(2, 8), 0.1); }   // (v29.1: b.back: a betta goes back to its own depth)
   } else {
     f.y = Math.min(f.y + 1.3 * UK * k, duneY(f.x) - dm.h / 2 - 1);
     if (f.y >= (b.to ?? sandY - 40) - 0.5 || b.t > 20) { f.eBreath = null; f.tt = 0; }
@@ -4430,6 +4454,133 @@ function drawSeahorseLink(f, dm, alpha) {   // the two tails curled round each o
   ctx.restore();
 }
 
+/* ---- v29.1 the betta's habits (see AI.betta). One goal at a time in f.bGo, never saved:
+   'nest' (blowing bubbles into its nest), 'guard' (a dad under his nest while his eggs are in it), 'leaf' (lying on a
+   leaf near the top; night: asleep there) and 'glass' (off to flare at its reflection). Nests aren't saved either: a
+   dad with eggs makes his again after a reload. */
+const BETTA = { breath1: [30, 90], breath: [70, 160], nest1: [15, 45], nest: [90, 200], build: [14, 24], blow: [0.45, 1], nestMax: 13,
+  hang: 0.3, leaf: 0.2, leafFor: [10, 25], glassCD: [25, 60], flare: 2.2, guardR: 70, guardCD: [1.4, 2.6], go: 25 };
+const bettaNest = f => nests.find(n => n.owner === f.id);
+const bettaEggs = f => state.eggs.filter(e => e.sp === 'betta' && e.parents && e.parents[0] === f.name);
+function bettaEggNest(e) {             // the nest a betta egg sits in: its dad's, while he's in this tank and has one
+  if (e.sp !== 'betta' || !e.parents) return null;
+  const dad = state.fish.find(o => o.sp === 'betta' && o.name === e.parents[0]);
+  return dad ? bettaNest(dad) : null;
+}
+const caveEggs = () => state.eggs.some(e => e.sp === 'betta') ? state.eggs.filter(e => !bettaEggNest(e)) : state.eggs;   // the eggs drawn in the cave
+function bettaNewNest(f, n) {
+  const dm = fishDims(f), nn = { x: clamp(f.x + (f.dir || 1) * dm.w * 0.45, 30, W - 30), t: 0, life: 120, s: rand(0, 6), owner: f.id, n, eggs: 0 };
+  nests.push(nn); return nn;
+}
+function bettaLeaf(f, night) {          // the top of a tall plant (in the upper two thirds of the tank), to lie on
+  const c = [], low = surfY + (sandY - surfY) * 0.66;
+  for (const p of tallPlants()) { const seg = Math.max(2, plantSegs(p) - 1), [x, y] = plantPoint(p, seg); if (y > surfY + 20 && y < low) c.push({ p, seg, x }); }
+  if (!c.length) return null;
+  c.sort((a, b) => Math.abs(a.x - f.x) - Math.abs(b.x - f.x));
+  const q = c[Math.random() < 0.7 ? 0 : irand(0, c.length - 1)];
+  return { kind: 'leaf', p: q.p, seg: q.seg, side: Math.random() < 0.5 ? -1 : 1, t: rand(...BETTA.leafFor), night };
+}
+function bettaGoalPt(f, dm) {           // where its goal wants it, or null when the goal can't go on
+  const g = f.bGo; if (!g) return null;
+  const lo = dm.w / 2 + 6, hi = W - dm.w / 2 - 6;
+  if (g.kind === 'nest' || g.kind === 'guard') {
+    const n = bettaNest(f); if (!n) return null;
+    if (g.kind === 'nest') return [clamp(n.x - (f.dir || 1) * dm.w * 0.42, lo, hi), surfY + dm.h / 2 + 3];   // its mouth just under the nest
+    return [clamp(n.x + Math.sin(T * 0.3 + f.ph * 3) * 18, lo, hi), surfY + dm.h / 2 + 12];                   // a slow patrol under it
+  }
+  if (g.kind === 'leaf') { if (!state.plants.includes(g.p)) return null; const [px, py] = plantPoint(g.p, g.seg); return [clamp(px + g.side * dm.w * 0.15, lo, hi), py - dm.h * 0.3]; }
+  if (g.kind === 'glass') return [g.side < 0 ? lo + 2 : hi - 2, g.y];
+  return null;
+}
+function bettaGoal(f, dm) {
+  const p = bettaGoalPt(f, dm);
+  if (!p) { f.bGo = null; return false; }
+  f.tx = p[0]; f.ty = p[1]; f.tt = Math.max(f.tt, 1); f.rested = true; f.sandGo = false;
+  return true;
+}
+function bettaBlow(f, dm, n) {          // one bubble from its mouth up into the nest
+  n.n = Math.min(BETTA.nestMax, (n.n || 0) + 1);
+  parts.push({ x: f.x + f.dir * dm.w * 0.45, y: f.y - 3, vy: -0.45, vx: 0, ch: '°', color: '#e8f6ff', t: 0, life: 0.45 });
+  if (Math.random() < 0.25) Snd.bubble(rand(0.4, 0.7), 0.4);
+}
+function bettaTick(f, dm, dt, asleep, food) {
+  const eggs = isAdult(f) ? bettaEggs(f) : [];
+  let nest = bettaNest(f);
+  if (!nest && eggs.length) nest = bettaNewNest(f, BETTA.nestMax);   // (after a reload: a dad's nest is there again at once)
+  if (nest) { nest.life = Math.max(nest.life, nest.t + 120); nest.eggs = Math.min(10, eggs.length); nest.ready = eggs.some(e => e.hatchAt <= Date.now()); }
+  if (f.bFace > T) f.dir = f.bFaceDir;  // flaring at something: it keeps facing it
+  if (!asleep && (f.flareT = (f.flareT || 0) - dt) <= 0) {   // another betta close by: both flare and face off, then back away and calm down for a while
+    f.flareT = 1;
+    const rival = nearestOf(f, state.fish.filter(o => o.sp === 'betta'), 110);
+    if (rival && f.puff <= 0 && rival.puff <= 0) {
+      f.puff = rival.puff = BETTA.flare; setEmo(f, '!', '#c77dff', 0.8, 'pop');
+      const d = Math.sign(f.x - rival.x) || 1;
+      f.bFace = rival.bFace = T + 1.6; f.bFaceDir = -d; rival.bFaceDir = d;
+      f.vx += d * 2.5; rival.vx -= d * 2.5; f.tt = rival.tt = 0;
+      f.flareT = rival.flareT = rand(12, 25);
+    }
+  }
+  if (food || f.gift || f.hideGoal || f.admire || (lure && lure.id === f.id) || f.startle > 0.3) {   // something else matters more
+    if (f.bGo && f.bGo.kind !== 'guard') f.bGo = null;
+    return;
+  }
+  // up for a gulp of air (also from a nest or a leaf by day; not while asleep)
+  if (!asleep && (!f.bGo || f.bGo.kind !== 'nest') && (f.bBreathT = (f.bBreathT ?? rand(...BETTA.breath1)) - dt) <= 0) {
+    f.bBreathT = rand(...BETTA.breath); f.linger = 0; f.rested = false;
+    if (f.bGo && f.bGo.kind === 'leaf') f.bGo = null;
+    f.eBreath = { ph: 'up', t: 0, back: clamp(f.y, surfY + 30, surfY + 140) }; return;
+  }
+  if (!f.bGo) {                         // a new goal
+    if (eggs.length && nest) f.bGo = { kind: 'guard' };
+    else if (asleep) { const L = bettaLeaf(f, true); if (L) f.bGo = L; }
+    else if (isAdult(f) && (f.bNestT = (f.bNestT ?? rand(...BETTA.nest1)) - dt) <= 0) {
+      f.bNestT = rand(...BETTA.nest);
+      if (!nest) nest = bettaNewNest(f, 1);
+      f.bGo = { kind: 'nest', t: rand(...BETTA.build), bt: 0 };
+    }
+    else if ((f.bGlassT = (f.bGlassT ?? rand(...BETTA.glassCD)) - dt) <= 0) {
+      f.bGlassT = rand(...BETTA.glassCD);
+      const side = f.x < W / 2 ? -1 : 1;
+      if ((side < 0 ? f.x : W - f.x) < W * 0.35) f.bGo = { kind: 'glass', side, y: clamp(f.y, surfY + dm.h / 2 + 10, surfY + 160) };
+    }
+    if (!f.bGo) return;
+  }
+  const g = f.bGo;
+  if (g.kind === 'guard' && !eggs.length) { f.bGo = null; return; }
+  if (g.kind === 'leaf' && g.night && !asleep) { f.bGo = null; f.tt = 0; return; }   // morning: off the leaf
+  if (g.kind === 'leaf' && asleep) g.night = true;
+  const p = bettaGoalPt(f, dm);
+  if (!p) { f.bGo = null; return; }
+  f.tx = p[0]; f.ty = p[1]; f.tt = Math.max(f.tt, 1); f.rested = true; f.sandGo = false; f.linger = 0;
+  g.go = (g.go || 0) + dt;
+  if (!g.arr) {
+    if (g.kind === 'glass' ? (g.side < 0 ? f.x : W - f.x) < dm.w / 2 + 50 : Math.hypot(p[0] - f.x, p[1] - f.y) < Math.max(16, dm.w * 0.45)) g.arr = true;   // (it slows right down near a spot and never quite reaches it: the hold below pulls it in)
+    else { if (g.go > BETTA.go && g.kind !== 'guard') f.bGo = null; return; }
+  }
+  if (g.kind === 'glass') {             // at the glass: it sees its reflection and flares at it, then swims off
+    f.bFace = T + BETTA.flare; f.bFaceDir = g.side; f.dir = g.side; f.puff = BETTA.flare; setEmo(f, '!', '#c77dff', 0.8, 'pop');
+    f.bGo = null; f.rested = false; return;
+  }
+  if (g.kind === 'guard' && !asleep && (g.cd = (g.cd || 0) - dt) <= 0) {   // a fish too close to the nest: a quick dart shoos it off (no harm done)
+    const ny = surfY + 16, o = state.fish.find(o => o !== f && !o.hide && !o.burrow && !SPECIES[o.sp].crawl && Math.hypot(o.x - nest.x, o.y - ny) < BETTA.guardR * UK);
+    g.cd = o ? rand(...BETTA.guardCD) : 0.4;
+    if (o) {
+      const d = Math.sign(o.x - f.x) || 1, pk = pushK(o);
+      f.dir = d; f.bFace = T + 0.8; f.bFaceDir = d; f.puff = Math.max(f.puff, 1); f.vx += d * 2.4 * UK;
+      o.vx += d * 3 * pk; o.vy += 1.2 * pk; o.startle = Math.max(o.startle, 0.8); o.tt = 0; o.linger = 0; setEmo(o, '!', '#ffffff', 0.7, 'pop');
+      return;
+    }
+  }
+  // there: it holds its spot (near a goal its own steering is too weak; like the seahorse holding on)
+  f.x = lerp(f.x, p[0], 0.06); f.y = lerp(f.y, p[1], 0.06); f.vx *= 0.85; f.vy *= 0.85;
+  if (g.kind === 'nest') {              // blowing bubbles up into its nest
+    if (nest) f.dir = Math.sign(nest.x - f.x) || f.dir;
+    if ((g.bt -= dt) <= 0 && nest) { g.bt = rand(...BETTA.blow); bettaBlow(f, dm, nest); }
+    if ((g.t -= dt) <= 0) { f.bGo = null; f.tt = 0; f.rested = false; }
+  } else if (g.kind === 'guard') {
+    if (!asleep && nest && nest.n < BETTA.nestMax && Math.random() < dt / 6) bettaBlow(f, dm, nest);   // tops the nest up now and then
+  } else if (g.kind === 'leaf' && !g.night && (g.t -= dt) <= 0) { f.bGo = null; f.tt = 0; f.rested = false; }
+}
 function updateFish(f, dt, i) {
   const S = SPECIES[f.sp], k = dt * 60, dm = fishDims(f), ai = AI[f.sp];
   if (f.wakeT > 0) f.wakeT -= dt;
@@ -4861,6 +5012,14 @@ function startle(px, py, radius, power, big, soft) {   // soft: just a gentle nu
       if (d < radius) { f._quiv = T; if (big) f.dir = dx < 0 ? 1 : -1; if (!soft) { f.vx += dx / d * power * 0.15; f.vy += dy / d * power * 0.1; } }
       continue;
     }
+    if (f.sp === 'betta') {        // v29.1: a betta doesn't bolt: it turns to face the tap and flares at you, fins and gill ruff out
+      if (d < radius * 1.3 && big && !soft) {
+        f.dir = dx < 0 ? 1 : -1; f.puff = BETTA.flare; f.bFace = T + BETTA.flare; f.bFaceDir = f.dir; f.vx *= 0.3; f.vy *= 0.3;
+        f.wakeT = Math.max(f.wakeT || 0, 6); f.linger = 0; setEmo(f, '!', '#c77dff', 0.8, 'pop');
+        if (f.bGo && f.bGo.kind !== 'guard') f.bGo = null;
+      }
+      continue;
+    }
     if (f.sp === 'seahorse') {     // v29.1: a seahorse doesn't bolt: holding on, it tucks its head and freezes; swimming, it drifts a moment, then grabs the nearest plant
       if (d < radius && big && !soft) {
         if (f.shDance) seahorseDanceEnd(f.shDance);
@@ -5084,7 +5243,7 @@ function updateWorld(dt) {
     const x = d.x * W, base = duneY(x);
     if (d.type === 'bubbler' && Math.random() < dt * 3.2) spawnBubble(x + rand(-3, 3), base - 6, 0, undefined, true);
     if (d.type === 'bubbler' && Math.random() < dt * 0.25) Snd.burble();
-    if (d.type === 'cave') state.eggs.forEach((e, i) => {      // glimmering (tier-up) eggs sparkle
+    if (d.type === 'cave') caveEggs().forEach((e, i) => {      // glimmering (tier-up) eggs sparkle
       if (e.tierUp && Math.random() < dt * 1.2) { const [ex, ey] = eggPos(i, x, base); parts.push({ x: ex + rand(-4, 4), y: ey - 6, vy: -0.2, ch: '✦', color: '#fff3b0', t: 0, life: 0.8, glow: 1 }); }
     });
     if (d.type === 'trophy' && Math.random() < dt * 1.2) parts.push({ x: x + rand(-26, 26), y: base - rand(40, 100), vy: -0.15, ch: pick(['✦', '·', '*']), color: '#fff3b0', t: 0, life: 0.9, glow: 1 });
@@ -8227,9 +8386,10 @@ function render() {
   drawRings();
   // surface
   drawSurface(L);
-  if (nests.length) {                // betta bubble nests resting on the surface
-    ctx.font = font(10); ctx.fillStyle = '#e8f6ff';
-    for (const n of nests) { ctx.globalAlpha = Math.min(1, (n.life - n.t) / 8, n.t * 2) * 0.85; for (let i = 0; i < 7; i++) ctx.fillText(i % 3 ? 'o' : '°', n.x - 14 + i * 4.5 + Math.sin(T + n.s + i) * 0.8, surfY + 5 + (i % 2) * 3); }
+  if (nests.length) {                // betta bubble nests resting on the surface (v29.1: they grow as it blows; a dad's eggs sit under them)
+    ctx.font = font(10);
+    for (const n of nests) { ctx.globalAlpha = Math.min(1, (n.life - n.t) / 8, n.t * 2) * 0.85;
+      for (const [x, y, ch, egg] of nestCells(n)) { ctx.fillStyle = egg ? '#fff3c8' : '#e8f6ff'; ctx.fillText(ch, x, y); } }
     ctx.globalAlpha = 1;
   }
   drawDrifters(false);
@@ -8450,7 +8610,7 @@ function drawEggs(cx, base) {
   if (!state.eggs.length) return;
   const now = Date.now();
   ctx.font = `700 13px ${FONT}`; ctx.textAlign = 'center';
-  state.eggs.forEach((e, i) => {
+  caveEggs().forEach((e, i) => {      // (v29.1: a betta dad's eggs are up in his bubble nest instead)
     const [x, y] = eggPos(i, cx, base);
     const ready = e.hatchAt <= now;
     const wob = ready ? Math.sin(T * 9 + i) * 1.6 : 0;
@@ -11283,10 +11443,16 @@ const PF_SPECIES = {
   betta: () => pfFish({ body: { H: .38, peak: .45, b: .85, ped: .14, kt: 1, kb: 1 }, tail: { type: 'fan', T: 1.25, TH: 1.15, amp: .2, flow: .45 }, flare: true, rays: 22, scales: true,
     top: [[-1, .14], [-.7, .22], [-.35, .32], [0, .37], [.35, .35], [.62, .28], [.84, .18], [.97, .08], [1, .03]],
     bot: [[-1, .14], [-.7, .24], [-.35, .34], [0, .38], [.35, .35], [.62, .27], [.84, .17], [.97, .07], [1, .03]],
-    fins: [['dorsal', .05, -.75, -1, [[-1.5, -1.0], [-1.15, -1.15], [-.6, -1.02], [-.2, -.66]]], ['anal', .3, -.85, 1, [[-1.5, 1.15], [-1.0, 1.3], [-.4, 1.15], [.1, .72]]], ['pelvic', .32, .22, 1, [[.0, 1.15], [-.06, 1.12], [.22, .6]]]],
+    // v29.1 (Crim): long thin ribbon fins hanging under the head, blue-teal streaks along the fin edges, an upturned mouth
+    fins: [['dorsal', .05, -.75, -1, [[-1.5, -1.0], [-1.15, -1.15], [-.6, -1.02], [-.2, -.66]]], ['anal', .3, -.85, 1, [[-1.5, 1.15], [-1.0, 1.3], [-.4, 1.15], [.1, .72]]], ['pelvic', .34, .24, 1, [[-.08, 1.5], [-.15, 1.46], [.2, .6]]]],
     pect: { x: .4, y: .08, len: .22, wid: .08, ang: 2.5 }, eye: { x: .66, y: -.08, r: .1, iris: '#ffcf9e' }, gill: .44,
-    front(x, yp, o) { if (!o.puff) return null; return pfEl(x, yp, .4, .3, .12 * o.puff + .01, .2 * o.puff + .01) < 1 && x < .45 ? { k: ['p', .5, '#3a0610'], L: .7, ch: pfStroke(x - .48, yp - .1) } : null; },   // flared gill ruff
-    paint: (x, yn) => ['b', pfSm(.2, -.9, x) * .5, 'p'], fin: (k, r, x, y, h) => ['p', (Math.cos(Math.atan2(h.dy, h.dx) * 22) > .6 ? .4 : 0) + r * .1, 'b'] }),
+    front(x, yp, o) {
+      if (x > .9 && Math.abs(yp - .01 + (x - .9) * .55) < .024) return { k: ['p', .55, BLK], L: .55, ch: '/' };   // its upturned mouth
+      if (!o.puff) return null; return pfEl(x, yp, .4, .3, .12 * o.puff + .01, .2 * o.puff + .01) < 1 && x < .45 ? { k: ['p', .5, '#3a0610'], L: .7, ch: pfStroke(x - .48, yp - .1) } : null; },   // flared gill ruff
+    paint: (x, yn) => ['b', pfSm(.2, -.9, x) * .5, 'p'],
+    fin: (k, r, x, y, h) => { const ray = Math.cos(Math.atan2(h.dy, h.dx) * 22), lite = ['p', .55, '#ff9aa8'];   // lighter than the tank's crimson (it sank into the dark card)
+      if (k !== 'pect' && k !== 'pelvic' && r > .62 && ray > -.2) return [lite, Math.min(.95, (r - .62) * 3.2), ['e', .3, '#ffffff']];   // blue-teal at the edges
+      return [lite, ray > .6 ? .25 : 0, 'p']; } }),
   // v27: from a photo. A round disc with a steep forehead, turquoise covered in wavy brown lines like a maze, fins
   // hugging the body all round, a red eye and a pair of thin pelvic fins under the chest
   discus: () => pfFish({ body: { H: .9, peak: .5, b: .55, ped: .14, kt: 1, kb: 1 }, tail: { type: 'fan', T: .32, TH: .32, amp: .22 },
@@ -13646,7 +13812,7 @@ function fwPlaceLoose(places, inView) {
   if (bottle && bottle.y > surfY && inView(bottle.x, bottle.y)) places.push(tag(fwPlaceThing(bottle, pfModel('k', 'msgbottle'), bottle.x, bottle.y, BOTTLE_ART.w * cwAt(14) * 1.1, CURIOS.msgbottle.col, null, 6.9e7, 0), 'bottle'));
   for (const fd of state.finds) { const C = fd.src !== 'sand' && CURIOS[fd.key]; if (C && inView(fd.x, fd.y)) places.push(tag(fwPlaceThing(fd, pfModel('k', fd.key), fd.x, fd.y - 4 * UK, C.a.w * cwAt(12 * UK) * 1.25, C.col, null, 6e7 + (fd.x | 0), fd.ph), 'find')); }
   const cave = state.decor.find(d => d.type === 'cave');
-  if (cave && state.eggs.length) state.eggs.forEach((e, i) => {
+  if (cave && state.eggs.length) caveEggs().forEach((e, i) => {
     const [x, y] = eggPos(i, cave.x * W, duneY(cave.x * W)); if (!inView(x, y)) return;
     places.push(fwPlaceThing(e, PF_EGG, x, y - 3, cwAt(13) * 1.5, (SPECIES[e.sp].pal && Object.values(SPECIES[e.sp].pal)[0]) || '#ffb4a2', { ready: e.hatchAt <= now, tier: !!e.tierUp }, 5e7 + e.id, i));
   });
@@ -14591,7 +14757,7 @@ function followDraw(now) {
       if (r >= 4) put("'", X - r * .35, Y - r * .45, Math.max(8, r * 1.3), '#ffffff', .9);
     }
     for (const n of nests) { const a = Math.min(1, (n.life - n.t) / 8, n.t * 2) * .85;
-      for (let i = 0; i < 7; i++) { const [X, Y] = at(n.x - 14 + i * 4.5 + Math.sin(T + n.s + i) * .8, surfY + 2 + (i % 2) * 3); if (!off(X, Y)) put(i % 3 ? 'o' : '°', X, Y, Math.max(10, 4.5 * zz * 1.4), '#e8f6ff', a, 3); } }
+      for (const [x, y, ch, egg] of nestCells(n)) { const [X, Y] = at(x, y - 3); if (!off(X, Y)) put(ch, X, Y, Math.max(10, 4.5 * zz * 1.4), egg ? '#fff3c8' : '#e8f6ff', a, 3); } }
     { const dark = sceneLamp().uv ? 1 : 1 - LIGHT;
       for (const q of plankton) { if (q.t < 0) continue; const [X, Y] = at(q.x, q.y); if (off(X, Y)) continue;
         const k = q.t / q.life, fade = Math.min(1, q.t * 6) * (1 - k) * (.7 + .3 * Math.sin(T * 8 + q.tw));
