@@ -12498,7 +12498,9 @@ function pfCrab(d) {
     if (d.front) { const h = d.front(x, y, o); if (h) return h; }
     if (d.feel) for (const s of [-1, 1]) {   // two long feelers, flicking now and then
       const tw = Math.max(0, Math.sin(t * 2.3 + (s > 0 ? 0 : 2.4))) ** 6 * .18;
-      const h = pfLeg([[s * .07, -.3, .018], [s * (.24 + tw * .5), -.82 + tw, .014], [s * (.6 + tw), -1.02 + tw * .6, .01]], x, y, rm, [C, .35, '#ffffff'], .8); if (h) return h;
+      const h = d.feelOut   // v29.1: the merchant's: longer, bolder and lighter, out past its pack so they show
+        ? pfLeg([[s * .1, -.3, .03], [s * (.72 + tw * .5), -.62 + tw, .025], [s * (1.12 + tw), -1.15 + tw * .6, .016]], x, y, rm, [C, .55, '#ffffff'], .95)
+        : pfLeg([[s * .07, -.3, .018], [s * (.24 + tw * .5), -.82 + tw, .014], [s * (.6 + tw), -1.02 + tw * .6, .01]], x, y, rm, [C, .35, '#ffffff'], .8); if (h) return h;
     }
     for (const s of [-1, 1]) {
       const ex = s * EX, ey = (P.tuck ? -.3 : EY) + Math.sin(t * 1.3 + s) * .02;
@@ -13064,7 +13066,7 @@ const OCTO_COMMON_CU = { common: true, eye: '#f2c14e', sock: '#ffc9b8', bump: '#
   lk: 1.2, armL: 1.2, armW: 0.85, swimCurl: 0.45 };   // brighter, with longer, slimmer arms that stream out behind it when it swims (as in the tank)
 // the traveling merchant: a crab carrying its shop, a pack with a gold $ under a striped awning, a lantern on the corner
 // v29.1: a hermit crab carrying its shop as its shell (Crim): red-orange like the Hermit Crab, long feelers, one big claw
-const PF_MERCH = { merchant: () => pfCrab({ col: '#e8553a', tip: '#8a2a14', y0: -1.75, feel: true, big: 1.35, bigSide: 1, legs: 3, back(x, y, o) {
+const PF_MERCH = { merchant: () => pfCrab({ col: '#e8553a', tip: '#8a2a14', y0: -1.75, feel: true, feelOut: true, big: 1.35, bigSide: 1, legs: 3, back(x, y, o) {
   const lamp = o.st.lamp || 0, lx = .68, ly = -1.1 + Math.sin(o.t * 1.4) * .02;
   if (Math.hypot(x - lx, y - ly) < .1) return { k: '#ffd166', raw: true, L: .7 + .3 * Math.max(lamp, .4), em: lamp, glow: lamp > .3, gc: '#ffd166', ch: 'o' };
   { const h = pfLeg([[.6, -1.33, .012], [lx, ly - .09, .012]], x, y, o.px * .5, '#e0b878', .8); if (h) return h; }
