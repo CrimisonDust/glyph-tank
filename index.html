@@ -1264,6 +1264,40 @@ const ST_POSE = {};
 function stPose(flip, head = 'side') { const k = flip + '|' + head; if (!ST_POSE[k]) { const l = stLines(flip, head); ST_POSE[k] = mkVis([l], stMask(l), ST_PAL, ST_PAL.o, {}); } return ST_POSE[k]; }
 const ST_NOSE = [11.5, -0.5];             // the tip of its beak (in cells from the middle of its letters, facing right)
 const ST_TANG = mkVis([['}|)']], ['yWy'], { y: '#ffd23f', W: '#ffffff' }, '#ffd23f', {});   // its yellow tang: a crescent tail, the white spine, a round face
+/* v29.1: the Diver's letters (Crim's shape "A", from her scuba diver gif). Seen from the side: a silver tank on its back,
+   dark straps across a pale suit, a slate hood, a pale-blue mask, an arm tucked under, and slate-blue fins that kick up and
+   down. Poses for what it's doing (torch, camera, gauge, pointing, the OK sign), and face-on (mask with both eyes, straps
+   down its front, fins splayed) to wave at you. Sprites made as needed (dvPose). */
+const DV_SIDE = {
+  kick1: ['\\\\       [=======]-.   ', ' \\==-=-=-#|#######|(°] ', "            '--,       "],
+  kick2: ['         [=======]-.   ', ' /==-=-=-#|#######|(°] ', "//          '--,       "],
+  glide: ['         [=======]-.   ', '--==-=-=-#|#######|(°] ', "            '--,       "],
+  torch: ['         [=======]-.   ', '--==-=-=-#|#######|(°] ', "            '------=O  "],
+  cam:   ['         [=======]-.   ', '--==-=-=-#|#######|(°] ', "            '-----[@]  "],
+  gauge: ['         [=======]-.   ', '--==-=-=-#|#######|(°] ', "            '--_(o)    "],
+  point: ['         [=======]-.   ', '--==-=-=-#|#######|(°] ', "            '---------."],
+  ok:    ['         [=======]-. o ', '--==-=-=-#|#######|(°]/', "            '-.        "] };
+const DV_FRONT = {   // face-on, 12 wide: [letters, mask]
+  front: [['     .--.   ', '    ([°°])  ', '    /#||#\\  ', '     #||#   ', '     /  \\   ', "   -='  '=- "], ['     dddd   ', '    dmeemd  ', '    ssddss  ', '     sdds   ', '     s  s   ', '   ffs  sff ']],
+  wave1: [[' o   .--.   ', '  \\ ([°°])  ', '    \\#||#\\  ', '     #||#   ', '     /  \\   ', "   -='  '=- "], [' s   dddd   ', '  s dmeemd  ', '    ssddss  ', '     sdds   ', '     s  s   ', '   ffs  sff ']],
+  wave2: [['   o .--.   ', '   |([°°])  ', '    \\#||#\\  ', '     #||#   ', '     /  \\   ', "   -='  '=- "], ['   s dddd   ', '   sdmeemd  ', '    ssddss  ', '     sdds   ', '     s  s   ', '   ffs  sff ']] };
+const DV_PAL = { t: '#c9d2dc', s: '#ece2d2', d: '#7a88a1', f: '#62749a', m: '#bde0fe', e: '#ffffff', h: '#95a3b5', y: '#ffe27a', c: '#5d6a85' };
+const dvMask = lines => lines.map((l, r) => [...l].map((ch, c) => {   // fins slate-blue, the tank silver, the hose grey, straps and hood slate, the suit pale
+  if (ch === ' ') return ' ';
+  if (c < 2) return 'f';
+  if (r === 0) return '[=]'.includes(ch) ? 't' : ch === 'o' ? 's' : 'h';
+  if (r === 1) return ch === '|' || ch === '(' ? 'd' : ch === '°' ? 'e' : ch === ']' ? 'm' : 's';
+  if (ch === 'O') return 'y'; if (ch === '@' || ch === 'o') return 'm';
+  if (c >= 15 && '[]()=_'.includes(ch)) return ch === '_' ? 's' : 'c';
+  return 's';
+}).join(''));
+const DV_POSE = {};
+function dvPose(k) {
+  if (!DV_POSE[k]) { const F = DV_FRONT[k], l = F ? F[0] : DV_SIDE[k]; DV_POSE[k] = mkVis([l], F ? F[1] : dvMask(l), DV_PAL, DV_PAL.s, {}); }
+  return DV_POSE[k];
+}
+// points on it, in cells from the middle of its side letters (facing right): its mouthpiece, the torch, the camera, a fingertip
+const DV_MOUTH = [10, -0.3], DV_TORCH = [9.6, 1], DV_CAM = [9.4, 0.9];
 // v29: the Reef Shoal's letters (Crim): a round ball of orange anthias >() with a few pink-violet males }() (his } is his
 // lyre tail). Shapes no other fish uses (Crim: every fish its own glyph). In the tank each fish swims as its own glyph
 // (shoalVisStep); these letters are its Fishdex picture and the size of the ball (where a tap finds it).
@@ -1578,11 +1612,10 @@ const VIS = {
   // moves its own way (mantaVisStep): slow wing beats and glides, barrel-rolls through plankton, comes to the glass.
   manta: { R: ['glide', 'up'].map(f => mantaPose(f).R[0]), L: ['glide', 'up'].map(f => mantaPose(f).L[0]),
     speed: 0.55, fs: 15, zone: 'mid', bob: 10, bg: 'reef', name: 'Manta Ray', w: [1.5, 1], hint: 'A rare and graceful visitor.' },
-  diver: mkVis([
-    ['      ___      ', '>>=={[___]}=(@)'],
-    ['      ___      ', '>==={[___]}=(@)']],
-    { '_': '#ffd166', '[': '#ffd166', ']': '#ffd166', '{': '#ffd166', '}': '#ffd166', '(': '#bde0fe', ')': '#bde0fe', '@': '#bde0fe', '>': '#4cc9f0' }, null, '#adb5bd',
-    { speed: 0.4, fs: 15, zone: 'mid', bubbles: true, bg: 'ruins', name: 'Diver', w: [1.2, 0], hint: 'Very rare. Daytime only.' }),
+  // v29.1: a scuba diver like Crim's picture (DV_SIDE, her shape "A"); its letters here are it kicking (the Fishdex shows that).
+  // In the tank it swims its own way (diverVisStep): kicks and glides, breathes out bubbles in bursts, shines a torch, takes photos, waves.
+  diver: { R: ['kick1', 'kick2'].map(k => dvPose(k).R[0]), L: ['kick1', 'kick2'].map(k => dvPose(k).L[0]),
+    speed: 0.4, fs: 12, zone: 'mid', bg: 'ruins', name: 'Diver', w: [1.2, 0], hint: 'Very rare. Daytime only.' },
   // v29.1: a humpback (WH_ART), Crim's shape "A"; its letters here are it swimming (the Fishdex shows that). It passes
   // through the far water behind the fish in its own way (whaleVisStep): lazy tail strokes, sings, blows, brings its calf.
   whale: { R: ['swim', 'swim2'].map(k => whPose(k).R[0]), L: ['swim', 'swim2'].map(k => whPose(k).L[0]),
@@ -1638,7 +1671,7 @@ const VIS_LORE = {
   jelly: 'No brain, no worries. It squeezes its bell to bob upward, then sinks slowly while the water carries it. The four pink rings showing through its dome are where it makes its eggs.', otter: 'Floats on its back with a favorite shell on its chest. It dives to the sand for a snack, cracks it open on a rock, then grooms and rolls over and over to keep its thick fur dry. Mums carry their pup on their chest. Living the good life.',
   duck: 'Calm on top, paddling like crazy underneath. A goldeneye: it dives with a little hop, swims down on its feet alone, and pops back up like a cork.', combjelly: 'Not a true jelly: it has no sting and no pulsing bell. It rows itself along with eight rows of tiny beating combs, and the rainbows you see are light bouncing off them in waves. It opens its two big lobes to scoop up plankton, now and then swallows a smaller jelly whole, and glows softly at night.',
   anglerfish: 'Hangs still in the dark with a glowing lure on its forehead, wiggling it to draw little fish close. When one comes near the light it gulps it in a flash. Tap it and it puts its light out and sinks into the dark, then slowly lights up again.', manta: 'A gentle giant that flies through the water on slow beats of its huge wings. When it finds a cloud of plankton it unrolls the fins on its head into scoops and somersaults through it, mouth wide open. It\'s curious, too: now and then it swims right up to the glass to look at you.',
-  diver: 'A curious human, here to see your tank up close. Sometimes waves.', whale: 'A humpback whale, so big it barely fits in the far water. White flippers, a knobbly head, and a song you can almost feel through the glass: it hangs head-down while the notes ripple out, and the fish stop to listen. Now and then it rises to blow, or brings its calf along. Tap it and it sings you a little of its song. A rare and lucky sight.',
+  diver: 'A curious human with a silver tank on their back, here to see your tank up close. They kick along slowly, breathing out puffs of bubbles, and shine a torch into the ruins. They stop to check their gauge, point at the fish they like, give the OK sign, and take a photo now and then (the flash makes the fish jump). Curious fish come over to look back. Once a visit they come to the glass and wave. Tap them and they turn and wave at you too.', whale: 'A humpback whale, so big it barely fits in the far water. White flippers, a knobbly head, and a song you can almost feel through the glass: it hangs head-down while the notes ripple out, and the fish stop to listen. Now and then it rises to blow, or brings its calf along. Tap it and it sings you a little of its song. A rare and lucky sight.',
   dugong: 'A gentle grazer, cousin to the manatee. It drifts along the seagrass with its nose down and leaves little trails behind it, comes up now and then for a breath, and never travels without its escort of tiny golden fish.',
   ghostcrab: 'Still keeping watch over its old ship. The fastest crab there is: it races over the sand in bursts and stops dead, digs a burrow beside the ship and sits in the doorway with just its tall eyes and its hat showing, and now and then fades almost away. Tap it and it zooms down its burrow. It never lets go of the hat.', gannet: 'Folds its wings and plunges in like an arrow, chases a fish under the water, then bobs up to float and swallow it.',
   boneworm: 'Tiny glowing worms that make their homes in old whale bones.', vampsquid: 'Not quite a squid, and not a vampire. It drifts through the dark on slow flaps of its two ear-like fins, and lets out one long thin filament to catch falling marine snow. Startle it and its arm tips flash, it puffs out a cloud of glowing blue instead of ink, then pulls its cape up over itself inside out, all soft spines, like a pineapple.',
@@ -3169,7 +3202,7 @@ function remapWorld(o) {
   const fx = x => x / o.W * W, fy = y => surfY + (y - o.surfY) / Math.max(1, o.sandY - o.surfY) * (sandY - surfY);
   for (const f of state.fish) {
     f.x = clamp(fx(f.x), 40, W - 40); f.y = clamp(fy(f.y), surfY + 20, sandY - 10); f.tx = fx(f.tx); f.ty = fy(f.ty); f.tt = 0;
-    f.climb = null; f.jump = null; f.burrow = null; f.burrowAt = null; f.hideGoal = null; f.bask = null; f.zap = null; f.mJel = null; f.mPil = null; f.eBreath = null; f.eBack = null;
+    f.climb = null; f.jump = null; f.burrow = null; f.burrowAt = null; f.hideGoal = null; f.bask = null; f.zap = null; f.mJel = null; f.mPil = null; f.eBreath = null; f.eBack = null; f.dvGo = null;
   }
   for (const f of state.back) if (f._bv) { f._bv.x = clamp(fx(f._bv.x), 26, W - 26); f._bv.lane = fy(f._bv.lane); }
   for (const v of visitors) { const V = VIS[v.type], a = V.R[0], fs = visFs(V); v.x = fx(v.x); v.y = v.y0 = fy(v.y0); v.loop = null; v.w = a.w * cwAt(fs); v.h = a.h * lhAt(fs); }
@@ -4968,6 +5001,15 @@ function updateFish(f, dt, i) {
   else if (f.pGo && !f.pGo.arr && !asleep && !(f.puff > 0)) {   // v29: a puffer heading for its own spot (AI.puffer stops it there)
     f.linger = 0; f.rested = false; f.sandGo = false; f.tt = 0.5; tx = f.pGo.x; ty = f.pGo.y;
   }
+  else if (f.dvGo && !asleep && !food) {   // v29.1: a fish that came over to look at the Diver hangs about beside it (diverVisStep picks them)
+    const d = visitors.find(v => v.type === 'diver');
+    if (!d || T > f.dvGo.until) { f.dvGo = null; f.tt = 0; }
+    else {
+      f.linger = 0; f.rested = false; f.sandGo = false; f.tt = 0.5;
+      tx = clamp(d.x + f.dvGo.ox + Math.sin(T * 0.5 + f.ph) * 10 * UK, dm.w / 2 + 14, W - dm.w / 2 - 14);
+      ty = clamp(d.y + f.dvGo.oy + Math.sin(T * 0.7 + f.ph) * 6 * UK, surfY + dm.h / 2 + 8, sandY - dm.h / 2 - 8);
+    }
+  }
   else if (f.linger > 0) {             // v28: resting where it arrived, barely finning, drifting a little
     f.linger -= dt; maxS *= f.sandGo && !f.puffed ? 0.5 : 0.18; tx = f.lx + Math.sin(T * 0.4 + f.ph) * 4; ty = f.sandGo ? floorY - Math.max(0, Math.sin(T * 0.7 + f.ph)) * 3 : f.ly + Math.sin(T * 0.7 + f.ph) * 3;
     if (f.sandGo && !f.puffed && f.y > floorY - 3) {                   // touched down: a little puff of sand
@@ -5456,7 +5498,7 @@ function updateWorld(dt) {
   if (visitorT <= 0) { visitorT = rand(70, 200); if (visitors.length < 2) spawnVisitor(); }
   for (const v of visitors) {
     const V = VIS[v.type]; v.t += dt;
-    if (!v.loop && v.loops > 0 && v.type !== 'octopus' && v.type !== 'dugong' && v.type !== 'oldturtle' && v.type !== 'shoal' && v.type !== 'jelly' && v.type !== 'manta' && v.type !== 'ray' && v.type !== 'gannet' && v.type !== 'anglerfish' && v.type !== 'otter' && v.type !== 'vampsquid' && v.type !== 'crab' && v.type !== 'ghostcrab' && v.type !== 'duck' && v.type !== 'whale' && v.type !== 'turtle' && v.type !== 'combjelly') startVisitorLoop(v, V);
+    if (!v.loop && v.loops > 0 && v.type !== 'octopus' && v.type !== 'dugong' && v.type !== 'oldturtle' && v.type !== 'shoal' && v.type !== 'jelly' && v.type !== 'manta' && v.type !== 'ray' && v.type !== 'gannet' && v.type !== 'anglerfish' && v.type !== 'otter' && v.type !== 'vampsquid' && v.type !== 'crab' && v.type !== 'ghostcrab' && v.type !== 'duck' && v.type !== 'whale' && v.type !== 'turtle' && v.type !== 'combjelly' && v.type !== 'diver') startVisitorLoop(v, V);
     if (v.type === 'octopus') octoVisStep(v, dt);   // v29: it swims its own way (jet pulses, settling; a tap makes it dart)
     else if (v.type === 'dugong') dugongVisStep(v, dt);   // v29: grazes, leaves trails, rises to breathe, keeps its little golden fish
     else if (v.type === 'oldturtle') oldTurtleVisStep(v, dt);   // v29: strokes and glides, rises to breathe, naps on the sand, keeps two cleaner fish
@@ -5473,6 +5515,7 @@ function updateWorld(dt) {
     else if (v.type === 'duck') duckVisStep(v, dt);   // v29.1: a goldeneye: paddles, dives for snacks and bobs up, tips bottom-up, preens and flaps; crash-dives when tapped
     else if (v.type === 'whale') whaleVisStep(v, dt);   // v29.1: a humpback: lazy tail strokes, sings with the fish listening, blows at the surface, sometimes a calf; tail up as it leaves
     else if (v.type === 'combjelly') combJellyVisStep(v, dt);   // v29.1: glides on its rainbow comb rows, tumbles, flaps its lobes, catches plankton, swallows a tiny jelly; a tap stops its combs and it sinks
+    else if (v.type === 'diver') diverVisStep(v, dt);   // v29.1: a scuba diver: kicks and glides, breathes out bubbles in bursts, torch, gauge, photos, points, waves; turns and waves when tapped
     else if (v.type === 'crab') crabVisStep(v, dt);   // v29.1: sideways bursts and freezes, picks at the sand, digs itself in; when tapped raises its claws, then digs in nearby
     else if (v.loop) visitorLoop(v, V, dt, k);
     else {
@@ -10098,6 +10141,183 @@ function drawSeaTurtleVisitor(v) {
 }
 // what the Sea Turtle is doing, for its close-up (the follow cam)
 const stCloseSt = v => { const m = v.sm || {}, h = stHead(v); return { glide: stFlip(v) === 'glide', graze: m.k === 'graze', bite: h === 'bite', rest: m.k === 'rest', duck: h === 'duck', look: h === 'look', blink: h === 'blink', tang: v.tg ? v.tg.length : 0 }; };
+/* v29.1: the Diver (Crim, from her scuba diver gif). It kicks along in slow strokes of its fins, then glides, and every few
+   seconds breathes out a little burst of bubbles from its mouthpiece. Every few seconds it picks something to do: swims down
+   to a decoration (or a plant, or the sand) and sweeps a torch beam over it; stops to check the gauge on its hose; swims up
+   to one of your fish and takes its photo (a flash, and the fish jumps); points at a fish it likes, sometimes with the OK
+   sign after. Soon after it arrives a few fish (curious ones first) come over and hang about beside it for a while. Once a
+   visit it comes to the glass, hovers, turns to face you and waves. A tap makes it turn and wave too, then swim on nearby
+   (no loop); it stays while you keep tapping. Its Lost Goggles still drop on the first tap (visitorDrop). */
+const DV = { life: [55, 80], inK: 3, decide: [4, 7], kick: 0.5, kicks: [3, 6], glide: [2, 4], breath: [3.5, 5.5], burst: [3, 5],
+  torch: [5, 8], torches: 2, gauge: 2.4, photo: 2.6, photos: 2, point: 2.4, ok: 2, hover: 2.4, turn: 0.45, wave: 2.8, tapWave: 2.2,
+  goMax: 12, glassAt: [14, 30], glassK: 1.12, gatherAt: [4, 9], gather: [2, 4], gatherT: [14, 22], gatherR: 520, photoR: 280, pointR: 220, beam: '#ffe9a0' };
+function dvPt(v, P) {                   // a point on it (in cells from its middle, facing right) in the tank, tilted
+  const fs = visFs(VIS.diver), sc = v.dv ? v.dv.sc : 1, px = v.dir * P[0] * cwAt(fs) * sc, py = P[1] * lhAt(fs) * sc, a = (v.tilt || 0) * v.dir;
+  return [v.x + px * Math.cos(a) - py * Math.sin(a), v.y + px * Math.sin(a) + py * Math.cos(a)];
+}
+const dvFishOk = f => !f.hide && !f.burrow && !f.climb && !f.jump && !f.camo && !f.hideGoal && !SPECIES[f.sp].crawl && !SPECIES[f.sp].bottom && !SPECIES[f.sp].hover && !SPECIES[f.sp].sway;
+function dvNearFish(v, R) {             // a fish near it to look at, or null
+  const L = state.fish.filter(f => dvFishOk(f) && Math.hypot(f.x - v.x, f.y - v.y) < R * UK);
+  return L.length ? pick(L) : null;
+}
+function dvTorchGoal(v) {               // where to hover to shine the torch on something: [x, y, dir]
+  const half = v.w / 2, lo = half * 0.8, hi = W - half * 0.8;
+  const D = state.decor.filter(d => d.z !== 3 && !DECOR[d.type].hidden && !isCurio(d)), Ls = D.length ? D : state.plants.filter(p => p.z !== 3);
+  let tx, ty;
+  if (Ls.length) { const b = itemBox(Ls.sort((a, b) => Math.abs(itemBox(a).x - v.x) - Math.abs(itemBox(b).x - v.x)).slice(0, 3)[irand(0, Math.min(2, Ls.length - 1))]); tx = b.x; ty = lerp(b.y0, b.y1, 0.5); }
+  else { tx = clamp(v.x + v.dir * rand(80, 180) * UK, W * 0.15, W * 0.85); ty = duneY(tx) - 10; }
+  let s = v.x <= tx ? -1 : 1, x = tx + s * (half + 55 * UK);
+  if (x < lo || x > hi) { s = -s; x = tx + s * (half + 55 * UK); }
+  return [clamp(x, lo, hi), clamp(ty - 30 * UK, surfY + v.h / 2 + 30, sandY - v.h / 2 - 24), -s];
+}
+function dvGather(v, m) {               // a few fish come over to look (curious and social ones first)
+  const L = state.fish.filter(f => dvFishOk(f) && !isAsleep(f) && !f.cGo && !f.pGo && !f.bGo && !f.mJel && !(f.kHi > T) && !['eel', 'shark', 'axolotl'].includes(f.sp) && Math.hypot(f.x - v.x, f.y - v.y) < DV.gatherR * UK);
+  const rank = f => (f.trait === 'curious' ? 2 : f.trait === 'social' ? 1 : 0) + Math.random();
+  const pickd = L.sort((a, b) => rank(b) - rank(a)).slice(0, irand(...DV.gather)), half = v.w / 2;
+  m.gath = pickd.map(f => f.id);
+  for (const f of pickd) {
+    f.dvGo = { until: T + rand(...DV.gatherT), ox: rand(-half - 20, half + 30) * (Math.random() < 0.6 ? 1 : 0.6), oy: (Math.random() < 0.5 ? -1 : 1) * rand(v.h / 2 + 12, v.h / 2 + 40) };
+    f.linger = 0; f.hold = null; f.wakeT = Math.max(f.wakeT || 0, 3);
+    if (Math.random() < 0.6) setEmo(f, '?', '#bde0fe', 0.9, 'pop');
+  }
+}
+function dvLetGo(m) { for (const f of state.fish) if (f.dvGo && (m.gath || []).includes(f.id)) { f.dvGo = null; f.tt = 0; } m.gath = []; }
+function diverVisStep(v, dt) {
+  const V = VIS.diver, sp = visSp(V), k = dt * 60;
+  const m = v.dv || (v.dv = { k: 'swim', t: 0, beat: 'kick', bt: DV.kick * irand(...DV.kicks), next: rand(...DV.decide), cy: clamp(v.y, surfY + 90, sandY - 100),
+    br: rand(1, 3), burst: 0, bb: 0, glassAt: rand(...DV.glassAt), gatherAt: rand(...DV.gatherAt), torches: 0, photos: 0, sc: 1, face: 0, gath: [] });
+  if (v.life == null) { v.life = rand(...DV.life); v.tilt = 0; v.vx = sp * DV.inK; }
+  const hw = Math.min(v.w * 0.5, W * 0.4), lo = surfY + v.h / 2 + 24, hi = sandY - v.h / 2 - 16;
+  if (v.x - hw > 0 && v.x + hw < W) v.inside = true;
+  const staying = v.stay && T < v.stay, leaving = v.t > v.life && !staying;
+  m.t += dt;
+  if (v.loops > 0) {                    // tapped: turns to face you and waves (no loop)
+    v.loops = 0; m.tap = true; m.goal = null;
+    if (m.k === 'wave') m.t = Math.min(m.t, 0.4);
+    else if (m.k === 'unturn') { m.k = 'turn'; m.t = m.face * DV.turn; }
+    else if (m.k !== 'turn') { m.k = 'turn'; m.t = 0; m.hy = v.y; }
+  }
+  const fishOf = id => state.fish.find(f => f.id === id);
+  const hold = k_ => { m.k = k_; m.t = 0; m.hy = v.y; m.flashed = false; };
+  const toSwim = () => { m.k = 'swim'; m.t = 0; m.next = rand(...DV.decide); m.beat = 'kick'; m.bt = DV.kick * irand(...DV.kicks); m.goal = null; m.tap = false; m.glass = false; m.face = 0; };
+  if (!leaving && v.inside && (m.k === 'swim' || m.k === 'go')) { if (v.x - hw < W * 0.02 && v.dir < 0) v.dir = 1; else if (v.x + hw > W * 0.98 && v.dir > 0) v.dir = -1; }
+  if (!m.gathered && v.inside && !leaving && v.t > m.gatherAt) { m.gathered = true; dvGather(v, m); }
+  if (leaving && m.gath.length) dvLetGo(m);
+  let vx = sp, ty = m.cy, tilt = 0, sc = 1, dyMax = 0.8;
+  const bob = () => (m.hy ?? v.y) + Math.sin(v.t * 0.9 + v.ph) * 2 * UK;   // treading water: a gentle bob
+  if (!v.inside) vx = sp * DV.inK;      // swims in briskly (at its cruising pace it took ages to arrive)
+  else if (m.k === 'swim') {            // a few kicks, then a glide
+    if ((m.bt -= dt) <= 0) { m.beat = m.beat === 'kick' ? 'glide' : 'kick'; m.bt = m.beat === 'kick' ? DV.kick * irand(...DV.kicks) : rand(...DV.glide); }
+    vx = m.beat === 'kick' ? sp * 1.25 : sp * 0.7;
+    ty = m.cy + Math.sin(v.t * 0.6 + v.ph) * 8 * UK;
+    tilt = clamp((ty - v.y) / 160, -0.15, 0.15);
+    if (!leaving && m.t > m.next && v.x > W * 0.15 && v.x < W * 0.85) {
+      m.t = 0; m.next = rand(...DV.decide);
+      let p = null;
+      if (!m.waved && v.t > m.glassAt) p = 'glass';
+      else {
+        const opts = [['swim', 2], ['torch', m.torches < DV.torches ? 2.5 : 0], ['gauge', m.gauged ? 0 : 1.2], ['photo', m.photos < DV.photos ? 2 : 0], ['point', 1.6]];
+        let r = Math.random() * opts.reduce((a, o) => a + o[1], 0); for (const [o, w] of opts) { r -= w; if (r <= 0) { p = o; break; } }
+      }
+      if (p === 'glass') { hold('hover'); m.waved = true; m.glass = true; }
+      else if (p === 'gauge') { hold('gauge'); m.gauged = true; }
+      else if (p === 'torch') { m.k = 'go'; m.t = 0; m.goal = dvTorchGoal(v); m.then = 'torch'; m.torches++; }
+      else if (p === 'photo') { const f = dvNearFish(v, DV.photoR); if (f) { m.k = 'go'; m.t = 0; m.fish = f.id; m.then = 'photo'; m.photos++; } }
+      else if (p === 'point') { const f = dvNearFish(v, DV.pointR); if (f) { hold('point'); m.fish = f.id; } else hold('ok'); }
+    }
+  } else if (m.k === 'go') {            // kicks over to its spot (for a photo, beside the fish, wherever it has got to)
+    let gx, gy, gd;
+    if (m.then === 'photo') {
+      const f = fishOf(m.fish);
+      if (!f || !dvFishOk(f)) { toSwim(); }
+      else { let s = v.x <= f.x ? -1 : 1; gx = f.x + s * (hw + 35 * UK); if (gx < hw * 0.8 || gx > W - hw * 0.8) { s = -s; gx = f.x + s * (hw + 35 * UK); } gy = f.y - 0.9 * v.h / 3; gd = -s; }
+    } else [gx, gy, gd] = m.goal;
+    if (m.k === 'go') {
+      gx = clamp(gx, hw * 0.8, W - hw * 0.8); gy = clamp(gy, lo, hi);
+      const dx = gx - v.x, close = Math.abs(dx) < 8 * UK && Math.abs(gy - v.y) < 8 * UK;
+      if (Math.abs(dx) > 4 * UK) v.dir = dx > 0 ? 1 : -1;
+      vx = clamp(Math.abs(dx) * 0.05, 0.12, sp * 1.6); ty = gy; dyMax = 1.1;
+      tilt = clamp((gy - v.y) / 180, -0.35, 0.35);   // nose down as it heads down (as in Crim's picture), up as it rises
+      if (close || m.t > DV.goMax) { v.dir = gd; hold(m.then); m.dur = m.then === 'torch' ? rand(...DV.torch) : DV.photo; }
+    }
+  } else if (m.k === 'torch' || m.k === 'photo' || m.k === 'gauge' || m.k === 'point' || m.k === 'ok' || m.k === 'hover') {
+    vx = 0; ty = bob();
+    const f = m.fish != null && (m.k === 'photo' || m.k === 'point') ? fishOf(m.fish) : null;
+    if (f && Math.abs(f.x - v.x) > 6 * UK) v.dir = f.x > v.x ? 1 : -1;   // keeps facing its fish
+    if (m.k === 'torch') tilt = 0.12;
+    if (m.k === 'hover') sc = DV.glassK;
+    if (m.k === 'photo' && !m.flashed && m.t > 0.9) {   // click: a flash, and the fish jumps
+      m.flashed = true; m.flashT = T; const [cx, cy] = dvPt(v, DV_CAM);
+      for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283; parts.push({ x: cx, y: cy, vx: Math.cos(a) * 0.9, vy: Math.sin(a) * 0.9, ch: '·', color: '#ffffff', t: 0, life: 0.35, glow: 1 }); }
+      Snd.tone(1500, 900, 0.04, 0.03, 'square');
+      if (f) { const away = f.x >= v.x ? 1 : -1; f.vx += away * 1.6; f.vy += rand(-0.6, 0.6); f.startle = Math.max(f.startle || 0, 0.6); f.tt = 0; f.hold = null; f.linger = 0; setEmo(f, '!', '#ffffff', 0.8, 'pop'); }
+    }
+    const dur = m.k === 'torch' || m.k === 'photo' ? m.dur : DV[m.k];
+    if (m.t > dur || (leaving && m.k !== 'hover')) {
+      if (m.k === 'hover') { m.k = 'turn'; m.t = 0; }
+      else if (m.k === 'point' && Math.random() < 0.5 && !leaving) hold('ok');   // and an OK sign for it
+      else toSwim();
+    }
+  } else if (m.k === 'turn') {          // turns to face you (it narrows, then comes round face-on)
+    vx = 0; ty = bob(); sc = m.glass ? DV.glassK : 1;
+    m.face = Math.min(1, m.t / DV.turn);
+    if (m.t >= DV.turn) { m.k = 'wave'; m.t = 0; m.face = 1; }
+  } else if (m.k === 'wave') {          // and waves
+    vx = 0; ty = bob(); sc = m.glass ? DV.glassK : 1; m.face = 1;
+    if (m.t > (m.tap ? DV.tapWave : DV.wave)) { m.k = 'unturn'; m.t = 0; }
+  } else if (m.k === 'unturn') {        // turns back and swims on
+    vx = 0; ty = bob(); sc = m.glass ? DV.glassK : 1;
+    m.face = Math.max(0, 1 - m.t / DV.turn);
+    if (m.t >= DV.turn) { toSwim(); if (v.x < W * 0.25) v.dir = 1; else if (v.x > W * 0.75) v.dir = -1; v.vx = sp * 0.5; }
+  }
+  // its breath: a little burst of bubbles from the mouthpiece every few seconds
+  if ((m.br -= dt) <= 0) { m.br = rand(...DV.breath); m.burst = irand(...DV.burst); m.bb = 0; }
+  if (m.burst > 0 && (m.bb -= dt) <= 0) {
+    m.bb = rand(0.06, 0.14); m.burst--;
+    const [bx, by] = m.face > 0.5 ? [v.x, v.y - 0.9 * lhAt(visFs(V)) * m.sc] : dvPt(v, DV_MOUTH);
+    spawnBubble(bx + rand(-2, 2) * UK, by, rand(0, 0.25));
+  }
+  m.sc += (sc - m.sc) * Math.min(1, dt * 3);
+  v.tilt += (tilt - v.tilt) * Math.min(1, dt * 1.6);
+  v.vx += (vx - v.vx) * Math.min(1, dt * 1.2);
+  v.x += v.dir * v.vx * (staying && m.k === 'swim' ? 0.6 : 1) * k;
+  ty = clamp(ty, lo, hi); v.y += clamp((ty - v.y) * Math.min(1, dt * 2), -dyMax * UK * k, dyMax * UK * k);
+}
+function dvPoseNow(v) {                 // which letters it shows now
+  const m = v.dv || {};
+  if (m.face > 0.5) return m.k === 'wave' ? (Math.floor(m.t * 3.2) % 2 ? 'wave2' : 'wave1') : 'front';
+  if (m.k === 'torch' || m.k === 'gauge' || m.k === 'point' || m.k === 'ok') return m.k;
+  if (m.k === 'photo') return 'cam';
+  if (/hover|turn|unturn/.test(m.k) || (m.k === 'swim' && m.beat === 'glide' && v.inside)) return 'glide';
+  return Math.floor(v.t / (DV.kick / 2)) % 2 ? 'kick2' : 'kick1';
+}
+function drawDiverVisitor(v) {
+  const V = VIS.diver, fs = visFs(V), m = v.dv || {}, [gx, gy] = gradAt(v.x, v.y), sc = m.sc || 1, f = m.face || 0;
+  const front = f > 0.5, a = dvPose(dvPoseNow(v)), sx = sc * Math.max(0.08, Math.abs(1 - 2 * f));   // it narrows as it turns round
+  ctx.save(); ctx.translate(v.x + gx, v.y + gy); if (!front) ctx.rotate((v.tilt || 0) * v.dir); ctx.scale(sx, sc);
+  drawArt(v.dir > 0 || front ? a.R[0] : a.L[0], 0, 0, fs, 1, null, 0, FISH_EDGE); ctx.restore();
+  if (m.k === 'torch' && m.t > 0.3) {     // the torch beam: rows of glowing dots spreading out, sweeping slowly over the spot
+    const on = Math.min(1, (m.t - 0.3) * 3) * Math.min(1, (m.dur - m.t) * 2), [tx, ty] = dvPt(v, DV_TORCH), cw = cwAt(fs);
+    const ang = (v.dir > 0 ? 0 : Math.PI) + v.dir * ((v.tilt || 0) + 0.22 + 0.22 * Math.sin(m.t * 1.1));
+    ctx.save(); ctx.globalCompositeOperation = 'lighter';
+    for (let i = 1; i <= 7; i++) for (let j = -i; j <= i; j += 2) {
+      const d = i * cw * 1.25, s = j * 0.055, x = tx + gx + Math.cos(ang + s) * d, y = ty + gy + Math.sin(ang + s) * d;
+      ctx.globalAlpha = on * (0.75 - i * 0.08) * (0.8 + 0.2 * Math.sin(T * 7 + i + j)); drawGlyph('·', DV.beam, x, y, Math.round(fs * 1.1), 6);
+    }
+    const ex = tx + gx + Math.cos(ang) * cw * 9.5, ey = ty + gy + Math.sin(ang) * cw * 9.5, R = cw * 4, g = ctx.createRadialGradient(ex, ey, 0, ex, ey, R);   // where it lands
+    g.addColorStop(0, `rgba(255,233,160,${0.28 * on})`); g.addColorStop(1, 'rgba(255,233,160,0)');
+    ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fillRect(ex - R, ey - R, 2 * R, 2 * R); ctx.restore();
+  }
+  if (m.flashT && T - m.flashT < 0.35) {   // the camera flash
+    const p = (T - m.flashT) / 0.35, [cx, cy] = dvPt(v, DV_CAM), R = cwAt(fs) * (4 + 8 * p), g = ctx.createRadialGradient(cx + gx, cy + gy, 0, cx + gx, cy + gy, R);
+    g.addColorStop(0, `rgba(255,255,255,${0.85 * (1 - p)})`); g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(cx + gx - R, cy + gy - R, 2 * R, 2 * R);
+    ctx.globalAlpha = 1 - p; drawGlyph('✦', '#ffffff', cx + gx, cy + gy, Math.round(fs * 1.6), 10); ctx.restore();
+  }
+}
+// what the Diver is doing, for its close-up (the follow cam)
+const dvCloseSt = v => { const m = v.dv || {}, p = dvPoseNow(v);
+  return { glide: p === 'glide' || /torch|cam|gauge|point|ok|front|wave/.test(p), torch: m.k === 'torch', photo: m.k === 'photo', flash: !!(m.flashT && T - m.flashT < 0.35), gauge: m.k === 'gauge', point: m.k === 'point', ok: m.k === 'ok', wave: m.k === 'wave' || m.k === 'turn' || m.k === 'unturn' }; };
 /* v29.1: the Manta Ray (Crim, from her manta pictures). It flies through the middle water in slow beats: a few heavy
    strokes of its wings, then a long glide. Once or twice a visit a little cloud of plankton drifts up ahead of it: it
    unrolls its horn fins, opens its mouth and somersaults backwards through the cloud two to four times (belly up at the
@@ -11167,6 +11387,7 @@ function drawVisitor(v) {
   if (v.type === 'dugong') { drawDugongVisitor(v); return; }
   if (v.type === 'oldturtle') { drawOldTurtleVisitor(v); return; }
   if (v.type === 'turtle') { drawSeaTurtleVisitor(v); return; }
+  if (v.type === 'diver') { drawDiverVisitor(v); return; }
   if (v.type === 'shoal') { drawShoalVisitor(v); return; }
   if (v.type === 'jelly') { drawJellyVisitor(v); return; }
   if (v.type === 'combjelly') { drawCombJellyVisitor(v); return; }
@@ -11742,7 +11963,7 @@ function moveToBack(f) {
   if (!backCap()) { toast('Buy a Back Tank in Shop → Upgrades'); return false; }
   if (roomBack() <= 0) { toast(`The back tank is full (${backCap()} fish)`); return false; }
   unpair(f); state.fish = state.fish.filter(x => x !== f);
-  for (const k of ['hide', 'hideGoal', 'hold', 'admire', 'prey', 'climb', 'burrow', 'burrowAt', 'jump', 'emo', 'inspect', '_bv', 'wish', 'gift', 'bask', 'zap', 'camo', 'mJel', 'mPil']) f[k] = null;
+  for (const k of ['hide', 'hideGoal', 'hold', 'admire', 'prey', 'climb', 'burrow', 'burrowAt', 'jump', 'emo', 'inspect', '_bv', 'wish', 'gift', 'bask', 'zap', 'camo', 'mJel', 'mPil', 'dvGo']) f[k] = null;
   if (fishCardId === f.id) closeFishCard(); if (selectedId === f.id) selectedId = null;
   state.back.push(f); backView(f).x = clamp(f.x, 30, W - 30); f._bv.show = true;
   { const c = compOn(f); if (c) { c.x = null; c.mom = null; } }   // v17: its companion goes with it
@@ -13983,23 +14204,66 @@ function pfManta() {
   };
   return M;
 }
-function pfDiver() {                    // a scuba diver swimming along: mask, hood, a yellow tank, a striped wetsuit, kicking fins
-  const S = '#3a4250', B = '#4cc9f0', M = { x0: -1.6, x1: 1.25, y0: -.6, y1: .6, ax: -.15, ay: 0 };
+/* v29.1: the Diver's close-up, redrawn from Crim's diver photos (her first try looked like a helmet ball on a log): a slim
+   diver in a pale suit with a slate harness, a smaller silver tank strapped onto its upper back (two dark straps, the valve at
+   the top), a small head in a snug slate hood, the square mask seen side-on (Crim picked it: a frame out to the flat glass, a
+   small eye behind it), a short yellow snorkel up the side of its head, the hose from the valve under its chin to the
+   mouthpiece, long legs bent at the knee that kick one up and one down, long slate-blue fin blades (lighter than in the tank,
+   for the dark card), the arm back along its side. What it's doing comes in o.st: glide (fins nearly still), torch (arm out,
+   a beam of dots), photo (a camera; flash), gauge (held up by its mask), point, ok (finger and thumb in a ring by its mask),
+   wave (arm up, waving). Sized by its body (bodyW), so the beam and the waving arm don't shrink it. */
+function pfDiver() {
+  const HD = '#7d8aa3', SU = '#efe6d6', TK = '#d6dee7', ST = '#5f6d86', FN = '#7d93bd', HO = '#8593a6', SK = '#f1c27d';
+  const M = { x0: -1.5, x1: 1.6, y0: -.75, y1: .5, ax: -.05, ay: 0, bodyW: 2.4 };
   M.sample = (x, y, o) => {
-    const rm = o.px * .5, kk = Math.sin(o.t * 3.2) * .13;
-    { const eh = pfEye(x, y, 1.03, -.06, .04, o, '#5b3a29'); if (eh) return eh; }
-    { const b = pfBlob(x, y, 1.03, -.05, .11, .1, '#bde0fe'); if (b) return { k: '#bde0fe', L: .45 + .3 * b.L, em: .15, sp: .5 * Math.exp(-((x - .99) ** 2 + (y + .1) ** 2) / .002) }; }   // mask glass
-    { const b = pfBlob(x, y, 1.12, .12, .06, .05, '#adb5bd'); if (b) return b; }   // regulator
-    { const h = pfLeg(pfCurve([1.08, .12], [.9, .32], [.56, -.28], .018, .018, 6), x, y, rm, '#1b1b1b', .6); if (h) return h; }   // hose
-    { const b = pfBlob(x, y, .92, -.02, .25, .24, y < -.02 ? S : '#f1c27d'); if (b) return b; }   // hood and chin
-    { const h = pfArm([[.55, .12, .06], [.85, .24, .05], [1.05, .26, .04]], x, y, S); if (h) return h; }
-    { const T = pfTube([[-.35, -.34, .15], [.48, -.34, .15]], x, y); if (T) { const r = pfTubeHit(T, '#ffd166'); if (Math.abs(T.u - .5) < .03) r.k = '#7a5c00'; return r; } }   // the air tank
-    { const b = pfBlob(x, y, .56, -.3, .05, .07, '#adb5bd'); if (b) return b; }
-    { const T = pfTube([[-.35, .02, .21], [.2, 0, .23], [.75, .02, .2]], x, y); if (T) { const r = pfTubeHit(T, S); if (Math.abs(T.ny) < .12) r.k = B; return r; } }
+    const st = o.st || {}, kk = Math.sin(o.t * 3.2) * (st.glide ? .025 : .1), wv = Math.sin(o.t * 9) * .08;
+    const arm = st.wave ? [[.5, .0, .05], [.66, -.24, .042], [.82 + wv, -.42, .038]]
+      : st.torch || st.point ? [[.5, .04, .05], [.74, .12, .042], [1.02, .1, .036]]
+      : st.photo ? [[.5, .04, .05], [.72, .14, .042], [.98, .02, .038]]
+      : st.gauge ? [[.5, .04, .05], [.7, .18, .042], [.93, .02, .038]]
+      : st.ok ? [[.5, .03, .05], [.7, -.1, .042], [.95, -.24, .038]]
+      : [[.5, .05, .05], [.3, .17, .042], [.1, .2, .036]];   // resting: back along its side
+    const H = arm[2];
+    if (st.torch) {
+      const bx = x - 1.17, by = y - .1;
+      if (bx > 0 && bx < .42 && Math.abs(by) < .025 + bx * .42) { const tw = .5 + .5 * Math.sin(o.t * 5 + x * 23 + y * 17); return { k: '#ffe9a0', raw: true, L: (1 - bx / .42 * .75) * (.6 + .4 * tw), em: .7, ch: Math.abs(by) < bx * .2 ? ':' : '·' }; }
+      const T = pfTube([[1.03, .1, .032], [1.16, .1, .04]], x, y); if (T) return T.u > .8 ? { k: '#ffe27a', L: 1, em: .7 } : pfTubeHit(T, '#a7b2c1');
+    }
+    if (st.photo) {
+      if (st.flash) { const dx = x - 1.1, dy = y + .02, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx);
+        if (d < .05) return { k: '#ffffff', raw: true, L: 1, em: 1, ch: '✦' };
+        if (d < .3 && Math.abs(Math.sin(a * 4)) < .16 + .002 / d) return { k: '#ffffff', raw: true, L: 1 - d / .3 * .7, em: .9, ch: '·' }; }
+      { const b = pfBlob(x, y, 1.02, .02, .07, .06, '#5d6a85'); if (b) { if (Math.hypot(x - 1.07, y - .02) < .028) b.k = '#bde0fe'; return b; } }
+    }
+    if (st.gauge) { const b = pfBlob(x, y, .99, -.02, .05, .05, '#e8eef2'); if (b) { if (Math.abs(y + .02 + (x - .99) * .6) < .009 && x > .99) b.k = '#d55'; return b; } }
+    if (st.ok && Math.abs(Math.hypot(x - .97, y + .27) - .03) < .012) return { k: SK, L: .9, ch: 'o' };
+    // the head: small, in a snug hood; the mask seen side-on, a short yellow snorkel up the side, the mouthpiece
+    { const eh = pfEye(x, y, .885, -.1, .018, o, '#3b4d63'); if (eh) return eh; }   // (Crim: the square mask looks best)
+    if (x > .935 && x < .962 && y > -.165 && y < -.035) return { k: '#bde0fe', L: .85, em: .2 };   // the flat glass at the front, seen edge-on
+    { const d = ((x - .89) / .04) ** 2 + ((y + .1) / .045) ** 2; if (d < 1) return { k: '#bde0fe', L: .35 + .15 * d, em: .1 }; }   // through the glass: its face
+    if (x > .84 && x < .962 && y > -.175 && y < -.025) return { k: '#56627c', L: .8 };   // the square frame, from the face out to the glass
+    { const T = pfTube([[.9, .02, .016], [.83, -.08, .017], [.8, -.2, .017], [.79, -.29, .016]], x, y); if (T) return T.u > .86 ? { k: '#ff8a3d', L: .9 } : pfTubeHit(T, '#ffd23f'); }
+    { const b = pfBlob(x, y, .93, -.01, .035, .032, '#adb5bd'); if (b) return b; }   // mouthpiece
+    { const b = pfBlob(x, y, .87, -.02, .05, .045, SK); if (b) return b; }   // nose and chin under the mask
+    if (st.wave || st.ok) { const b = pfBlob(x, y, H[0], H[1], .05, .05, SK); if (b) return b; }   // its hand
+    { const T = pfTube(arm, x, y); if (T) return pfTubeHit(T, SU); }
+    if (!st.wave && !st.ok) { const b = pfBlob(x, y, H[0] - .02, H[1] + .01, .04, .035, SK); if (b) return b; }
+    { const T = pfTube([[.45, -.22, .013], [.6, -.02, .013], [.78, .07, .013], [.91, .01, .013]], x, y); if (T) return { k: HO, L: .7, ch: pfStroke(T.dx, T.dy) }; }   // hose: valve, behind the head, under the chin
+    { const b = pfBlob(x, y, .76, -.1, .12, .12, HD); if (b) { if (Math.abs(y + .11 - (x - .76) * .1) < .017 && x < .86) b.k = '#4a5670'; return b; } }   // snug hood, mask strap
+    { const T = pfTube([[.62, -.06, .07], [.7, -.08, .065]], x, y); if (T) return pfTubeHit(T, HD); }   // neck
+    // the tank, strapped onto its upper back (smaller than before, touching it), the valve at its top
+    { const T = pfTube([[-.02, -.25, .095], [.44, -.27, .095]], x, y); if (T) { const r = pfTubeHit(T, TK); if (Math.abs(T.u - .3) < .04 || Math.abs(T.u - .7) < .04) r.k = ST; return r; } }
+    { const b = pfBlob(x, y, .5, -.27, .035, .045, '#adb5bd'); if (b) return b; }
+    // the body: slim, hips to shoulders, a slate harness across the chest and the waist
+    { const T = pfTube([[-.32, .04, .13], [.12, .0, .165], [.56, -.02, .15]], x, y);
+      if (T) { const r = pfTubeHit(T, SU); if (Math.abs(T.u - .78) < .04 || Math.abs(T.u - .3) < .035) r.k = HD; return r; } }
+    // legs: long, bent at the knee, kicking one up and one down; long fin blades
     for (const s of [1, -1]) {
-      const ky = kk * s, T = pfTube([[-.35, .08 * s, .13], [-.85, .04 + ky * .6, .11], [-1.15, ky * 1.3, .08]], x, y);
-      if (T) { const r = pfTubeHit(T, S); if (s < 0) r.L *= .7; return r; }
-      const f = pfLeaf(x, y, -1.12, ky * 1.3, Math.PI + ky * 1.5, .45, .1, .35); if (f) return { k: s < 0 ? [B, .4, '#1d5a73'] : B, L: .6 + .3 * (1 - Math.abs(f.v)), ch: Math.abs(f.v) > .6 ? '-' : null, fin: true };
+      const ky = kk * s, kn = [-.64, (s > 0 ? .0 : .08) + ky * .6], an = [-.95, (s > 0 ? -.02 : .12) + ky * 1.4];
+      const T = pfTube([[-.3, .04, .11], [kn[0], kn[1], .085], [an[0], an[1], .058]], x, y);
+      if (T) { const r = pfTubeHit(T, SU); if (s < 0) r.L *= .7; return r; }
+      const a = Math.PI + ky * 1.5, f = pfLeaf(x, y, an[0] + .02, an[1], a, .44, .085, .3);
+      if (f) return { k: s < 0 ? [FN, .4, '#3f5277'] : FN, L: .55 + .35 * (1 - Math.abs(f.v)), ch: Math.abs(f.v) > .65 ? '-' : null, fin: true };
     }
     return null;
   };
@@ -14661,13 +14925,14 @@ function fwCritter(kind, it) {
       gulp: !!(it.am && (it.am.k === 'lunge' || it.am.k === 'chew')), lit: it.am ? it.am.light : 1,   // v29.1: the Anglerfish's mouth shut on a catch, how bright its lure is
       ...(it.type === 'otter' ? soCloseSt(it) : {}),   // v29.1: what the Sea Otter is doing (rock, doze, pup, kelp, belly down)
       ...(it.type === 'turtle' ? stCloseSt(it) : {}),   // v29.1: what the Sea Turtle is doing (gliding, grazing, resting, ducked, looking, its tang)
+      ...(it.type === 'diver' ? dvCloseSt(it) : {}),   // v29.1: what the Diver is doing (gliding, torch, photo and flash, gauge, pointing, OK, waving)
       ...(it.type === 'duck' ? { under: dkUnder(it.km) || !!(it.km && it.km.k === 'hop' && it.km.t > DK.hop * 0.4) } : {}),   // v29.1: the Duck diving, long and low
       ...(it.type === 'crab' && it.cm ? { walk: /dash|flee|sink/.test(it.cm.k), up: it.cm.k === 'up', pick: it.cm.k === 'pick', tuck: it.cm.tuck > 0, bury: it.cm.bury } : {}),   // v29.1: what the Crab is doing
       ...(it.type === 'ghostcrab' && it.gm ? { walk: /dash|go|zoom/.test(it.gm.k) } : {}),   // v29.1: the Ghost Crab Captain's legs run when it does
       ...(it.type === 'combjelly' && it.cj ? { open: it.cj.open, stop: it.cj.beat < 0.2, eat: it.cj.k === 'eat', night: nightAmt(LIGHT) > 0.5 } : {}),   // v29.1: the Comb Jelly's lobes, stopped combs, meal, night glow
       ...(it.type === 'whale' && it.wm ? { sing: it.wm.k === 'sing', blow: it.wm.k === 'blow', calf: !!it.calf } : {}),   // v29.1: the Whale singing, blowing, with her calf
       ...(it.type === 'vampsquid' && it.vm ? { pine: it.vm.k === 'pine', open: it.vm.k === 'unpine' || it.vm.k === 'flash' ? 0 : it.vm.open, flash: it.vm.flash, beat: it.vm.fp } : {}) },   // v29.1: the Vampire Squid's cape, pineapple and arm-tip flash
-    rot: it.type === 'dugong' || it.type === 'oldturtle' || it.type === 'turtle' || it.type === 'manta' || it.type === 'ray' || it.type === 'otter' || it.type === 'duck' || it.type === 'whale' || it.type === 'combjelly' ? (it.tilt || 0) * (it.dir || 1) : 0 };   // v29: the Dugong, the Old Turtle (and the Manta's rolls) tilt as in the tank
+    rot: it.type === 'dugong' || it.type === 'oldturtle' || it.type === 'turtle' || it.type === 'manta' || it.type === 'ray' || it.type === 'otter' || it.type === 'duck' || it.type === 'whale' || it.type === 'combjelly' || it.type === 'diver' ? (it.tilt || 0) * (it.dir || 1) : 0 };   // v29: the Dugong, the Old Turtle (and the Manta's rolls) tilt as in the tank
 }
 const fwCritterDims = G => [G.sw, G.sw * (G.M.y1 - G.M.y0) / (G.M.x1 - G.M.x0)];
 function fwPlaceCritter(kind, it, Z, dt) {
