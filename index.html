@@ -1299,6 +1299,36 @@ const jellyMask = lines => lines.map((l, r) => l.split('').map(ch => {
 const jellyLines = (dome, arms) => [...JELLY_DOME[dome], ...JELLY_ARMS[arms]];
 const JELLY_POSE = {};
 function jellyPose(dome, arms) { const k = dome + '|' + arms; if (!JELLY_POSE[k]) { const l = jellyLines(dome, arms); JELLY_POSE[k] = mkVis([l], jellyMask(l), JELLY_PAL, JELLY_PAL.d, {}); } return JELLY_POSE[k]; }
+/* v29.1: the Comb Jelly's letters (Crim, from her sea walnut pictures; she picked the small shape "B"): a lobed comb
+   jelly, upright: a clear body with a pale rim, comb rows (:) down its sides where rainbow light runs down in waves, a
+   faint gut line, and two rounded lobes below. Poses: glide, open (lobes spread, to catch plankton or turn) and eat (a
+   tiny jelly in its gut). It's the same both ways round, so it never mirrors. Each pose is compiled once per wave phase
+   (CJ_PH of them), by day and at night (blue-green), and once with its combs stopped (no rainbow). */
+const CJ_ART = {
+  glide: ["    .-.    ", "  .':|:'.  ", " |: '|' :| ", " |: /^\\ :| ", " (.'   '.) ", "  `'   `'  "],
+  open:  ["    .-.    ", "  .':|:'.  ", " |: '|' :| ", " |: /^\\ :| ", " /.'   '.\\ ", "`-'     `-'"],
+  eat:   ["    .-.    ", "  .':|:'.  ", " |: (~) :| ", " |: /^\\ :| ", " (.'   '.) ", "  `'   `'  "] };
+const CJ_PH = 12;
+const CJ_COL = { rim: '#d4e6f4', gut: '#9fb8cc', lobe: '#c8def0', comb: '#e6eef5', stop: '#8a9cb0', jel: '#f3c6e8', nRim: '#b8f5e8', nGut: '#8fe0d0' };
+const cjKind = (r, c, ch) => ch === ':' ? 'c' : r === 2 && '~()'.includes(ch) ? 'j' : r >= 4 ? 'l' : (c === 5 && r > 0) || (r === 2 || r === 3) && c >= 4 && c <= 6 ? 'g' : 'r';
+const CJ_POSE = {};
+function cjPose(k, ph, night, stop) {    // ph: the wave's phase, 0 .. CJ_PH-1 (a bright band running down the comb rows)
+  const key = k + (stop ? 's' : ph) + (night ? 'n' : 'd');
+  if (!CJ_POSE[key]) {
+    const w = ph / CJ_PH * 4.4 - 0.7;
+    const a = compile(CJ_ART[k], (r, c, ch) => {
+      const t = cjKind(r, c, ch);
+      if (t === 'c') {
+        if (stop) return CJ_COL.stop;
+        const d = Math.abs(r - w), h = (r * 80 + c * 25 + ph * 30) % 360;
+        return d < 0.9 ? `hsl(${h},100%,62%)` : d < 1.6 ? `hsl(${(h + 40) % 360},90%,76%)` : CJ_COL.comb;
+      }
+      return t === 'j' ? CJ_COL.jel : t === 'g' ? (night ? CJ_COL.nGut : CJ_COL.gut) : t === 'l' ? (night ? CJ_COL.nRim : CJ_COL.lobe) : night ? CJ_COL.nRim : CJ_COL.rim;
+    });
+    CJ_POSE[key] = { R: [a], L: [a] };
+  }
+  return CJ_POSE[key];
+}
 /* v29.1: the Manta Ray's letters (Crim, from her manta pictures): seen from the side as it banks, the near wing beating up
    and down; a near-black back with pale edges (so it still shows on the blue), a pale shoulder patch, a white belly with
    grey gill slits, a wide mouth at the very front, and a short thin tail with no sting. Side-on only the near horn fin
@@ -1535,12 +1565,11 @@ const VIS = {
   // dives for snacks, tips bottom-up, preens and flaps, crash-dives when tapped.
   duck: { R: ['float', 'float2'].map(k => dkPose(k).R[0]), L: ['float', 'float2'].map(k => dkPose(k).L[0]),
     speed: 0.5, fs: 13, zone: 'surface', bg: 'river', name: 'Duck', w: [4, 0], hint: 'Look up during the day.' },
-  combjelly: (() => {      // shimmering rainbow rows: each frame shifts the colors
-    const lines = [' .-. ', '(:::)', '(:::)', " `-' "];
-    const fr = sh => compile(lines, (r, c) => `hsl(${(r * 70 + c * 25 + sh) % 360},90%,72%)`);
-    const R = [0, 120, 240].map(fr);
-    return { R, L: R, speed: 0.2, fs: 16, zone: 'high', bob: 10, emissive: '#bde0fe', bg: 'deep', bgAny: true, name: 'Comb Jelly', w: [0, 3], hint: 'A night drifter that shimmers.' };
-  })(),
+  // v29.1: a lobed comb jelly (CJ_ART), Crim's shape "B"; its letters here are its glide, the rainbow running down its
+  // rows (the Fishdex shows that). In the tank it moves its own way (combJellyVisStep): glides, tumbles, flaps its lobes,
+  // catches plankton, swallows a tiny jelly; a tap stops its combs and it sinks, then glides on nearby.
+  combjelly: { R: [0, 4, 8].map(p => cjPose('glide', p).R[0]), L: [0, 4, 8].map(p => cjPose('glide', p).R[0]),
+    speed: 0.2, fs: 15, zone: 'high', emissive: '#bde0fe', bg: 'deep', bgAny: true, name: 'Comb Jelly', w: [0, 3], hint: 'A night drifter that shimmers.' },
   // v29.1: redrawn from Crim's drawings (ANG_ART); in the tank it moves its own way (anglerVisStep): hangs still with its
   // lure glowing, lures in a little fish and gulps it, puts its light out when tapped. Its letters here are for the Fishdex.
   anglerfish: { R: angDexArt.R, L: angDexArt.L,
@@ -1607,7 +1636,7 @@ const VIS_LORE = {
   turtle: 'A green turtle passing through on its long journey between oceans. It grazes on your plants, glides with its front flippers held out like wings, and pops up for a quick breath. Sometimes it rubs its shell on a rock, tucks under a ledge for a rest, or comes up to the glass to look at you, while a yellow tang or two nibble the algae off its shell. Tap it and it ducks and darts off a short way, then glides on nearby.', ray: 'A blue-spotted ray that glides just above the sand, waves rippling along the edges of its disc. It fans the sand to dig out crabs and worms, and sometimes buries itself until only its eye and tail show. Tap it and it bolts off in a puff of sand, then hides under the sand nearby.',
   crab: 'Always in a hurry, always sideways: a green shore crab that scuttles in quick bursts, then freezes. It stops to pick at the sand, its eyes pop down and up on their stalks, and now and then it digs itself in backwards until only its eyes show. Tap it and it raises its claws at you, then digs in close by.', octopus: 'Eight arms, three hearts, and strong opinions about your decorations. Resting, it turns pale and bumpy to match the sand; startle it and it flushes dark red. It likes to pick up little treasures and carry them around.',
   jelly: 'No brain, no worries. It squeezes its bell to bob upward, then sinks slowly while the water carries it. The four pink rings showing through its dome are where it makes its eggs.', otter: 'Floats on its back with a favorite shell on its chest. It dives to the sand for a snack, cracks it open on a rock, then grooms and rolls over and over to keep its thick fur dry. Mums carry their pup on their chest. Living the good life.',
-  duck: 'Calm on top, paddling like crazy underneath. A goldeneye: it dives with a little hop, swims down on its feet alone, and pops back up like a cork.', combjelly: 'Rows of tiny hairs scatter light into rainbows as it drifts.',
+  duck: 'Calm on top, paddling like crazy underneath. A goldeneye: it dives with a little hop, swims down on its feet alone, and pops back up like a cork.', combjelly: 'Not a true jelly: it has no sting and no pulsing bell. It rows itself along with eight rows of tiny beating combs, and the rainbows you see are light bouncing off them in waves. It opens its two big lobes to scoop up plankton, now and then swallows a smaller jelly whole, and glows softly at night.',
   anglerfish: 'Hangs still in the dark with a glowing lure on its forehead, wiggling it to draw little fish close. When one comes near the light it gulps it in a flash. Tap it and it puts its light out and sinks into the dark, then slowly lights up again.', manta: 'A gentle giant that flies through the water on slow beats of its huge wings. When it finds a cloud of plankton it unrolls the fins on its head into scoops and somersaults through it, mouth wide open. It\'s curious, too: now and then it swims right up to the glass to look at you.',
   diver: 'A curious human, here to see your tank up close. Sometimes waves.', whale: 'A humpback whale, so big it barely fits in the far water. White flippers, a knobbly head, and a song you can almost feel through the glass: it hangs head-down while the notes ripple out, and the fish stop to listen. Now and then it rises to blow, or brings its calf along. Tap it and it sings you a little of its song. A rare and lucky sight.',
   dugong: 'A gentle grazer, cousin to the manatee. It drifts along the seagrass with its nose down and leaves little trails behind it, comes up now and then for a breath, and never travels without its escort of tiny golden fish.',
@@ -5427,7 +5456,7 @@ function updateWorld(dt) {
   if (visitorT <= 0) { visitorT = rand(70, 200); if (visitors.length < 2) spawnVisitor(); }
   for (const v of visitors) {
     const V = VIS[v.type]; v.t += dt;
-    if (!v.loop && v.loops > 0 && v.type !== 'octopus' && v.type !== 'dugong' && v.type !== 'oldturtle' && v.type !== 'shoal' && v.type !== 'jelly' && v.type !== 'manta' && v.type !== 'ray' && v.type !== 'gannet' && v.type !== 'anglerfish' && v.type !== 'otter' && v.type !== 'vampsquid' && v.type !== 'crab' && v.type !== 'ghostcrab' && v.type !== 'duck' && v.type !== 'whale' && v.type !== 'turtle') startVisitorLoop(v, V);
+    if (!v.loop && v.loops > 0 && v.type !== 'octopus' && v.type !== 'dugong' && v.type !== 'oldturtle' && v.type !== 'shoal' && v.type !== 'jelly' && v.type !== 'manta' && v.type !== 'ray' && v.type !== 'gannet' && v.type !== 'anglerfish' && v.type !== 'otter' && v.type !== 'vampsquid' && v.type !== 'crab' && v.type !== 'ghostcrab' && v.type !== 'duck' && v.type !== 'whale' && v.type !== 'turtle' && v.type !== 'combjelly') startVisitorLoop(v, V);
     if (v.type === 'octopus') octoVisStep(v, dt);   // v29: it swims its own way (jet pulses, settling; a tap makes it dart)
     else if (v.type === 'dugong') dugongVisStep(v, dt);   // v29: grazes, leaves trails, rises to breathe, keeps its little golden fish
     else if (v.type === 'oldturtle') oldTurtleVisStep(v, dt);   // v29: strokes and glides, rises to breathe, naps on the sand, keeps two cleaner fish
@@ -5443,6 +5472,7 @@ function updateWorld(dt) {
     else if (v.type === 'ghostcrab') ghostCrabVisStep(v, dt);   // v29.1: races in bursts, sits in its burrow by the ship, fades in and out; zooms down its burrow when tapped
     else if (v.type === 'duck') duckVisStep(v, dt);   // v29.1: a goldeneye: paddles, dives for snacks and bobs up, tips bottom-up, preens and flaps; crash-dives when tapped
     else if (v.type === 'whale') whaleVisStep(v, dt);   // v29.1: a humpback: lazy tail strokes, sings with the fish listening, blows at the surface, sometimes a calf; tail up as it leaves
+    else if (v.type === 'combjelly') combJellyVisStep(v, dt);   // v29.1: glides on its rainbow comb rows, tumbles, flaps its lobes, catches plankton, swallows a tiny jelly; a tap stops its combs and it sinks
     else if (v.type === 'crab') crabVisStep(v, dt);   // v29.1: sideways bursts and freezes, picks at the sand, digs itself in; when tapped raises its claws, then digs in nearby
     else if (v.loop) visitorLoop(v, V, dt, k);
     else {
@@ -10997,6 +11027,140 @@ function drawJellyVisitor(v) {
   const [gx, gy] = gradAt(v.x, v.y);
   drawArt(jellyPose(dome, arms).R[0], v.x + gx, v.y + gy, visFs(V), 0.85, V.emissive, Math.round((8 + 8 * (1 - LIGHT)) / 4) * 4);
 }
+/* v29.1: the Comb Jelly (Crim, from her sea walnut pictures). It's not a true jelly and never pulses: it glides smoothly,
+   rowed along by its comb rows, rainbow light running down them in waves (faster when it hurries), leaning the way it
+   goes and carried by its own slow, uneven current. Now and then it flaps its lobes and turns, tumbles slowly over, or
+   opens its lobes and catches a few plankton specks. Once a visit it swallows a tiny jelly whole. At night it glows a
+   soft blue-green. A tap stops its combs: the rainbow goes out and it sinks a little, then the combs start up again and
+   it glides on nearby (no loop); it stays while you keep tapping. */
+const CJ = { life: [55, 80], glide: [5, 9], catches: [1, 2], catchFor: [3.5, 5], specks: [4, 6], tumbles: [1, 2], tumble: 4.5, flap: 1.4,
+  eatAt: [12, 30], eatFor: 3.5, huntFor: 9, stop: [2.5, 3.5], sink: 14, restart: 1.2, lean: 0.22, wave: 7,
+  glow: 'rgba(220,240,255,0.35)', nGlow: 'rgba(127,255,212,0.6)', speck: '#f2f6c8', jel: '#f3c6e8' };
+function cjDepth(v) { const lo = surfY + v.h / 2 + 30, hi = sandY - v.h / 2 - 30; return rand(lo, lo + (hi - lo) * 0.6); }
+const cjMouth = v => [v.x, v.y + 0.9 * lhAt(visFs(VIS.combjelly))];   // between its lobes
+function cjPoseNow(v) { const m = v.cj; return !m ? 'glide' : m.k === 'eat' ? 'eat' : m.open > 0.5 ? 'open' : 'glide'; }
+function combJellyVisStep(v, dt) {
+  const V = VIS.combjelly, sp = visSp(V), k = dt * 60, TAU = Math.PI * 2;
+  const m = v.cj || (v.cj = { k: 'in', t: 0, dur: 0, wave: rand(0, CJ_PH), beat: 1, open: 0, rot: 0, spin: 0, cy: clamp(v.y, surfY + v.h / 2 + 30, sandY - v.h / 2 - 30),
+    catches: irand(...CJ.catches), tumbles: irand(...CJ.tumbles), eatAt: rand(...CJ.eatAt), ate: false, specks: [], jel: null });
+  if (v.life == null) { v.life = rand(...CJ.life); v.vx = sp * 3; v.tx = rand(0.25, 0.75) * W; }
+  if (v.x - v.w / 2 > 0 && v.x + v.w / 2 < W) v.inside = true;
+  const staying = v.stay && T < v.stay, leaving = v.t > v.life && !staying;
+  m.t += dt;
+  if (v.loops > 0) {                    // tapped: its combs stop and it sinks (tapped again while stopped: it stays stopped longer)
+    v.loops = 0;
+    if (m.jel && m.k === 'hunt') m.jel.fade = true;
+    m.specks.forEach(s => { s.fade = true; });
+    if (m.k === 'tumble') m.spin = ((m.spin % TAU) + TAU) % TAU;
+    m.k = 'stop'; m.t = 0; m.dur = rand(...CJ.stop);
+  }
+  const glide = () => { m.k = 'glide'; m.t = 0; m.dur = rand(...CJ.glide); if (Math.random() < 0.5) m.cy = cjDepth(v); };
+  const flap = () => { m.k = 'flap'; m.t = 0; m.turned = false; };
+  let vx = sp, beat = 1, open = 0;
+  if (m.k === 'in') {                   // glides in quickly to its first spot (at its drifting speed it took most of a visit)
+    vx = sp * 3; beat = 1.8;
+    if (v.inside && (v.dir > 0 ? v.x > v.tx : v.x < v.tx)) glide();
+  } else if (m.k === 'glide') {
+    vx = sp * (staying ? 0.5 : 1);
+    const edge = v.inside && ((v.x < W * 0.1 && v.dir < 0) || (v.x > W * 0.9 && v.dir > 0));
+    if (edge && !leaving) flap();
+    else if (m.t > m.dur) {
+      if (leaving) { m.k = 'out'; m.t = 0; v.dir = v.x < W / 2 ? -1 : 1; }
+      else if (!m.ate && v.t > m.eatAt && v.inside) {   // once a visit: a tiny jelly drifts by, a little way ahead
+        m.k = 'hunt'; m.t = 0;
+        m.jel = { x: clamp(v.x + v.dir * rand(70, 110) * UK, W * 0.08, W * 0.92), y: clamp(v.y + rand(-10, 25) * UK, surfY + 30, sandY - 40), a: 0, ph: rand(0, 6) };
+      }
+      else if (m.catches > 0 && v.inside && Math.random() < 0.5) {   // lobes open, plankton drifts in
+        m.k = 'catch'; m.t = 0; m.dur = rand(...CJ.catchFor); m.catches--;
+        const [mx, my] = cjMouth(v);
+        for (let i = irand(...CJ.specks); i > 0; i--) m.specks.push({ x: mx + rand(-40, 40) * UK, y: my + rand(-10, 30) * UK, a: 0, d: rand(0, 1.5) });
+      }
+      else if (m.tumbles > 0 && Math.random() < 0.4) { m.k = 'tumble'; m.t = 0; m.tumbles--; m.sdir = Math.random() < 0.5 ? -1 : 1; m.spin = 0; }
+      else if (Math.random() < 0.35) flap();
+      else glide();
+    }
+  } else if (m.k === 'flap') {          // two quick flaps of its lobes, and it turns
+    vx = sp * 0.6; beat = 1.5; open = 0.5 - 0.5 * Math.cos(m.t / CJ.flap * 4 * Math.PI);
+    if (!m.turned && m.t > CJ.flap / 2) { m.turned = true; v.dir = v.x < W * 0.2 ? 1 : v.x > W * 0.8 ? -1 : -v.dir; }
+    if (m.t > CJ.flap) glide();
+  } else if (m.k === 'tumble') {        // rolls slowly right over
+    vx = sp * 0.4; beat = 0.8;
+    const p = Math.min(1, m.t / CJ.tumble); m.spin = m.sdir * TAU * (0.5 - 0.5 * Math.cos(Math.PI * p));
+    if (p >= 1) { m.spin = 0; glide(); }
+  } else if (m.k === 'catch') {
+    vx = sp * 0.25; beat = 0.6; open = Math.min(1, m.t / 0.6, (m.dur - m.t) / 0.6);
+    if (m.t > m.dur) { m.specks.forEach(s => { s.fade = true; }); glide(); }
+  } else if (m.k === 'hunt') {          // glides up to the tiny jelly, lobes opening as it gets close
+    const j = m.jel, [mx, my] = cjMouth(v);
+    if (!j || j.fade || m.t > CJ.huntFor) { if (j) j.fade = true; m.ate = true; glide(); }
+    else {
+      v.dir = j.x >= v.x ? 1 : -1; const d = Math.hypot(j.x - mx, j.y - my);
+      vx = sp * 1.3 * Math.min(1, Math.abs(j.x - v.x) / (20 * UK) + 0.2); beat = 1.3; open = d < 40 * UK ? 1 : 0.3;
+      m.cy = j.y - 0.9 * lhAt(visFs(V));
+      if (d < 7 * UK) { m.jel = null; m.ate = true; m.k = 'eat'; m.t = 0; }
+    }
+  } else if (m.k === 'eat') {           // the tiny jelly showing in its gut
+    vx = sp * 0.5; beat = 0.8;
+    if (m.t > CJ.eatFor) glide();
+  } else if (m.k === 'stop') {          // combs still, the rainbow gone: it sinks
+    vx = 0; beat = 0;
+    if (m.t > m.dur) { m.k = 'restart'; m.t = 0; m.cy = v.y; }
+  } else if (m.k === 'restart') {       // the combs start beating again
+    vx = sp * 0.6; beat = Math.min(1, m.t / CJ.restart);
+    if (m.t > CJ.restart) glide();
+  } else { vx = sp * 1.6; beat = 1.3; }  // 'out': glides off
+  m.beat += (beat - m.beat) * Math.min(1, dt * (m.k === 'stop' ? 6 : 2));
+  m.wave = (m.wave + dt * CJ.wave * m.beat) % CJ_PH;
+  m.open += (open - m.open) * Math.min(1, dt * 6);
+  if (m.k !== 'tumble') m.spin += (Math.round(m.spin / TAU) * TAU - m.spin) * Math.min(1, dt * 1.5);
+  // plankton specks drift to its mouth and vanish; the tiny jelly bobs where it is
+  const [mx, my] = cjMouth(v);
+  for (const s of m.specks) {
+    if (s.fade) { s.a -= dt * 1.5; continue; }
+    s.a = Math.min(1, s.a + dt * 2);
+    if ((s.d -= dt) <= 0) { s.x += (mx - s.x) * Math.min(1, dt * 1.2); s.y += (my - s.y) * Math.min(1, dt * 1.2); if (Math.hypot(mx - s.x, my - s.y) < 3 * UK) s.a = 0; }
+  }
+  m.specks = m.specks.filter(s => s.a > 0);
+  if (m.jel) { const j = m.jel; j.a = j.fade ? j.a - dt : Math.min(1, j.a + dt); j.y += Math.sin(T * 2 + j.ph) * 0.08 * UK * k; if (j.a <= 0 && j.fade) m.jel = null; }
+  // moving: its own uneven current, nudged by ripples; sinking when its combs stop
+  const [gx] = gradAt(v.x, v.y);
+  if (m.k === 'stop') {
+    v.vx *= Math.pow(0.2, dt); v.x += v.dir * v.vx * k;
+    v.y = Math.min(sandY - v.h / 2 - 10, v.y + CJ.sink * UK * dt);
+  } else {
+    const cur = m.k === 'in' || m.k === 'out' || m.k === 'hunt' ? 1 : 0.6 + 0.5 * Math.max(0, Math.sin(v.t * 0.21 + v.ph));
+    v.vx += (vx * cur - v.vx) * Math.min(1, dt * 1.2);
+    v.x += v.dir * v.vx * k + clamp(gx * 0.15, -0.6, 0.6) * k;
+    const ty = m.cy + Math.sin(v.t * 0.5 + v.ph) * 4 * UK;
+    v.y += clamp((ty - v.y) * Math.min(1, dt * 0.8), -0.5 * UK * k, 0.5 * UK * k);
+  }
+  m.rot += (v.dir * CJ.lean * clamp(v.vx / sp, 0, 1) - m.rot) * Math.min(1, dt * 1.5);   // leans the way it goes
+  v.tilt = (m.rot + m.spin) * v.dir;    // (the follow cam turns its close-up the same way)
+  if (staying) { if (v.x < W * 0.12 && v.dir < 0) v.dir = 1; else if (v.x > W * 0.88 && v.dir > 0) v.dir = -1; }   // stays on screen while you keep tapping
+}
+function drawCombJellyVisitor(v) {
+  const V = VIS.combjelly, fs = visFs(V), m = v.cj, [gx, gy] = gradAt(v.x, v.y), n = nightAmt(LIGHT), x = v.x + gx, y = v.y + gy;
+  if (m) {
+    if (m.specks.length) {              // plankton
+      ctx.font = font(11 * UK); ctx.fillStyle = CJ.speck;
+      for (const s of m.specks) { ctx.globalAlpha = 0.8 * Math.max(0, s.a); ctx.fillText('·', s.x + gx, s.y + gy); }
+    }
+    if (m.jel) {                        // the tiny jelly
+      const j = m.jel, jf = 10 * UK; ctx.font = font(jf); ctx.fillStyle = CJ.jel; ctx.globalAlpha = 0.85 * Math.max(0, j.a);
+      ctx.fillText('(~)', j.x + gx - cwAt(jf) * 1.5, j.y + gy);
+    }
+    ctx.globalAlpha = 1;
+  }
+  if (n > 0) {                          // a soft blue-green glow around it at night
+    const R = v.w * 0.8, g = ctx.createRadialGradient(x, y, 0, x, y, R);
+    g.addColorStop(0, `rgba(127,255,212,${(0.22 * n).toFixed(3)})`); g.addColorStop(1, 'rgba(127,255,212,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, R, 0, Math.PI * 2); ctx.fill();
+  }
+  const stop = !!m && m.beat < 0.2, ph = Math.floor(m ? m.wave : (T * CJ.wave) % CJ_PH) % CJ_PH;
+  const a = cjPose(cjPoseNow(v), ph, n > 0.5, stop).R[0];
+  ctx.save(); ctx.translate(x, y); ctx.rotate(m ? m.rot + m.spin : 0);
+  drawArt(a, 0, 0, fs, 0.92, n > 0.5 ? CJ.nGlow : CJ.glow, n > 0.5 ? 8 : 4, FISH_EDGE); ctx.restore();
+}
 function drawVisitor(v) {
   if (fwDrawsVis(v)) return;
   if (v.type === 'octopus') { drawOctoVisitor(v); return; }
@@ -11005,6 +11169,7 @@ function drawVisitor(v) {
   if (v.type === 'turtle') { drawSeaTurtleVisitor(v); return; }
   if (v.type === 'shoal') { drawShoalVisitor(v); return; }
   if (v.type === 'jelly') { drawJellyVisitor(v); return; }
+  if (v.type === 'combjelly') { drawCombJellyVisitor(v); return; }
   if (v.type === 'manta') { drawMantaVisitor(v); return; }
   if (v.type === 'ray') { drawRayVisitor(v); return; }
   if (v.type === 'gannet') { drawGannetVisitor(v); return; }
@@ -13617,16 +13782,37 @@ function pfDuck() {
   };
   return M;
 }
-function pfCombJelly() {                // a comb jelly: a clear oval with rows of combs that run with rainbow light
-  const M = { x0: -.7, x1: .7, y0: -.95, y1: .95, ax: 0, ay: 0, noFlip: true };
+/* v29.1: the Comb Jelly up close, redrawn to match its tank letters (Crim's sea walnut pictures): a clear upright body
+   with a pale rim and a faint gut line, two rounded lobes below (spread as it catches plankton or turns, o.st.open), and
+   comb rows down its sides and round the lobe edges where rainbow light runs downward in waves. When its combs stop
+   (o.st.stop) they go grey and still; after a meal a tiny pink jelly shows in its gut (o.st.eat); at night it glows
+   blue-green (o.st.night). */
+function pfCombJelly() {
+  const M = { x0: -.85, x1: .85, y0: -1.0, y1: 1.0, ax: 0, ay: 0, noFlip: true };
   M.sample = (x, y, o) => {
-    const e = pfEl(x, y, 0, 0, .55, .85); if (e >= 1) return null;
-    const nx = x / .55, ny = y / .85, nz = Math.sqrt(1 - e);
-    for (let i = 0; i < 4; i++) {
-      const cx = (-.75 + i * .5) * Math.sqrt(Math.max(0, 1 - ny * ny));
-      if (Math.abs(nx - cx) < .07 + .04 * nz) { const h = ((y * 300 + o.t * 260 + i * 90) % 360 + 360) % 360; return { k: pfHsl(h, .9, .7), raw: true, L: 1, em: .9, glow: true, gc: pfHsl(h, .9, .6), ch: ((y * 40 + 80) | 0) % 2 ? '=' : '-' }; }
+    const st = o.st || {}, op = st.open || 0, nt = st.night ? 1 : 0;
+    const comb = (i) => {
+      if (st.stop) return { k: '#8a9cb0', L: .65, ch: ':' };
+      const w = ((y * .8 - o.t * 1.2 + i * .05) % 1 + 1) % 1;
+      if (w < .22) { const h = ((y * 300 + i * 70 + o.t * 60) % 360 + 360) % 360; return { k: pfHsl(h, .95, .7), raw: true, L: 1, em: .9, glow: true, gc: pfHsl(h, .9, .6), ch: ':' }; }
+      return { k: nt ? '#b8f5e8' : '#e6eef5', L: .75, em: .35 + .3 * nt, ch: ((y * 40 + 80) | 0) % 2 ? ':' : '.' };
+    };
+    const fill = () => pfHash(Math.floor(x * 22 + 60), Math.floor(y * 22 + 60)) > .9 ? { k: nt ? '#b8f5e8' : '#bde0fe', L: .3, em: .2 + .35 * nt, ch: '.' } : null;   // see-through: a few faint specks
+    const rim = (cx, cy, rx, ry) => ({ k: nt ? '#b8f5e8' : '#d4e6f4', L: .85, em: .3 + .3 * nt, ch: pfStroke(-(y - cy) / (ry * ry), (x - cx) / (rx * rx)) });   // a thin line along the edge
+    const e = pfEl(x, y, 0, -.3, .56, .62);   // the body
+    if (e < 1) {
+      if (st.eat && pfEl(x, y, 0, -.1, .14, .11) < 1) return { k: '#f3c6e8', L: .9, em: .5, ch: '~' };
+      if (Math.abs(x) < .035 && y > -.8 && y < .2) return { k: nt ? '#8fe0d0' : '#9fb8cc', L: .55, em: .2 + .3 * nt, ch: '|' };
+      if (e > .8) return Math.abs(x) > .3 && y > -.5 ? comb(x < 0 ? 0 : 3) : rim(0, -.3, .56, .62);
+      const nx = x / .56, ny = (y + .3) / .62;
+      for (const i of [1, 2]) { const cx = (i === 1 ? -.45 : .45) * Math.sqrt(Math.max(0, 1 - ny * ny)); if (Math.abs(nx - cx) < .08 && ny > -.75) return comb(i); }
+      return fill();
     }
-    return { k: '#bde0fe', L: .15 + .35 * (1 - nz) + .2 * nz * nz, em: .25, ch: nz > .8 && Math.abs(ny) < .3 ? '.' : null };
+    for (const s of [-1, 1]) {                // the two lobes, their edges lined with combs
+      const lx = s * (.36 + .16 * op), ly = .34 - .05 * op, lrx = .34 + .05 * op, l = pfEl(x, y, lx, ly, lrx, .5);
+      if (l < 1) return l > .72 ? (s * x > s * lx - .05 || y > .5 ? comb(s < 0 ? 0 : 3) : rim(lx, ly, lrx, .5)) : fill();
+    }
+    return null;
   };
   return M;
 }
@@ -14478,9 +14664,10 @@ function fwCritter(kind, it) {
       ...(it.type === 'duck' ? { under: dkUnder(it.km) || !!(it.km && it.km.k === 'hop' && it.km.t > DK.hop * 0.4) } : {}),   // v29.1: the Duck diving, long and low
       ...(it.type === 'crab' && it.cm ? { walk: /dash|flee|sink/.test(it.cm.k), up: it.cm.k === 'up', pick: it.cm.k === 'pick', tuck: it.cm.tuck > 0, bury: it.cm.bury } : {}),   // v29.1: what the Crab is doing
       ...(it.type === 'ghostcrab' && it.gm ? { walk: /dash|go|zoom/.test(it.gm.k) } : {}),   // v29.1: the Ghost Crab Captain's legs run when it does
+      ...(it.type === 'combjelly' && it.cj ? { open: it.cj.open, stop: it.cj.beat < 0.2, eat: it.cj.k === 'eat', night: nightAmt(LIGHT) > 0.5 } : {}),   // v29.1: the Comb Jelly's lobes, stopped combs, meal, night glow
       ...(it.type === 'whale' && it.wm ? { sing: it.wm.k === 'sing', blow: it.wm.k === 'blow', calf: !!it.calf } : {}),   // v29.1: the Whale singing, blowing, with her calf
       ...(it.type === 'vampsquid' && it.vm ? { pine: it.vm.k === 'pine', open: it.vm.k === 'unpine' || it.vm.k === 'flash' ? 0 : it.vm.open, flash: it.vm.flash, beat: it.vm.fp } : {}) },   // v29.1: the Vampire Squid's cape, pineapple and arm-tip flash
-    rot: it.type === 'dugong' || it.type === 'oldturtle' || it.type === 'turtle' || it.type === 'manta' || it.type === 'ray' || it.type === 'otter' || it.type === 'duck' || it.type === 'whale' ? (it.tilt || 0) * (it.dir || 1) : 0 };   // v29: the Dugong, the Old Turtle (and the Manta's rolls) tilt as in the tank
+    rot: it.type === 'dugong' || it.type === 'oldturtle' || it.type === 'turtle' || it.type === 'manta' || it.type === 'ray' || it.type === 'otter' || it.type === 'duck' || it.type === 'whale' || it.type === 'combjelly' ? (it.tilt || 0) * (it.dir || 1) : 0 };   // v29: the Dugong, the Old Turtle (and the Manta's rolls) tilt as in the tank
 }
 const fwCritterDims = G => [G.sw, G.sw * (G.M.y1 - G.M.y0) / (G.M.x1 - G.M.x0)];
 function fwPlaceCritter(kind, it, Z, dt) {
