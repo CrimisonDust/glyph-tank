@@ -636,8 +636,10 @@ const SPECIES = {
     frames: [['><-°>']], mask: ['trbEs'], pal: { b: '#3ff0ff', r: '#ff4d4d', t: '#a7a4ff', s: '#dfe6f5' },
     flashPal: { b: '#d8ffff', r: '#ff7070', t: '#c4c2ff', s: '#f4f7fc' }, nightPal: { b: '#9ccfd8', r: '#cf9a9a', t: '#a9a8cc', s: '#c9ced8' },
     desc: 'A tiny flash of neon. Swims in a school that turns as one.' },
+  // v29.1: from Crim's photo (her pick "B"): the same >=> with a violet-blue tail, pale pink-gold stripes and a salmon-pink
+  // nose. Habits: danioTick (races, chase loops, Air Stone bubble rides, a tap scatters them, then they regroup).
   danio: { name: 'Zebra Danio', price: 25, rate: 0.45, speed: 1.7, fs: 15, cm: 5, school: true,
-    frames: [['>=>']], mask: ['bwb'], pal: { b: '#7aa2ff', w: '#f1f5ff' }, desc: 'Striped speedster. Schools with other danios.' },
+    frames: [['>=>']], mask: ['bwp'], pal: { b: '#8f7dff', w: '#ffd9c2', p: '#ff9a8a' }, desc: 'Striped speedster. Races, chases and rides the bubbles.' },
   shrimp: { name: 'Cherry Shrimp', price: 30, rate: 0.35, speed: 0.7, fs: 13, cm: 3, bottom: true,
     frames: [['}((°~'], ['{((°~']], mask: ['rrrwr'], pal: { r: '#ff4d4d', w: '#ffffff' }, desc: 'Tiny red cleaner. Picks at sunken food.' },
   guppy: { name: 'Guppy', price: 35, rate: 0.6, speed: 1.2, fs: 17, cm: 4.5,
@@ -769,7 +771,7 @@ const SPECIES = {
 /* baby (fry) art: tiny body, big eye */
 const FRY_ART = {
   tetra: [[',°>'], ['rEb']],
-  danio: [['=°>'], ['wEb']],
+  danio: [['=°>'], ['wEp']],
   shrimp: [['}°~'], ['rEr']],
   guppy: [['~°>'], ['pEy']],
   snail: [['@_'], ['bs']],
@@ -829,7 +831,7 @@ function seahorseTintKey(base, type, step) {
 /* Fishdex flavor text: what each species is like (and how it behaves), and what each color looks like */
 const LORE = {
   tetra: 'A tiny flash of neon: a glowing blue stripe from its eye to its tail, and a bright red back half. Neon tetras swim as one school and turn together, their stripes flashing as they turn. Alone it’s shy and stays close to the plants until it finds friends. Tap near the school and they bunch up tight and dart off together, then slowly spread out again. At night they go pale while they sleep.',
-  danio: 'Never stops moving. Danios like the top third of the tank and break into sudden sprints just for fun.',
+  danio: 'Never stops moving. Danios love the top of the tank: they race each other, play chase in loops, ride the Air Stone\'s bubbles up to the surface and are always first to the food. A tap scatters them every which way, but they soon find each other again.',
   shrimp: 'A busy little cleaner, always picking at rocks, moss and plants for snacks.',
   guppy: 'A show-off. Guppies dance and wiggle for any other guppy who’s watching.',
   snail: 'A blue mystery snail: slow, steady and secretly adventurous. Grazes on algae and climbs the glass, and now and then goes right up to the surface to breathe through its snorkel. Tap it and it tucks into its shell for a moment.',
@@ -3228,7 +3230,7 @@ function remapWorld(o) {
   const fx = x => x / o.W * W, fy = y => surfY + (y - o.surfY) / Math.max(1, o.sandY - o.surfY) * (sandY - surfY);
   for (const f of state.fish) {
     f.x = clamp(fx(f.x), 40, W - 40); f.y = clamp(fy(f.y), surfY + 20, sandY - 10); f.tx = fx(f.tx); f.ty = fy(f.ty); f.tt = 0;
-    f.climb = null; f.jump = null; f.burrow = null; f.burrowAt = null; f.hideGoal = null; f.bask = null; f.zap = null; f.mJel = null; f.mPil = null; f.eBreath = null; f.eBack = null; f.dvGo = null; f.bwGo = null; f.tGo = null;
+    f.climb = null; f.jump = null; f.burrow = null; f.burrowAt = null; f.hideGoal = null; f.bask = null; f.zap = null; f.mJel = null; f.mPil = null; f.eBreath = null; f.eBack = null; f.dvGo = null; f.bwGo = null; f.tGo = null; f.dGo = null;
   }
   for (const f of state.back) if (f._bv) { f._bv.x = clamp(fx(f._bv.x), 26, W - 26); f._bv.lane = fy(f._bv.lane); }
   for (const v of visitors) { const V = VIS[v.type], a = V.R[0], fs = visFs(V); v.x = fx(v.x); v.y = v.y0 = fy(v.y0); v.loop = null; v.w = a.w * cwAt(fs); v.h = a.h * lhAt(fs); }
@@ -3842,6 +3844,137 @@ function tetraTick(f, dm, dt, asleep, food) {
   const p = tetraHideSpot(f, dm);
   f.tGo = p ? { kind: 'hide', x: p.x, y: p.y, t: rand(...TETRA.hideT) } : null;
 }
+/* v29.1: the zebra danio's habits (Crim's picks). One goal at a time in f.dGo, never saved, steered by its own branch in
+   updateFish: race (two danios line up and sprint side by side to the far glass; the winner wiggles), chase (one chases
+   another round a quick loop; a tag or half time swaps them), bubble (rides the Air Stone's bubble stream up to the
+   surface, 1-3 times), scatter (a tap: every danio near it bursts off its own way) then regroup (back together in the top
+   third), find (a danio on its own swims to the nearest other danio). First to the food: DANIO.foodK in the food branch. */
+const DANIO = {
+  every: [9, 18],         // a free danio starts a game this often
+  raceK: 2.3, raceT: 9,   // race: speed, and how long before they give up
+  lineT: 3,               // lining up at the start this long at most
+  wiggle: 1.3,            // the winner's happy wiggle
+  chaseK: 2, chaseT: [5, 7], loopR: 42,   // chase: speed, how long, loop radius
+  bubK: 1.3, bubN: [1, 3], bubT: 14,      // bubble rides: speed up the stream, how many, give-up time for each ride
+  tapR: 1.8, scatT: 1.2, scatK: 2.6, scatD: 150,   // a tap: danios within this many tap radii burst this far, this fast
+  regroupT: 4,            // then swim back together
+  foodK: 1.35,            // first to the food
+  mateR: 170, aloneT: 4,  // no other danio this close for this long: it goes to find one
+};
+const danioOk = f => f.sp === 'danio' && !f.hide && !f.hideGoal && !f.burrow && !isAsleep(f) && stageOf(f.xp) > 0;
+const danioFree = f => danioOk(f) && !f.dGo;
+const danioTopY = () => rand(surfY + 25, surfY + (sandY - surfY) * 0.38);
+function danioEnd(f) { f.dGo = null; f.tt = 0; }
+function danioGame(f) {                  // start a race, a chase or a bubble ride, whichever it can
+  const o = nearestOf(f, state.fish.filter(danioFree), 260), stones = state.decor.filter(d => d.type === 'bubbler');
+  const can = [...(o ? ['race', 'chase'] : []), ...(stones.length ? ['bubble'] : [])];
+  if (!can.length) return;
+  const k = pick(can);
+  if (k === 'race') {
+    const mid = (f.x + o.x) / 2, dir = mid < W / 2 ? 1 : -1;
+    let sx = clamp(mid, 60, W - 60); const fx = dir > 0 ? W - 50 : 50;
+    if (Math.abs(fx - sx) < W * 0.35) sx = dir > 0 ? W * 0.18 : W * 0.82;   // too close to the glass: back up for a longer run
+    const y = clamp((f.y + o.y) / 2, surfY + 40, surfY + (sandY - surfY) * 0.4);
+    const rc = { sx, fx, go: false, lt: DANIO.lineT, done: false, win: null };
+    f.dGo = { kind: 'race', rc, y: y - 9, k: DANIO.raceK * rand(0.92, 1.08), t: DANIO.raceT };
+    o.dGo = { kind: 'race', rc, y: y + 9, k: DANIO.raceK * rand(0.92, 1.08), t: DANIO.raceT };
+  } else if (k === 'chase') {
+    const gm = { cx: clamp((f.x + o.x) / 2, 80, W - 80), cy: clamp((f.y + o.y) / 2, surfY + 60, surfY + (sandY - surfY) * 0.45),
+      a: Math.atan2(o.y - f.y, o.x - f.x), sgn: Math.random() < 0.5 ? -1 : 1, run: o.id, sw: false };
+    const t = rand(...DANIO.chaseT);
+    f.dGo = { kind: 'chase', gm, t, t0: t }; o.dGo = { kind: 'chase', gm, t, t0: t };
+  } else {
+    const d = stones.reduce((a, b) => Math.abs(a.x * W - f.x) <= Math.abs(b.x * W - f.x) ? a : b), x = d.x * W;
+    f.dGo = { kind: 'bubble', x, y0: lerp(surfY, duneY(x), 0.6), up: false, n: irand(...DANIO.bubN), t: DANIO.bubT };
+  }
+  for (const m of k === 'bubble' ? [f] : [f, o]) { m.linger = 0; m.rested = false; m.sandGo = false; m.hold = null; m.tt = 0; }
+}
+function danioTap(px, py, radius) {      // a tap near danios: each bursts off its own way, then they regroup near the top
+  const near = state.fish.filter(f => f.sp === 'danio' && !f.hide && !f.burrow && stageOf(f.xp) > 0 && Math.hypot(f.x - px, f.y - py) < radius * DANIO.tapR);
+  if (!near.length) return near;
+  const gx = clamp(W - px + rand(-60, 60), 60, W - 60), gy = surfY + (sandY - surfY) * rand(0.15, 0.3);   // they meet up away from the tap
+  for (const f of near) {
+    let ax = f.x - px, ay = f.y - py; const ad = Math.hypot(ax, ay);
+    const a = ad < 4 ? rand(0, Math.PI * 2) : Math.atan2(ay, ax) + rand(-0.6, 0.6), go = DANIO.scatD * UK * rand(0.8, 1.2);
+    const x = clamp(f.x + Math.cos(a) * go, 30, W - 30), y = clamp(f.y + Math.sin(a) * go * 0.7, surfY + 30, sandY - 50);
+    f.dGo = { kind: 'scatter', x, y, gx, gy, t: DANIO.scatT * rand(0.85, 1.15) };
+    f.vx += Math.cos(a) * 1.6 * UK; f.vy += Math.sin(a) * 0.8 * UK; f.dir = Math.cos(a) < 0 ? -1 : 1;
+    f.startle = Math.max(f.startle, 0.6); f.wakeT = Math.max(f.wakeT || 0, 6);
+    f.linger = 0; f.rested = false; f.sandGo = false; f.hold = null; f.hideGoal = null; f.tt = 0; f.dAlone = 0;
+    if (ad < radius * 0.6) setEmo(f, '!', '#ffffff', 0.8, 'pop');
+  }
+  return near;
+}
+function danioGoalPt(f, dm) {            // where its current goal steers it, and how fast: [x, y, speed factor]
+  const g = f.dGo; if (!g) return null;
+  const by = (x, y, k) => [clamp(x, dm.w / 2 + 14, W - dm.w / 2 - 14), clamp(y, surfY + dm.h / 2 + 8, sandY - dm.h / 2 - 10), k];
+  if (g.kind === 'race') return g.rc.go ? by(g.rc.fx, g.y, g.k) : by(g.rc.sx - Math.sign(g.rc.fx - g.rc.sx) * 10, g.y, 1.3);
+  if (g.kind === 'win') return by(g.x + Math.sin(T * 9) * 12, g.y + Math.sin(T * 17 + f.ph) * 5, 1.1);
+  if (g.kind === 'chase') {
+    const gm = g.gm;
+    if (gm.run === f.id) return by(gm.cx + Math.cos(gm.a) * DANIO.loopR * UK, gm.cy + Math.sin(gm.a) * DANIO.loopR * 0.6 * UK, DANIO.chaseK);
+    const r = state.fish.find(o => o.id === gm.run); if (!r) return null;
+    return by(r.x - (r.dir || 1) * 8, r.y, DANIO.chaseK * 1.12);
+  }
+  if (g.kind === 'bubble') return g.up ? by(g.x + Math.sin(T * 6 + f.ph) * 5, surfY, DANIO.bubK) : by(g.x + (f.x < g.x ? -8 : 8), g.y0, 1.2);
+  if (g.kind === 'scatter') return by(g.x, g.y, DANIO.scatK);
+  if (g.kind === 'regroup') return by(g.gx + g.ox * 30 * UK, g.gy + g.oy * 20 * UK, 1);
+  if (g.kind === 'find') { const o = state.fish.find(o => o.id === g.id); return o ? by(o.x - (o.dir || 1) * 25, o.y, 1.3) : null; }
+  return null;
+}
+function danioTick(f, dm, dt, asleep, food) {
+  if (asleep || f.hide || f.burrow || f.hideGoal || stageOf(f.xp) === 0) { if (f.dGo) danioEnd(f); f.dAlone = 0; return; }
+  const g = f.dGo;
+  if (g && food && g.kind !== 'scatter') { danioEnd(f); return; }   // food wins over any game: first to the food
+  if (g) {
+    if ((g.t -= dt) <= 0) {
+      if (g.kind === 'scatter') f.dGo = { kind: 'regroup', gx: g.gx, gy: g.gy, ox: rand(-1, 1), oy: rand(-1, 1), t: DANIO.regroupT };
+      else danioEnd(f);
+      return;
+    }
+    const near = (x, y, r) => Math.hypot(x - f.x, y - f.y) < Math.max(r, dm.w * 0.8);
+    if (g.kind === 'race') {
+      const rc = g.rc;
+      if (rc.done) { if (rc.win === f.id) { f.dGo = { kind: 'win', x: f.x, y: f.y, t: DANIO.wiggle }; } else danioEnd(f); return; }
+      if (!rc.go) { rc.lt -= dt / 2; if (rc.lt <= 0) { rc.go = true; } }   // both tick, so the start clock runs at half speed each
+      else if (Math.abs(f.x - rc.fx) < Math.max(22, dm.w * 0.8)) { rc.done = true; rc.win = f.id; setEmo(f, '♪', '#ffe066', 1, 'pop'); }
+      if (!rc.go && Math.abs(f.x - rc.sx) < 26 && state.fish.filter(o => o.dGo && o.dGo.rc === rc && Math.abs(o.x - rc.sx) < 26).length >= 2) rc.go = true;
+      if (!state.fish.some(o => o !== f && o.dGo && o.dGo.rc === rc)) danioEnd(f);   // its rival went off: no race
+    } else if (g.kind === 'chase') {
+      const gm = g.gm, other = state.fish.find(o => o !== f && o.dGo && o.dGo.gm === gm);
+      if (!other) { danioEnd(f); return; }
+      if (gm.run === f.id) gm.a += gm.sgn * dt * 2.4;
+      else if (!gm.sw && (g.t < g.t0 / 2 || near(other.x, other.y, 14))) {   // tag! now the other one chases
+        gm.sw = true; gm.run = f.id; gm.sgn = -gm.sgn; gm.a = Math.atan2((f.y - gm.cy) / 0.6, f.x - gm.cx);
+        setEmo(other, '!', '#ffffff', 0.6, 'pop');
+      }
+    } else if (g.kind === 'bubble') {
+      if (!state.decor.some(d => d.type === 'bubbler' && Math.abs(d.x * W - g.x) < 2)) { danioEnd(f); return; }   // the stone was moved or sold
+      if (!g.up && near(g.x, g.y0, 18)) g.up = true;
+      else if (g.up && f.y < surfY + dm.h / 2 + 16) {
+        if (Math.random() < 0.6) parts.push({ x: f.x + f.dir * dm.w * 0.4, y: surfY + 2, vy: -0.2, ch: '°', color: '#d8f3ff', t: 0, life: 0.6 });
+        if (--g.n > 0) { g.up = false; g.t = DANIO.bubT; } else danioEnd(f);   // down for another ride (each ride gets its own time)
+      }
+    } else if (g.kind === 'regroup' || g.kind === 'find') {
+      if (g.kind === 'find' && danioMates(f) > 0) danioEnd(f);
+    }
+    return;
+  }
+  if (Math.random() < dt / 16) f.vx += f.dir * 2.6;   // the old sudden sprint, just for fun
+  if (food) return;
+  if (danioMates(f) === 0) {             // on its own: after a while it goes to find the others
+    f.dAlone = (f.dAlone || 0) + dt;
+    if (f.dAlone > DANIO.aloneT) {
+      f.dAlone = 0;
+      const o = nearestOf(f, state.fish.filter(o => o.sp === 'danio' && !o.hide && !o.burrow && stageOf(o.xp) > 0), 1e9);
+      if (o) { f.dGo = { kind: 'find', id: o.id, t: 10 }; f.linger = 0; f.rested = false; f.tt = 0; return; }
+    }
+  } else f.dAlone = 0;
+  if ((f.dNext = (f.dNext ?? rand(...DANIO.every)) - dt) > 0) return;
+  f.dNext = rand(...DANIO.every);
+  danioGame(f);
+}
+function danioMates(f) { let n = 0; for (const o of state.fish) if (o !== f && danioOk(o) && Math.hypot(o.x - f.x, o.y - f.y) < DANIO.mateR * UK) n++; return n; }
 const AI = {
   tetra: {
     target(f) { const g = groupGoal('tetra', 12); f.tx = clamp(g.x + rand(-35, 35), 30, W - 30); f.ty = clamp(g.y + rand(-25, 25), surfY + 30, sandY - 30); f.tt = rand(2, 4); },
@@ -3849,7 +3982,7 @@ const AI = {
   },
   danio: {
     target(f) { f.ty = rand(surfY + 25, surfY + (sandY - surfY) * 0.38); },
-    tick(f, S, dm, dt, asleep) { if (!asleep && Math.random() < dt / 16) f.vx += f.dir * 2.6; },
+    tick(f, S, dm, dt, asleep, food) { danioTick(f, dm, dt, asleep, food); },
   },
   shrimp: {
     target(f) { const spots = [...coverSpots(), ...state.plants.filter(p => p.type === 'moss' || p.type === 'grass')]; if (spots.length && Math.random() < 0.75) { const b = itemBox(pick(spots)); f.tx = clamp(b.x + rand(-b.w / 2, b.w / 2), 20, W - 20); f.tt = rand(6, 14); } },
@@ -5182,7 +5315,7 @@ function updateFish(f, dt, i) {
     } else maxS = Math.max(maxS, UK * S.speed) * 1.35;
     if (lu.life <= 0 && lure === lu) lure = null;
   }
-  else if (food) { tx = food.x - f.dir * dm.w * 0.35; ty = food.y - (S.mouthY || 0) * dm.h; maxS *= (1.25 + f.hunger * 0.6) * (tr === 'greedy' ? 1.25 : 1) * (food.for === f.id ? 1.7 : food.type === 'worms' ? 1.2 : 1); }
+  else if (food) { tx = food.x - f.dir * dm.w * 0.35; ty = food.y - (S.mouthY || 0) * dm.h; maxS *= (1.25 + f.hunger * 0.6) * (tr === 'greedy' ? 1.25 : 1) * (food.for === f.id ? 1.7 : food.type === 'worms' ? 1.2 : 1) * (f.sp === 'danio' ? DANIO.foodK : 1); }   // (v29.1: danios are first to the food)
   else if (pet) { tx = pet.tx; ty = pet.ty; maxS *= pet.speed; f.tt = 0.3; f.hold = null; }
   else if (f.hideGoal && (T > f.hideGoal.until || !hideOk(f.hideGoal.d) || f.startle > 0)) { f.hideGoal = null; f.tt = 0; }
   else if (f.hideGoal) {               // heading for a log's opening
@@ -5236,6 +5369,11 @@ function updateFish(f, dt, i) {
     const p = tetraGoalPt(f, dm);
     if (p) { f.linger = 0; f.rested = false; f.sandGo = false; f.tt = 0.5; tx = p[0]; ty = p[1]; maxS = Math.max(maxS, UK * S.speed) * p[2]; }
   }
+  else if (f.dGo && !asleep) {          // v29.1: a zebra danio racing, chasing, riding bubbles, scattering from a tap or regrouping (danioTick)
+    const p = danioGoalPt(f, dm);
+    if (p) { f.linger = 0; f.rested = false; f.sandGo = false; f.tt = 0.5; tx = p[0]; ty = p[1]; maxS = Math.max(maxS, UK * S.speed) * p[2]; }
+    else danioEnd(f);
+  }
   else if (f.linger > 0) {             // v28: resting where it arrived, barely finning, drifting a little
     f.linger -= dt; maxS *= f.sandGo && !f.puffed ? 0.5 : 0.18; tx = f.lx + Math.sin(T * 0.4 + f.ph) * 4; ty = f.sandGo ? floorY - Math.max(0, Math.sin(T * 0.7 + f.ph)) * 3 : f.ly + Math.sin(T * 0.7 + f.ph) * 3;
     if (f.sandGo && !f.puffed && f.y > floorY - 3) {                   // touched down: a little puff of sand
@@ -5286,7 +5424,7 @@ function updateFish(f, dt, i) {
   }
   // v24.1: unstick. A free swimmer that has hardly moved for 6 s while pressed against a side of the tank picks
   // a fresh spot toward the middle.
-  if (!asleep && !food && !lu && !pet && !f.hide && !f.hideGoal && !f.burrow && !f.hold && !f.gift && !f.gGo && !f.tGo && !S.crawl && !S.bottom && !(f.linger > 0)) {
+  if (!asleep && !food && !lu && !pet && !f.hide && !f.hideGoal && !f.burrow && !f.hold && !f.gift && !f.gGo && !f.tGo && !f.dGo && !S.crawl && !S.bottom && !(f.linger > 0)) {
     if (f.stuckX == null) { f.stuckX = f.x; f.stuckY = f.y; f.stuckT = 0; }
     f.stuckT = (f.stuckT || 0) + dt;
     if (f.stuckT > 6) {
@@ -5310,7 +5448,7 @@ function updateFish(f, dt, i) {
     if (((S.school || tr === 'social') && o.sp === f.sp && od < (calm && S.school ? 200 : 110)) || (tr === 'social' && !o.hold && od < 130)) { cx += o.x; cy += o.y; avx += o.vx; avy += o.vy; n++; }
   }
   const coh = calm && S.school ? 0.004 : 0.0016;
-  if (n && !food && !f.burrowAt && !f.camo && !f.pGo && !f.cGo && !f.gGo && !(f.tGo && f.tGo.kind === 'hide')) {   // (v29.1: nor a lone tetra hiding by a plant)   // (v29.1: nor a goldfish on its way somewhere)   // (v29.1: nor a clownfish busy with its home)   // v28: heading off to hide, it doesn't drift with the group (v29: nor does a puffer busy with its own spot: it's too slow to pull free)
+  if (n && !food && !f.burrowAt && !f.camo && !f.pGo && !f.cGo && !f.gGo && !(f.tGo && f.tGo.kind === 'hide') && !(f.dGo && f.dGo.kind !== 'regroup')) {   // (v29.1: nor a danio busy with a game)   // (v29.1: nor a lone tetra hiding by a plant)   // (v29.1: nor a goldfish on its way somewhere)   // (v29.1: nor a clownfish busy with its home)   // v28: heading off to hide, it doesn't drift with the group (v29: nor does a puffer busy with its own spot: it's too slow to pull free)
     ax += ((cx / n - f.x) * coh + (avx / n - f.vx) * 0.03); ay += ((cy / n - f.y) * coh + (avy / n - f.vy) * 0.03); }
   if (f.mate && !food && !S.crawl && !f.camo) { const m = mateOf(f); if (m) { const mx = m.x - f.x, my = m.y - f.y, md = Math.hypot(mx, my) || 1; if (md > 70) { ax += mx / md * 0.012; ay += my / md * 0.008; } } }
   f.vx += ax * k; f.vy += ay * k;
@@ -5508,6 +5646,7 @@ function splashOut(x, w, soft) {
 }
 function startle(px, py, radius, power, big, soft) {   // soft: just a gentle nudge, no fright
   let tetraTapped = null;              // v29.1: the tetras this tap sent darting (tetraTap, worked out once)
+  let danioTapped = null;              // v29.1: the danios this tap scattered (danioTap, worked out once)
   for (const f of state.fish) {
     if (f.sp === 'snail' && big && !soft && Math.hypot(f.x - px, f.y - py) < 40 * UK) snailTuck(f);   // v29.1: a tap right beside it
     if (SPECIES[f.sp].crawl) continue;
@@ -5595,6 +5734,10 @@ function startle(px, py, radius, power, big, soft) {   // soft: just a gentle nu
     if (f.sp === 'tetra' && big && !soft && stageOf(f.xp) > 0) {   // v29.1: neon tetras aren't shoved apart: the school bunches up tight and darts off together
       if (!tetraTapped) tetraTapped = tetraTap(px, py, radius);
       if (tetraTapped.includes(f)) continue;
+    }
+    if (f.sp === 'danio' && big && !soft && stageOf(f.xp) > 0) {   // v29.1: zebra danios scatter every which way, then regroup near the top
+      if (!danioTapped) danioTapped = danioTap(px, py, radius);
+      if (danioTapped.includes(f)) continue;
     }
     if (f.trait === 'curious') {   // curious fish come to see what happened
       if (big && d < radius * 1.5) { f.tx = px + rand(-20, 20); f.ty = clamp(py + rand(-15, 15), surfY + 30, sandY - 30); f.tt = 4; f.hold = null; }
@@ -12369,7 +12512,7 @@ function moveToBack(f) {
   if (!backCap()) { toast('Buy a Back Tank in Shop → Upgrades'); return false; }
   if (roomBack() <= 0) { toast(`The back tank is full (${backCap()} fish)`); return false; }
   unpair(f); state.fish = state.fish.filter(x => x !== f);
-  for (const k of ['hide', 'hideGoal', 'hold', 'admire', 'prey', 'climb', 'burrow', 'burrowAt', 'jump', 'emo', 'inspect', '_bv', 'wish', 'gift', 'bask', 'zap', 'camo', 'mJel', 'mPil', 'dvGo', 'bwGo', 'tGo']) f[k] = null;
+  for (const k of ['hide', 'hideGoal', 'hold', 'admire', 'prey', 'climb', 'burrow', 'burrowAt', 'jump', 'emo', 'inspect', '_bv', 'wish', 'gift', 'bask', 'zap', 'camo', 'mJel', 'mPil', 'dvGo', 'bwGo', 'tGo', 'dGo']) f[k] = null;
   if (fishCardId === f.id) closeFishCard(); if (selectedId === f.id) selectedId = null;
   state.back.push(f); backView(f).x = clamp(f.x, 30, W - 30); f._bv.show = true;
   { const c = compOn(f); if (c) { c.x = null; c.mom = null; } }   // v17: its companion goes with it
@@ -12772,7 +12915,7 @@ const PF_SPECIES = {
     fins: [['dorsal', -.12, -.38, -1, [[-.46, -.3], [-.32, -.46], [-.18, -.44]]], ['anal', -.12, -.6, 1, [[-.66, .26], [-.5, .44], [-.2, .42]]]],
     pect: { x: .45, y: .1, len: .22, wid: .07, ang: 2.5 }, eye: { x: .72, y: -.04, r: .1, iris: '#d7e6ff' }, gill: .5,
     paint(x, yn) {
-      if (x > .56 - .06 * yn) return yn > .3 ? ['w', .35, '#f0c0b0'] : ['w', .45, '#b48a9a'];
+      if (x > .56 - .06 * yn) return yn > .3 ? ['p', .35, '#f0c0b0'] : ['p', .45, '#b48a9a'];   // v29.1: the salmon-pink head of the tank fish's nose
       const q = (yn + .72) * 2.9; return yn > .72 ? ['w', .3, '#f2c2b0'] : q < 0 ? ['b', .45, '#4a3a5a'] : (Math.floor(q) & 1) ? 'w' : ['b', .4, '#26206a'];
     },
     fin: (k, r, x, y, h) => k === 'tail' ? ((Math.floor(h.v / .065 + 20) & 1) ? 'b' : ['w', .3, '#cfe0a0']) : k === 'anal' ? ((Math.floor(r * 5) & 1) ? 'b' : 'w') : ['w', .45, '#c8d890'] }),
