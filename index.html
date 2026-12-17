@@ -1567,6 +1567,22 @@ const whMask = (lines, calf) => lines.map((l, r) => l.split('').map((ch, c) => c
 const WH_POSE = {};
 function whPose(k) { if (!WH_POSE[k]) { const calf = k.startsWith('calf'), n = calf ? 18 : 48, l = WH_ART[k].map(s => s.padEnd(n).slice(0, n)), P = calf ? WH_CALF_PAL : WH_PAL;
   WH_POSE[k] = mkVis([l], whMask(l, calf), P, P.r, {}); } return WH_POSE[k]; }
+/* v29.1: the Bone Worms (Crim, from her Osedax photos; once the "Bone-worm Swarm", a glowing cloud). Real bone worms
+   never swim: they root themselves into old whale bone in little clusters, each a pale see-through stalk with a feathery
+   red plume on top. Crim's shape "A" (feather): plume ,\ /, over '\|/' on a | stalk. A visit is a few clusters
+   unfurling on the bones of the finished Whale Skeleton (bwVisStep); at night the plume tips glow soft pink (her pick). */
+const BW_PLUME = { open: [",\\ /,", "'\\|/'"], half: [" \\|/ "], bud: ["  '  "] };
+const BW_PAL = { t: '#ffc2cf', p: '#ff7a96', s: '#ece6da', r: '#b8cc74', b: '#d9ccb0' };   // plume tips, plume, stalk, root, bone
+function bwCardArt() {                   // three of them on a piece of bone, for the Fishdex: [letters, mask]
+  const L = Array.from({ length: 6 }, () => Array(15).fill(' ')), M = L.map(r => r.slice()), put = (r, c, ch, k) => { L[r][c] = ch; M[r][c] = k; };
+  for (const [c0, h] of [[0, 2], [5, 1], [10, 3]]) {
+    for (let i = 0; i < h; i++) put(4 - i, c0 + 2, '|', 's');
+    BW_PLUME.open.forEach((row, j) => { for (let c = 0; c < 5; c++) if (row[c] !== ' ') put(3 - h + j, c0 + c, row[c], ",'".includes(row[c]) ? 't' : 'p'); });
+  }
+  const bone = '(=============)'; for (let c = 0; c < 15; c++) put(5, c, bone[c], 'b');
+  return [L.map(r => r.join('')), M.map(r => r.join(''))];
+}
+const BW_CARD = bwCardArt();
 /* Visitors. w: spawn weight [day, night] (0 = never). zone: where they travel.
    hint: shown in the Fishdex until you meet them. Each one you tap for the first time adds +2% income. */
 const VIS = {
@@ -1647,11 +1663,10 @@ const VIS = {
   // it moves its own way (gannetVisStep): flies in over the water, plunges in as an arrow, chases a fish, floats and swallows.
   gannet: mkVis([GN_ART.flyUp.slice(0, 3).map(s => s.padEnd(14))], GN_MASK.flyUp.slice(0, 3).map(s => s.padEnd(14)), GN_PAL, GN_PAL.w,
     { speed: 0.6, fs: 15, zone: 'high', proj: 'lighthouse', name: 'Diving Gannet', w: [6, 2], hint: 'Dives down to a finished Lighthouse.' }),
-  boneworm: mkVis([
-    [' ~ ,  ~', '  ~ ~ ,', ' , ~  ~'],
-    [' , ~  ~', ' ~  , ~', '  ~ ,  ']],
-    {}, null, '#9dffcf',
-    { speed: 0.14, fs: 15, zone: 'low', bob: 6, emissive: '#7dffb0', proj: 'whale', name: 'Bone-worm Swarm', w: [2, 6], hint: 'Glows around a finished Whale Skeleton.' }),
+  // v29.1: Crim's Bone Worms (BW_CARD: three on a piece of bone, for the Fishdex). In the tank they don't swim: a visit is
+  // a few clusters rooted on the Whale Skeleton's bones (bwVisStep, drawBoneWormVisitor).
+  boneworm: mkVis([BW_CARD[0]], BW_CARD[1], BW_PAL, BW_PAL.p,
+    { speed: 0.14, fs: 11, zone: 'low', proj: 'whale', name: 'Bone Worms', w: [2, 6], hint: 'Grows on the bones of a finished Whale Skeleton.' }),
   // v29.1: redrawn from Chun's 1903 drawing (VS_ART); its letters here are its open pose with the fins beating (the
   // Fishdex shows that). In the tank it moves its own way (vampVisStep): drifts on slow fin flaps, fishes for marine snow
   // with a long filament, and when tapped flashes its arm tips, puffs a glowing blue cloud and turns into a "pineapple".
@@ -1674,7 +1689,7 @@ const VIS_LORE = {
   diver: 'A curious human with a silver tank on their back, here to see your tank up close. They kick along slowly, breathing out puffs of bubbles, and shine a torch into the ruins. They stop to check their gauge, point at the fish they like, give the OK sign, and take a photo now and then (the flash makes the fish jump). Curious fish come over to look back. Once a visit they come to the glass and wave. Tap them and they turn and wave at you too.', whale: 'A humpback whale, so big it barely fits in the far water. White flippers, a knobbly head, and a song you can almost feel through the glass: it hangs head-down while the notes ripple out, and the fish stop to listen. Now and then it rises to blow, or brings its calf along. Tap it and it sings you a little of its song. A rare and lucky sight.',
   dugong: 'A gentle grazer, cousin to the manatee. It drifts along the seagrass with its nose down and leaves little trails behind it, comes up now and then for a breath, and never travels without its escort of tiny golden fish.',
   ghostcrab: 'Still keeping watch over its old ship. The fastest crab there is: it races over the sand in bursts and stops dead, digs a burrow beside the ship and sits in the doorway with just its tall eyes and its hat showing, and now and then fades almost away. Tap it and it zooms down its burrow. It never lets go of the hat.', gannet: 'Folds its wings and plunges in like an arrow, chases a fish under the water, then bobs up to float and swallow it.',
-  boneworm: 'Tiny glowing worms that make their homes in old whale bones.', vampsquid: 'Not quite a squid, and not a vampire. It drifts through the dark on slow flaps of its two ear-like fins, and lets out one long thin filament to catch falling marine snow. Startle it and its arm tips flash, it puffs out a cloud of glowing blue instead of ink, then pulls its cape up over itself inside out, all soft spines, like a pineapple.',
+  boneworm: 'Not a swarm at all: little worms with no mouth and no gut. They root themselves into old whale bones and slowly dissolve them for food. All you see are their feathery red plumes, swaying on the bones like a pink lawn. They pull in one after another when a fish swims close, then slowly unfurl again. Now and then a tiny larva drifts off to look for a new bone. In this tank their plume tips glow soft pink at night.', vampsquid: 'Not quite a squid, and not a vampire. It drifts through the dark on slow flaps of its two ear-like fins, and lets out one long thin filament to catch falling marine snow. Startle it and its arm tips flash, it puffs out a cloud of glowing blue instead of ink, then pulls its cape up over itself inside out, all soft spines, like a pineapple.',
 };
 // a visitor's background makes it 4x as likely (Deep Sea dwellers also show up by day there);
 // the blacklight doubles the glowing ones
@@ -3202,7 +3217,7 @@ function remapWorld(o) {
   const fx = x => x / o.W * W, fy = y => surfY + (y - o.surfY) / Math.max(1, o.sandY - o.surfY) * (sandY - surfY);
   for (const f of state.fish) {
     f.x = clamp(fx(f.x), 40, W - 40); f.y = clamp(fy(f.y), surfY + 20, sandY - 10); f.tx = fx(f.tx); f.ty = fy(f.ty); f.tt = 0;
-    f.climb = null; f.jump = null; f.burrow = null; f.burrowAt = null; f.hideGoal = null; f.bask = null; f.zap = null; f.mJel = null; f.mPil = null; f.eBreath = null; f.eBack = null; f.dvGo = null;
+    f.climb = null; f.jump = null; f.burrow = null; f.burrowAt = null; f.hideGoal = null; f.bask = null; f.zap = null; f.mJel = null; f.mPil = null; f.eBreath = null; f.eBack = null; f.dvGo = null; f.bwGo = null;
   }
   for (const f of state.back) if (f._bv) { f._bv.x = clamp(fx(f._bv.x), 26, W - 26); f._bv.lane = fy(f._bv.lane); }
   for (const v of visitors) { const V = VIS[v.type], a = V.R[0], fs = visFs(V); v.x = fx(v.x); v.y = v.y0 = fy(v.y0); v.loop = null; v.w = a.w * cwAt(fs); v.h = a.h * lhAt(fs); }
@@ -5010,6 +5025,16 @@ function updateFish(f, dt, i) {
       ty = clamp(d.y + f.dvGo.oy + Math.sin(T * 0.7 + f.ph) * 6 * UK, surfY + dm.h / 2 + 8, sandY - dm.h / 2 - 8);
     }
   }
+  else if (f.bwGo && !asleep && !food) {   // v29.1: a fish going to nibble a Bone Worm's plume (bwVisStep picks it; the worm snaps in)
+    const p = bwNibPt(f.bwGo);
+    if (!p || T > f.bwGo.until) { f.bwGo = null; f.tt = 0; }
+    else {
+      f.linger = 0; f.rested = false; f.sandGo = false; f.tt = 0.5;
+      const s = f.x < p[0] ? -1 : 1;     // its mouth at the plume, from whichever side it came
+      tx = clamp(p[0] + s * dm.w * 0.45, dm.w / 2 + 6, W - dm.w / 2 - 6); ty = clamp(p[1], surfY + dm.h / 2 + 8, sandY - dm.h / 2 - 4);
+      if (Math.hypot(tx - f.x, ty - f.y) < Math.max(26, dm.w * 0.75)) bwNibble(f, p);
+    }
+  }
   else if (f.linger > 0) {             // v28: resting where it arrived, barely finning, drifting a little
     f.linger -= dt; maxS *= f.sandGo && !f.puffed ? 0.5 : 0.18; tx = f.lx + Math.sin(T * 0.4 + f.ph) * 4; ty = f.sandGo ? floorY - Math.max(0, Math.sin(T * 0.7 + f.ph)) * 3 : f.ly + Math.sin(T * 0.7 + f.ph) * 3;
     if (f.sandGo && !f.puffed && f.y > floorY - 3) {                   // touched down: a little puff of sand
@@ -5498,7 +5523,7 @@ function updateWorld(dt) {
   if (visitorT <= 0) { visitorT = rand(70, 200); if (visitors.length < 2) spawnVisitor(); }
   for (const v of visitors) {
     const V = VIS[v.type]; v.t += dt;
-    if (!v.loop && v.loops > 0 && v.type !== 'octopus' && v.type !== 'dugong' && v.type !== 'oldturtle' && v.type !== 'shoal' && v.type !== 'jelly' && v.type !== 'manta' && v.type !== 'ray' && v.type !== 'gannet' && v.type !== 'anglerfish' && v.type !== 'otter' && v.type !== 'vampsquid' && v.type !== 'crab' && v.type !== 'ghostcrab' && v.type !== 'duck' && v.type !== 'whale' && v.type !== 'turtle' && v.type !== 'combjelly' && v.type !== 'diver') startVisitorLoop(v, V);
+    if (!v.loop && v.loops > 0 && v.type !== 'octopus' && v.type !== 'dugong' && v.type !== 'oldturtle' && v.type !== 'shoal' && v.type !== 'jelly' && v.type !== 'manta' && v.type !== 'ray' && v.type !== 'gannet' && v.type !== 'anglerfish' && v.type !== 'otter' && v.type !== 'vampsquid' && v.type !== 'crab' && v.type !== 'ghostcrab' && v.type !== 'duck' && v.type !== 'whale' && v.type !== 'turtle' && v.type !== 'combjelly' && v.type !== 'diver' && v.type !== 'boneworm') startVisitorLoop(v, V);
     if (v.type === 'octopus') octoVisStep(v, dt);   // v29: it swims its own way (jet pulses, settling; a tap makes it dart)
     else if (v.type === 'dugong') dugongVisStep(v, dt);   // v29: grazes, leaves trails, rises to breathe, keeps its little golden fish
     else if (v.type === 'oldturtle') oldTurtleVisStep(v, dt);   // v29: strokes and glides, rises to breathe, naps on the sand, keeps two cleaner fish
@@ -5516,6 +5541,7 @@ function updateWorld(dt) {
     else if (v.type === 'whale') whaleVisStep(v, dt);   // v29.1: a humpback: lazy tail strokes, sings with the fish listening, blows at the surface, sometimes a calf; tail up as it leaves
     else if (v.type === 'combjelly') combJellyVisStep(v, dt);   // v29.1: glides on its rainbow comb rows, tumbles, flaps its lobes, catches plankton, swallows a tiny jelly; a tap stops its combs and it sinks
     else if (v.type === 'diver') diverVisStep(v, dt);   // v29.1: a scuba diver: kicks and glides, breathes out bubbles in bursts, torch, gauge, photos, points, waves; turns and waves when tapped
+    else if (v.type === 'boneworm') bwVisStep(v, dt);   // v29.1: rooted on the Whale Skeleton's bones: plumes sway, pull in when a fish comes close or nibbles, unfurl again, let larvae go; a tap pulls in the cluster you touched
     else if (v.type === 'crab') crabVisStep(v, dt);   // v29.1: sideways bursts and freezes, picks at the sand, digs itself in; when tapped raises its claws, then digs in nearby
     else if (v.loop) visitorLoop(v, V, dt, k);
     else {
@@ -8701,7 +8727,7 @@ function render() {
   drawPlankton();
   if ((L < 0.6 || lamp.uv) && !follow) for (const f of state.fish) if (camoOn(f)) continue; else if (f.var === 'midnight' || f.var === 'prism' || f.var === 'aurora' || (lamp.uv && tierOf(f.var) === 3)) drawFish(f, lamp.uv ? 0.85 : 0.6);
     else if (SPECIES[f.sp].glowNight && L < 0.6 && !f.hide && !f.burrow) drawFish(f, 0.35 * clamp((0.6 - L) / 0.4, 0, 1));   // v25.1: the eel's faint glow
-  for (const v of visitors) { if (VIS[v.type].emissive) drawVisitor(v); else if (VIS[v.type].lure) drawLure(v); else if (v.type === 'vampsquid') drawVampGlow(v); }
+  for (const v of visitors) { if (VIS[v.type].emissive) drawVisitor(v); else if (VIS[v.type].lure) drawLure(v); else if (v.type === 'vampsquid') drawVampGlow(v); else if (v.type === 'boneworm') drawBoneWormVisitor(v, true); }
   if (!follow && !calmNow()) drawCompsGlow(); if (!calmNow()) drawHikers('glow');   // v17: copepods and glass worms glow in the dark; the jockey always glows
   drawFinds(); drawGlints();   // v25.1
   for (const p of pearls) {
@@ -10652,6 +10678,173 @@ function drawGhostCrabVisitor(v) {
     if (m && (m.k === 'door' || m.k === 'hide')) { const hide = m.k === 'hide'; drawArt(ghcPose(hide ? 'hide' : 'door').R[0], x, dy - (hide ? 0.85 : 1.35) * lh + gy, fs, fa, V.emissive, blur); }
   }
 }
+/* v29.1: the Bone Worms (Crim, from her Osedax photos). They never swim: a visit is 3-5 little clusters rooted on the
+   bones of the finished Whale Skeleton (skull, jaw, flipper, along the spine, the tail). Their plumes slowly unfurl,
+   sway in their own little current (the tank's ripples don't make one), and pull in one after another when a fish
+   swims close, then slowly unfurl again. Now and then a fish comes over to nibble a plume and that cluster snaps in,
+   and now and then a tiny larva drifts up and away to look for a new bone. At night the plume tips glow soft pink.
+   A tap pulls in only the cluster you touched (a quick ripple out from your finger); it slowly comes back out, and the
+   worms stay while you keep tapping. At the end of a visit they all pull in and their roots fade. Worm state isn't saved. */
+const BW = { life: [60, 90], clusters: [3, 5], worms: [2, 4], fadeIn: 1.5, fadeOut: 1.5, unfurl: 0.24, pull: 5, slowPull: 0.7,
+  hold: [2.5, 4.5], tapHold: [3, 5], larva: [9, 18], nib: [14, 26], nibR: 340, sense: 0.2, gap: [3.5, 4.3], larvaCol: '#ffe3ea' };
+// where a cluster can root, in cells of the Whale Skeleton's scene: x, the top of the bone there (y of x), how wide the bone is
+const BW_SPOTS = [
+  { x: 13.4, y: () => 10.3, span: 2.2 },                     // the top of the skull
+  { x: 7, y: x => 11.2 + (9 - x) * 0.2, span: 2.6 },         // the upper jaw
+  { x: 17.6, y: () => 13.85, span: 1.4 },                    // the folded flipper
+  { x: 22, y: x => whaleSpine(x) - 0.55, span: 3 },          // along the spine
+  { x: 29, y: x => whaleSpine(x) - 0.55, span: 3 },
+  { x: 36, y: x => whaleSpine(x) - 0.55, span: 3 },
+  { x: 42.5, y: x => whaleSpine(x) - 0.5, span: 2.6 },
+  { x: 51.5, y: x => whaleSpine(x) - 0.4, span: 2.2 }];      // the tail
+const bwOk = () => state.projOn === 'whale' && projDone('whale');
+function bwGeo() { const G = projGeom('whale'), fs = visFs(VIS.boneworm); return { G, fs, cw: cwAt(fs), lh: lhAt(fs) * 0.82 }; }
+function bwRoot(g, c, w) {               // where a worm roots on its bone, in tank pixels
+  const sp = BW_SPOTS[c.s], gap = clamp(sp.span * g.G.cw / Math.max(1, c.ws.length - 1), BW.gap[0] * g.cw, BW.gap[1] * g.cw);   // plumes 5 letters wide: closer than ~3.5 they tangle
+  const x = g.G.left + sp.x * g.G.cw + w.dx * gap;
+  return [x, g.G.top + sp.y((x - g.G.left) / g.G.cw) * g.G.lh];
+}
+const bwSway = (c, w) => Math.sin(T * 0.55 + c.cph) * 0.6 + Math.sin(T * 1.3 + c.cph2) * 0.25 + Math.sin(T * 1.9 + w.ph) * 0.15;   // its own little current, about -1..1
+function bwTop(g, c, w) {                // the top of its stalk now (where the plume sits) and the stalk's height
+  const [rx, ry] = bwRoot(g, c, w), e = clamp(w.o * 1.6, 0, 1), sh = w.h * g.lh * e;
+  return [rx + bwSway(c, w) * g.cw * (0.35 + 0.25 * w.h) * e, ry - sh, sh];
+}
+function bwShut(g, c, fromX, step, hold) {   // the cluster pulls in, one after another, starting nearest fromX
+  const L = c.ws.map(w => [w, Math.abs(bwRoot(g, c, w)[0] - fromX)]).sort((a, b) => a[1] - b[1]);
+  L.forEach(([w], i) => { if (w.want !== 0 || w.slow) { w.want = 0; w.slow = false; w.wait = i * step; } });
+  c.hold = Math.max(c.hold, hold);
+}
+function bwBox(g, c) {                   // a cluster's box: [x0, y0, x1, y1]
+  let x0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const w of c.ws) { const [x, y] = bwRoot(g, c, w); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  return [x0 - 2.5 * g.cw, y1 - 5.2 * g.lh, x1 + 2.5 * g.cw, y1 + 0.4 * g.lh];
+}
+function bwFocus(v, g, i) {              // the follow cam, the Fishdex float text and drops use this cluster
+  const m = v.bw, b = bwBox(g, m.cl[i]); m.f = i;
+  v.x = (b[0] + b[2]) / 2; v.y = (b[1] + b[3]) / 2; v.w = b[2] - b[0]; v.h = b[3] - b[1]; v.dir = 1;
+}
+function bwHit(v, px, py, pad) {         // a tap on (or close to) one of its clusters
+  const m = v.bw; if (!m || !bwOk() || m.fade < 0.3) return false;
+  const g = bwGeo();
+  for (let i = 0; i < m.cl.length; i++) { const [x0, y0, x1, y1] = bwBox(g, m.cl[i]); if (px > x0 - pad && px < x1 + pad && py > y0 - pad && py < y1 + pad) { m.tapC = i; m.tapX = px; bwFocus(v, g, i); return true; } }
+  return false;
+}
+function bwNibPt(go) {                   // the plume a nibbling fish is heading for, or null once it's gone
+  const v = visitors.find(u => u.type === 'boneworm'), m = v && v.bw;
+  if (!m || m.k === 'out' || !bwOk()) return null;
+  const c = m.cl[go.c], w = c && c.ws[go.w]; if (!w || (w.want === 0 && w.o < 0.6)) return null;
+  const g = bwGeo(), [x, y] = bwTop(g, c, w);
+  return [x, y - g.lh];
+}
+function bwNibble(f, p) {                // a nibble: that plume snaps in first, then its neighbours
+  const v = visitors.find(u => u.type === 'boneworm'), go = f.bwGo; f.bwGo = null; f.tt = 0;
+  if (!v || !v.bw) return;
+  const g = bwGeo(), c = v.bw.cl[go.c], w = c.ws[go.w];
+  bwShut(g, c, bwRoot(g, c, w)[0], 0.16, rand(...BW.hold)); w.wait = 0;
+  for (let i = 0; i < 4; i++) parts.push({ x: p[0] + rand(-4, 4) * UK, y: p[1] + rand(-3, 3) * UK, vx: rand(-0.3, 0.3), vy: rand(-0.25, 0.1), ch: pick(['·', ',']), color: BW_PAL.p, t: -rand(0, 0.15), life: rand(0.6, 1), a: 0.8 });
+}
+function bwVisStep(v, dt) {
+  if (!bwOk()) { v.x = -1e6; return; }   // the skeleton was put away: they're gone
+  const g = bwGeo();
+  let m = v.bw;
+  if (!m) {                              // a new visit: a few spots on the bones, every worm still pulled in
+    const spots = BW_SPOTS.map((_, i) => i).sort(() => Math.random() - 0.5).slice(0, irand(...BW.clusters));
+    m = v.bw = { k: 'in', fade: 0, f: 0, larvaT: rand(...BW.larva) * 0.6, nibT: rand(...BW.nib) * 0.6, senseT: 0, tapC: null, tapX: 0,
+      cl: spots.map((s, ci) => { const n = irand(...BW.worms); return { s, cph: rand(0, 6), cph2: rand(0, 6), hold: 0,
+        ws: Array.from({ length: n }, (_, i) => ({ dx: i - (n - 1) / 2 + rand(-0.15, 0.15), h: irand(1, 3), ph: rand(0, 6), o: 0, want: 1, wait: rand(0, 3) + ci * 1.2, sp: rand(0.75, 1.3), slow: false })) }; }) };
+    v.life = rand(...BW.life);
+  }
+  const staying = v.stay && T < v.stay, leaving = v.t > v.life && !staying;
+  if (v.loops > 0) {                     // tapped: the cluster you touched pulls in, a quick ripple out from your finger
+    v.loops = 0;
+    const ci = m.tapC != null ? m.tapC : m.f, c = m.cl[ci];
+    if (m.k === 'out') { m.k = 'stay'; for (const o of m.cl) if (o !== c) o.ws.forEach(w => { w.want = 1; w.slow = false; w.wait = rand(0, 1.5); }); }
+    bwShut(g, c, m.tapC != null ? m.tapX : v.x, 0.06, rand(...BW.tapHold)); m.tapC = null;
+  }
+  if (leaving && m.k !== 'out') {         // the visit's over: they all pull in, slowly, one after another
+    m.k = 'out';
+    for (const c of m.cl) for (const w of c.ws) { w.want = 0; w.slow = true; w.wait = rand(0, 3); }
+  }
+  if (m.k === 'in' && (v.t > 12 || m.cl.every(c => c.ws.every(w => w.o > 0.95)))) m.k = 'stay';
+  // fish swimming close make a cluster pull in (not the one coming to nibble: that one gets its bite)
+  if ((m.senseT -= dt) <= 0 && m.k !== 'out') {
+    m.senseT = BW.sense;
+    for (const c of m.cl) {
+      const [x0, y0, x1, y1] = bwBox(g, c);
+      for (const f of state.fish) {
+        if (f.hide || f.bwGo || f.burrow) continue;
+        const dm = fishDims(f);
+        if (f.x + dm.w / 2 > x0 - 6 && f.x - dm.w / 2 < x1 + 6 && f.y + dm.h / 2 > y0 - 6 && f.y - dm.h / 2 < y1) {
+          if (c.hold <= 0) bwShut(g, c, f.x, 0.14, rand(...BW.hold)); else c.hold = Math.max(c.hold, 1.5);
+          break;
+        }
+      }
+    }
+  }
+  for (const c of m.cl) {
+    if (c.hold > 0 && (c.hold -= dt) <= 0 && m.k !== 'out') c.ws.forEach(w => { w.want = 1; w.slow = false; w.wait = rand(0, 1.6); });   // the coast is clear: out again, slowly
+    for (const w of c.ws) {
+      if (w.wait > 0) { w.wait -= dt; continue; }
+      if (w.want < w.o) w.o = Math.max(w.want, w.o - dt * (w.slow ? BW.slowPull : BW.pull));
+      else if (w.want > w.o) w.o = Math.min(1, w.o + dt * BW.unfurl * w.sp);
+    }
+  }
+  if (m.k === 'out') {
+    if (m.cl.every(c => c.ws.every(w => w.o <= 0))) { m.fade -= dt / BW.fadeOut; if (m.fade <= 0) { v.x = -1e6; return; } }
+  } else m.fade = Math.min(1, m.fade + dt / BW.fadeIn);
+  if (m.k === 'stay') {
+    if ((m.larvaT -= dt) <= 0) {          // a tiny larva drifts up and away to look for a new bone
+      m.larvaT = rand(...BW.larva);
+      const open = []; m.cl.forEach(c => c.ws.forEach(w => { if (w.o > 0.9) open.push([c, w]); }));
+      if (open.length) { const [c, w] = pick(open), [x, y] = bwTop(g, c, w);
+        parts.push({ x: x - g.cw / 2, y: y - 1.6 * g.lh, vx: rand(-0.12, 0.12) * UK, vy: -rand(0.1, 0.18) * UK, sw: 0.25 * UK, sph: rand(0, 6), ch: '∘', color: BW.larvaCol, t: 0, life: rand(7, 10), fs: 11, glow: nightAmt(LIGHT) > 0.3 ? 1 : 0, a: 0.9 }); }
+    }
+    if ((m.nibT -= dt) <= 0) {            // now and then a fish comes over for a nibble
+      m.nibT = rand(...BW.nib);
+      const open = []; m.cl.forEach((c, ci) => { if (c.hold <= 0) c.ws.forEach((w, wi) => { if (w.o > 0.9) open.push([ci, wi]); }); });
+      if (open.length) {
+        const [ci, wi] = pick(open), p = bwTop(g, m.cl[ci], m.cl[ci].ws[wi]);
+        const L = state.fish.filter(f => dvFishOk(f) && !isAsleep(f) && !f.dvGo && !f.bwGo && !f.cGo && !f.pGo && !f.bGo && !f.mJel && !(f.kHi > T) && !['eel', 'shark', 'axolotl'].includes(f.sp) && Math.hypot(f.x - p[0], f.y - p[1]) < BW.nibR * UK);
+        if (L.length) { const f = pick(L); f.bwGo = { c: ci, w: wi, until: T + 12 }; f.linger = 0; f.hold = null; }
+      }
+    }
+  }
+  bwFocus(v, g, m.f);
+}
+// glow: the pass over the night (only the plume tips, with a soft pink halo; Crim picked pink over the old mint)
+function drawBoneWormVisitor(v, glow) {
+  const m = v.bw; if (!m || !bwOk() || m.fade <= 0) return;
+  const g = bwGeo(), { fs, cw, lh } = g, n = nightAmt(LIGHT), blur = n > 0.15 ? Math.round(n * 4) * 2 : 0;
+  if (glow && n < 0.15) return;
+  ctx.save(); ctx.globalAlpha = m.fade * (glow ? n : 1);
+  for (const c of m.cl) for (const w of c.ws) {
+    const [rx, ry] = bwRoot(g, c, w), [tx, ty, sh] = bwTop(g, c, w), sw = tx - rx;
+    if (glow) {
+      if (w.o < 0.3) continue;
+      const P = w.o > 0.62 ? BW_PLUME.open : BW_PLUME.half, hx = tx + sw * 0.3, hy = ty - P.length * lh * 0.5, R = 2.4 * cw * (0.5 + 0.5 * w.o);
+      const gr = ctx.createRadialGradient(hx, hy, 1, hx, hy, R); gr.addColorStop(0, 'rgba(255,143,176,0.3)'); gr.addColorStop(1, 'rgba(255,143,176,0)');
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(hx, hy, R, 0, Math.PI * 2); ctx.fill();
+      P.forEach((row, j) => { const y = ty - (P.length - j - 0.5) * lh, lean = sw * 0.25 * (P.length - j);
+        for (let k = 0; k < 5; k++) if (row[k] === ',' || row[k] === "'") drawGlyph(row[k], BW_PAL.t, tx + lean + (k - 2) * cw - cw / 2, y, fs, 8); });
+      continue;
+    }
+    drawGlyph('.', BW_PAL.r, rx - cw / 2, ry - lh * 0.3, fs, 0);   // its root, in the bone
+    const rows = Math.floor(sh / lh + 0.3);
+    for (let i = 0; i < rows; i++) drawGlyph('|', BW_PAL.s, rx + sw * (i + 0.5) / Math.max(1, rows) - cw / 2, ry - (i + 0.5) * lh, fs, 0);
+    const P = w.o > 0.62 ? BW_PLUME.open : w.o > 0.3 ? BW_PLUME.half : w.o > 0.06 ? BW_PLUME.bud : null;
+    if (P) P.forEach((row, j) => {
+      const y = ty - (P.length - j - 0.5) * lh, lean = sw * 0.25 * (P.length - j);   // the top row leans furthest with the current
+      for (let k = 0; k < 5; k++) { const ch = row[k]; if (ch === ' ') continue; const tip = ch === ',' || ch === "'";
+        drawGlyph(ch, tip ? BW_PAL.t : BW_PAL.p, tx + lean + (k - 2) * cw - cw / 2, y, fs, tip ? blur : blur >> 1); }
+    });
+  }
+  ctx.restore();
+}
+function bwCloseSt(v) {                  // for the close-up in the follow cam: the cluster it's on
+  const m = v.bw, c = m && m.cl[m.f]; if (!c) return {};
+  const g = bwGeo(), half = VIS.boneworm.R[0].w * g.cw / 2;   // the close-up model is 2 units across its 15 letters
+  return { op: c.ws.map(w => w.o), hs: c.ws.map(w => w.h), sw: c.ws.map(w => bwSway(c, w)), xs: c.ws.map(w => (bwRoot(g, c, w)[0] - v.x) / half), night: nightAmt(LIGHT) > 0.4 };
+}
 /* v29.1: the Diving Gannet (Crim, from her gannet pictures). It flies in just above the water, flapping, picks a spot,
    folds its wings into an arrow and plunges in bill first: a splash of drops and rings at the surface and a trail of
    bubbles behind it as it slows. Underwater it "flies" with half-open wings after a little fish, catches it, rises and
@@ -11401,6 +11594,7 @@ function drawVisitor(v) {
   if (v.type === 'crab') { drawCrabVisitor(v); return; }
   if (v.type === 'whale') { drawWhaleVisitor(v); return; }
   if (v.type === 'ghostcrab') { drawGhostCrabVisitor(v); return; }
+  if (v.type === 'boneworm') { drawBoneWormVisitor(v); return; }
   const V = VIS[v.type], frames = v.dir > 0 ? V.R : V.L, fi = Math.floor(v.t * 2.5) % frames.length;
   const [gx, gy] = gradAt(v.x, v.y);
   const alpha = V.far ? V.far * (0.6 + 0.4 * LIGHT) : V.emissive ? 0.9 : 1;
@@ -11931,7 +12125,7 @@ function collectAt(px, py) {
   for (const gl of glints) if (gl.life > 0 && Math.hypot(px - gl.x, py - gl.y) < R) { collectGlint(gl); return true; }   // v25.1
   { const h = hikerAtPt(px, py); if (h) { tapHiker(h); return true; } }   // v17
   // near visitors first, so the faint whale behind them doesn't steal the tap
-  for (const v of [...visitors].sort((a, b) => !!VIS[a.type].far - !!VIS[b.type].far)) if (Math.abs(px - v.x) < v.w / 2 + pad && Math.abs(py - v.y) < v.h / 2 + pad) { tapVisitor(v); return true; }
+  for (const v of [...visitors].sort((a, b) => !!VIS[a.type].far - !!VIS[b.type].far)) if (v.type === 'boneworm' ? bwHit(v, px, py, pad) : Math.abs(px - v.x) < v.w / 2 + pad && Math.abs(py - v.y) < v.h / 2 + pad) { tapVisitor(v); return true; }   // v29.1: the Bone Worms are spread over the bones: only a cluster counts
   if (bottle && bottle.y > surfY && Math.hypot(px - bottle.x, py - bottle.y) < R) { if (follow) closeFollow(); openBottle(); return true; }
   return false;
 }
@@ -11963,7 +12157,7 @@ function moveToBack(f) {
   if (!backCap()) { toast('Buy a Back Tank in Shop → Upgrades'); return false; }
   if (roomBack() <= 0) { toast(`The back tank is full (${backCap()} fish)`); return false; }
   unpair(f); state.fish = state.fish.filter(x => x !== f);
-  for (const k of ['hide', 'hideGoal', 'hold', 'admire', 'prey', 'climb', 'burrow', 'burrowAt', 'jump', 'emo', 'inspect', '_bv', 'wish', 'gift', 'bask', 'zap', 'camo', 'mJel', 'mPil', 'dvGo']) f[k] = null;
+  for (const k of ['hide', 'hideGoal', 'hold', 'admire', 'prey', 'climb', 'burrow', 'burrowAt', 'jump', 'emo', 'inspect', '_bv', 'wish', 'gift', 'bask', 'zap', 'camo', 'mJel', 'mPil', 'dvGo', 'bwGo']) f[k] = null;
   if (fishCardId === f.id) closeFishCard(); if (selectedId === f.id) selectedId = null;
   state.back.push(f); backView(f).x = clamp(f.x, 30, W - 30); f._bv.show = true;
   { const c = compOn(f); if (c) { c.x = null; c.mom = null; } }   // v17: its companion goes with it
@@ -14349,17 +14543,41 @@ function pfGannet() {                   // v29.1: a gannet (Crim's pictures): wh
   };
   return M;
 }
-function pfBoneworms() {                // a swarm of tiny glowing worms, each one wriggling on its own
-  const M = { x0: -1, x1: 1, y0: -.8, y1: .8, ax: 0, ay: 0, noFlip: true };
+function pfBoneworms() {
+  /* v29.1: redrawn as Crim's Bone Worms (Osedax), to match the tank: a cluster rooted in a piece of whale bone, each a
+     pale stalk with a feathery red plume of branches and little side barbs, a green root where it goes into the bone.
+     o.st from the follow cam: op (how far out each plume is), hs (stalk heights 1-3), sw (sway), xs (where each roots),
+     night (tips glow); there the skeleton's own bone is behind them, so the model's piece of bone is left out.
+     Without it (the Fishdex card) five of them sway, and now and then one snaps in and slowly unfurls again. */
+  const M = { x0: -1.3, x1: 1.3, y0: -.8, y1: .8, ax: 0, ay: 0, noFlip: true, bodyW: 2 };   // wide enough for a cluster of four's plumes
+  const BONE =[[-1.1, .67, .15], [0, .63, .16], [1.1, .67, .15]], HS = [2, 3, 1, 2, 3];
   M.sample = (x, y, o) => {
-    const rm = o.px * .5;
-    for (let i = 0; i < 9; i++) {
-      const a = o.t * (.35 + pfHash(i, 3) * .3) + i * 2.1, cx = Math.cos(a) * .5 * pfHash(i, 1) + (pfHash(i, 5) - .5) * .6, cy = Math.sin(a * 1.2) * .4 * pfHash(i, 2) + (pfHash(i, 6) - .5) * .5;
-      if (Math.abs(x - cx) > .3 || Math.abs(y - cy) > .3) continue;
-      const an = pfHash(i, 7) * 3, P = [];
-      for (let j = 0; j <= 5; j++) { const t = j / 5 - .5, wg = Math.sin(o.t * 4 + i + t * 6) * .05; P.push([cx + t * .4 * Math.cos(an) - wg * Math.sin(an), cy + t * .4 * Math.sin(an) + wg * Math.cos(an), .045 * (1 - (t + .5) * .5)]); }
-      const T = pfTube(P, x, y, rm); if (T) return { k: T.u < .2 ? '#ffffff' : '#9dffcf', L: .9, em: 1, glow: true, ch: pfStroke(T.dx, T.dy) };
+    const st = o.st || {}, n = st.op ? st.op.length : 5, rm = o.px * .5, night = !!st.night;
+    for (let i = 0; i < n; i++) {
+      const xi = st.xs ? st.xs[i] : n === 1 ? 0 : -.72 + i * 1.44 / (n - 1);   // in the follow cam, where each one really roots
+      if (Math.abs(x - xi) > .42 || y > .6) continue;
+      let op; if (st.op) op = st.op[i]; else { const ph = (o.t * .09 + pfHash(i, 4)) % 1; op = ph < .04 ? 1 - ph / .04 : ph < .1 ? 0 : clamp((ph - .1) / .3, 0, 1); }
+      const h = st.hs ? st.hs[i] : HS[i % 5], sw = st.sw ? st.sw[i] : Math.sin(o.t * .55 + i * .4) * .6 + Math.sin(o.t * 1.3 + i) * .25;
+      const e = clamp(op * 1.6, 0, 1), len = (.16 + .1 * h) * e, rx = xi, ry = .5, tx = rx + sw * .12 * e, ty = ry - len;
+      const pe = clamp((op - .3) / .6, 0, 1);
+      if (op > .3) for (let b = 0; b < 7; b++) {   // the plume: branches fanning up from the top, side barbs on each
+        const a = -Math.PI / 2 + (b - 3) * .26 * (.25 + .75 * pe) + sw * .3, L = .26 * (.2 + .8 * pe), ca = Math.cos(a), sa = Math.sin(a);
+        const P = [[tx, ty, .018], [tx + ca * L * .5 + sw * .02, ty + sa * L * .5, .013], [tx + ca * L, ty + sa * L, .007]];
+        const T = pfTube(P, x, y, rm);
+        if (T) { const tip = T.u > .8; return { k: tip ? '#ffb0c0' : '#ff5d80', L: .7 + .2 * (1 - T.n), em: night ? (tip ? 1 : .4) : 0, glow: night && tip, ch: pfStroke(T.dx, T.dy) }; }
+        for (const u of [.45, .7, .9]) for (const s of [-1, 1]) {
+          const bx = tx + ca * L * u, by = ty + sa * L * u, ba = a + s * .65, bl = .06 * pe;
+          const B = pfTube([[bx, by, .007], [bx + Math.cos(ba) * bl, by + Math.sin(ba) * bl, .005]], x, y, rm);
+          if (B) return { k: u > .8 ? '#ffb0c0' : '#ff7a96', L: .65, em: night ? (u > .8 ? 1 : .4) : 0, glow: night && u > .8, ch: pfStroke(B.dx, B.dy) };
+        }
+      } else if (op > .02 && pfEl(x, y, tx, ty - .02, .04 * op / .3 + .015, .05 * op / .3 + .015) < 1) return { k: '#ff7a96', L: .7, em: night ? .6 : 0, glow: night };   // a pulled-in plume: a little red bud
+      if (len > .01) { const S = pfTube([[rx, ry, .032], [(rx + tx) / 2, (ry + ty) / 2, .03], [tx, ty, .028]], x, y, rm);   // the pale stalk, pinker near the top
+        if (S) return { k: S.u > .8 ? '#f3b8c4' : '#ece6da', L: .5 + .3 * Math.sqrt(Math.max(0, 1 - S.n * S.n)), ch: Math.abs(S.dx) < Math.abs(S.dy) * .4 ? '|' : null }; }
+      if (pfEl(x, y, rx, .53, .075, .06) < 1) return { k: '#b8cc74', L: .6 };   // its green root, going into the bone
     }
+    const B = st.op ? null : pfTube(BONE, x, y);   // the piece of bone, pale and porous (the follow cam has the skeleton's own behind them)
+    if (B) { const nz = Math.sqrt(Math.max(0, 1 - B.n * B.n)), pore = pfHash(Math.floor(x * 28), Math.floor(y * 28)) < .14;
+      return { k: '#d9ccb0', L: pfLit(B.nx, B.ny, nz) * (pore ? .55 : 1), ch: pore ? ':' : null }; }
     return null;
   };
   return M;
@@ -14928,7 +15146,8 @@ function fwCritter(kind, it) {
       ...(it.type === 'diver' ? dvCloseSt(it) : {}),   // v29.1: what the Diver is doing (gliding, torch, photo and flash, gauge, pointing, OK, waving)
       ...(it.type === 'duck' ? { under: dkUnder(it.km) || !!(it.km && it.km.k === 'hop' && it.km.t > DK.hop * 0.4) } : {}),   // v29.1: the Duck diving, long and low
       ...(it.type === 'crab' && it.cm ? { walk: /dash|flee|sink/.test(it.cm.k), up: it.cm.k === 'up', pick: it.cm.k === 'pick', tuck: it.cm.tuck > 0, bury: it.cm.bury } : {}),   // v29.1: what the Crab is doing
-      ...(it.type === 'ghostcrab' && it.gm ? { walk: /dash|go|zoom/.test(it.gm.k) } : {}),   // v29.1: the Ghost Crab Captain's legs run when it does
+      ...(it.type === 'ghostcrab' && it.gm ? { walk: /dash|go|zoom/.test(it.gm.k) } : {}),
+      ...(it.type === 'boneworm' ? bwCloseSt(it) : {}),   // v29.1: the Bone Worms of the cluster it's on: how far out each plume is, its height and sway, night glow   // v29.1: the Ghost Crab Captain's legs run when it does
       ...(it.type === 'combjelly' && it.cj ? { open: it.cj.open, stop: it.cj.beat < 0.2, eat: it.cj.k === 'eat', night: nightAmt(LIGHT) > 0.5 } : {}),   // v29.1: the Comb Jelly's lobes, stopped combs, meal, night glow
       ...(it.type === 'whale' && it.wm ? { sing: it.wm.k === 'sing', blow: it.wm.k === 'blow', calf: !!it.calf } : {}),   // v29.1: the Whale singing, blowing, with her calf
       ...(it.type === 'vampsquid' && it.vm ? { pine: it.vm.k === 'pine', open: it.vm.k === 'unpine' || it.vm.k === 'flash' ? 0 : it.vm.open, flash: it.vm.flash, beat: it.vm.fp } : {}) },   // v29.1: the Vampire Squid's cape, pineapple and arm-tip flash
