@@ -1229,6 +1229,41 @@ const otMask = lines => lines.map((l, r) => l.split('').map((ch, c) => {   // fl
 const OT_POSE = {};
 function otPose(flip, head = 'side') { const k = flip + '|' + head; if (!OT_POSE[k]) { const l = otLines(flip, head); OT_POSE[k] = mkVis([l], otMask(l), OT_PAL, OT_PAL.r, {}); } return OT_POSE[k]; }
 const OT_NOSE = [12.5, -0.7];             // its nostrils, at the tip of its beak (in cells from the middle of its letters, facing right)
+/* v29.1: the Sea Turtle's letters (Crim's shape "A", from her green turtle gif): a low olive shell, each plate streaked
+   with tan sunrays \|/, a pale yellow belly, a small round head tiled brown and cream on a short neck, a long front flipper
+   in brown and cream tiles. Smaller and flatter than the Old Turtle. One body; the front flipper in three places (held
+   back still for a glide, sweeping down, coming back up); the head plain, blinking, biting, ducked in, or turned to look
+   at you. Sprites made as needed (stPose). */
+const ST_BODY = [
+  "      _.-~~~~~~-._        ",
+  "   .-'\\|/ \\|/ \\|/`-. .-.  ",
+  " <(__/_\\_/_\\_/_\\__)=(::°> ",
+  "    `-.___________.-'`-'  "];
+const ST_FLIP = { glide: ["    `'   <:=:=:=:-'       ", ""], down: ["    `'        //          ", "             //           "],
+  up: ["    `'          ='        ", ""] };
+const ST_HEAD = { duck: [[1, 19, " .-.  "], [2, 19, "(::°> "], [3, 19, " `-'  "]], look: [[2, 20, '(°:°)'], [3, 21, "`v'"]] };
+const ST_PAL = { o: '#a3965a', t: '#e6c47e', e: '#86793f', p: '#efe2a6', c: '#ecdcae', h: '#b0763f', w: '#ffffff', k: '#d9c48a', f: '#b0763f', F: '#ecdcae', b: '#c9a36a' };
+function stLines(flip, head) {          // the letters for one pose
+  const L = [...ST_BODY, ...ST_FLIP[flip]].map(l => l.padEnd(26).split(''));
+  const put = (r, c, s) => { for (let i = 0; i < s.length; i++) L[r][c + i] = s[i]; };
+  if (head === 'blink' || head === 'rest') put(2, 23, '-');
+  else if (head === 'bite') put(2, 24, '<');   // its beak open on a mouthful
+  else if (ST_HEAD[head]) for (const [r, c, s] of ST_HEAD[head]) put(r, c, s);
+  return L.map(l => l.join(''));
+}
+const stMask = lines => lines.map((l, r) => l.split('').map((ch, c) => {   // olive shell, tan sunrays, pale belly, the head and flipper in tiles
+  if (ch === ' ') return ' ';
+  if (r >= 4) return c < 7 ? 'b' : ch === ':' ? 'F' : 'f';
+  if (r >= 1 && c >= 20 || (r === 2 && c === 19)) { if (ch === ':') return 'h'; if (ch === '°') return 'w'; if (ch === '>' || ch === '<' || ch === 'v') return 'k'; if (r === 2 && ch === '-') return 'h'; return 'c'; }
+  if (ch === '<' || ch === '=') return 'c';
+  if (r === 3) return 'p';
+  if (r === 2) return ch === '_' ? 'e' : ch === '(' || ch === ')' ? 'o' : 't';
+  return '\\|/'.includes(ch) ? 't' : 'o';
+}).join(''));
+const ST_POSE = {};
+function stPose(flip, head = 'side') { const k = flip + '|' + head; if (!ST_POSE[k]) { const l = stLines(flip, head); ST_POSE[k] = mkVis([l], stMask(l), ST_PAL, ST_PAL.o, {}); } return ST_POSE[k]; }
+const ST_NOSE = [11.5, -0.5];             // the tip of its beak (in cells from the middle of its letters, facing right)
+const ST_TANG = mkVis([['}|)']], ['yWy'], { y: '#ffd23f', W: '#ffffff' }, '#ffd23f', {});   // its yellow tang: a crescent tail, the white spine, a round face
 // v29: the Reef Shoal's letters (Crim): a round ball of orange anthias >() with a few pink-violet males }() (his } is his
 // lyre tail). Shapes no other fish uses (Crim: every fish its own glyph). In the tank each fish swims as its own glyph
 // (shoalVisStep); these letters are its Fishdex picture and the size of the ball (where a tap finds it).
@@ -1471,11 +1506,10 @@ function whPose(k) { if (!WH_POSE[k]) { const calf = k.startsWith('calf'), n = c
 /* Visitors. w: spawn weight [day, night] (0 = never). zone: where they travel.
    hint: shown in the Fishdex until you meet them. Each one you tap for the first time adds +2% income. */
 const VIS = {
-  turtle: mkVis([
-    ['  _____    ', ' /_|_|_\\_  ', '(________)°>', "  `'  `'    "],
-    ['  _____    ', ' /_|_|_\\_  ', '(________)°>', "   '`  '`   "]],
-    { '°': '#fff', '>': '#a7c957', '`': '#a7c957', "'": '#a7c957' }, null, '#6a994e',
-    { speed: 0.45, fs: 17, zone: 'mid', name: 'Sea Turtle', w: [10, 2], hint: 'Cruises past in daylight.' }),
+  // v29.1: a green turtle (ST_BODY), Crim's shape "A"; its letters here are its glide (the Fishdex shows that). In the tank it
+  // moves its own way (seaTurtleVisStep): strokes and glides, grazes, scratches its shell, rests by a ledge, pops up to breathe.
+  turtle: { R: ['glide', 'down'].map(f => stPose(f).R[0]), L: ['glide', 'down'].map(f => stPose(f).L[0]),
+    speed: 0.45, fs: 10, zone: 'mid', bob: 4, name: 'Sea Turtle', w: [10, 2], hint: 'Cruises past in daylight.' },
   // v29.1: redrawn from Crim's pictures (RAY_ART); its letters here are its glide (the Fishdex shows that). In the tank it
   // moves its own way (rayVisStep): glides low with rippling edges, stirs up sand to feed, buries itself, bolts when tapped.
   ray: { R: [rayPose('glide').R[0]], L: [rayPose('glide').L[0]],
@@ -1570,7 +1604,7 @@ const VIS_KEYS = Object.keys(VIS);
 const VIS_LORE = {
   shoal: 'Anthias: orange-gold females, and a few pink-purple males with one long spine on the back fin. They wheel over the reef as one ball, dart out to snap up drifting plankton, and dive into the coral the moment anything startles them. They only come back when a reef is truly alive again.',
   oldturtle: 'The very old turtle from the Reef Fund council. Nobody knows quite how old it is, and in all that time it has never once voted. These days it mostly naps on the sand, comes up now and then for a long slow breath, and lets two little cleaner fish tidy its barnacles.',
-  turtle: 'An old traveler passing through on its long journey between oceans.', ray: 'A blue-spotted ray that glides just above the sand, waves rippling along the edges of its disc. It fans the sand to dig out crabs and worms, and sometimes buries itself until only its eye and tail show. Tap it and it bolts off in a puff of sand, then hides under the sand nearby.',
+  turtle: 'A green turtle passing through on its long journey between oceans. It grazes on your plants, glides with its front flippers held out like wings, and pops up for a quick breath. Sometimes it rubs its shell on a rock, tucks under a ledge for a rest, or comes up to the glass to look at you, while a yellow tang or two nibble the algae off its shell. Tap it and it ducks and darts off a short way, then glides on nearby.', ray: 'A blue-spotted ray that glides just above the sand, waves rippling along the edges of its disc. It fans the sand to dig out crabs and worms, and sometimes buries itself until only its eye and tail show. Tap it and it bolts off in a puff of sand, then hides under the sand nearby.',
   crab: 'Always in a hurry, always sideways: a green shore crab that scuttles in quick bursts, then freezes. It stops to pick at the sand, its eyes pop down and up on their stalks, and now and then it digs itself in backwards until only its eyes show. Tap it and it raises its claws at you, then digs in close by.', octopus: 'Eight arms, three hearts, and strong opinions about your decorations. Resting, it turns pale and bumpy to match the sand; startle it and it flushes dark red. It likes to pick up little treasures and carry them around.',
   jelly: 'No brain, no worries. It squeezes its bell to bob upward, then sinks slowly while the water carries it. The four pink rings showing through its dome are where it makes its eggs.', otter: 'Floats on its back with a favorite shell on its chest. It dives to the sand for a snack, cracks it open on a rock, then grooms and rolls over and over to keep its thick fur dry. Mums carry their pup on their chest. Living the good life.',
   duck: 'Calm on top, paddling like crazy underneath. A goldeneye: it dives with a little hop, swims down on its feet alone, and pops back up like a cork.', combjelly: 'Rows of tiny hairs scatter light into rainbows as it drifts.',
@@ -5393,10 +5427,11 @@ function updateWorld(dt) {
   if (visitorT <= 0) { visitorT = rand(70, 200); if (visitors.length < 2) spawnVisitor(); }
   for (const v of visitors) {
     const V = VIS[v.type]; v.t += dt;
-    if (!v.loop && v.loops > 0 && v.type !== 'octopus' && v.type !== 'dugong' && v.type !== 'oldturtle' && v.type !== 'shoal' && v.type !== 'jelly' && v.type !== 'manta' && v.type !== 'ray' && v.type !== 'gannet' && v.type !== 'anglerfish' && v.type !== 'otter' && v.type !== 'vampsquid' && v.type !== 'crab' && v.type !== 'ghostcrab' && v.type !== 'duck' && v.type !== 'whale') startVisitorLoop(v, V);
+    if (!v.loop && v.loops > 0 && v.type !== 'octopus' && v.type !== 'dugong' && v.type !== 'oldturtle' && v.type !== 'shoal' && v.type !== 'jelly' && v.type !== 'manta' && v.type !== 'ray' && v.type !== 'gannet' && v.type !== 'anglerfish' && v.type !== 'otter' && v.type !== 'vampsquid' && v.type !== 'crab' && v.type !== 'ghostcrab' && v.type !== 'duck' && v.type !== 'whale' && v.type !== 'turtle') startVisitorLoop(v, V);
     if (v.type === 'octopus') octoVisStep(v, dt);   // v29: it swims its own way (jet pulses, settling; a tap makes it dart)
     else if (v.type === 'dugong') dugongVisStep(v, dt);   // v29: grazes, leaves trails, rises to breathe, keeps its little golden fish
     else if (v.type === 'oldturtle') oldTurtleVisStep(v, dt);   // v29: strokes and glides, rises to breathe, naps on the sand, keeps two cleaner fish
+    else if (v.type === 'turtle') seaTurtleVisStep(v, dt);   // v29.1: a green turtle: strokes and glides, grazes, scratches its shell, rests by a ledge, pops up to breathe; ducks and darts when tapped
     else if (v.type === 'shoal') shoalVisStep(v, dt);   // v29: a ball of anthias that wheels and pulses, snaps up plankton, dives into the coral when tapped
     else if (v.type === 'jelly') jellyVisStep(v, dt);   // v29: pulses up, sinks slowly, drifts with the water; a tap sets off a few quick pulses
     else if (v.type === 'manta') mantaVisStep(v, dt);   // v29.1: wing beats and glides, barrel-rolls through plankton, comes to the glass
@@ -9877,6 +9912,162 @@ function drawOldTurtleVisitor(v) {
     ctx.fillStyle = '#7fd3ff'; ctx.fillText('=-', x + (R ? ecw : 0), y);
   }
 }
+/* v29.1: the Sea Turtle (Crim, from her green turtle gifs). It swims in a few strong strokes of its front flippers, then a
+   long glide with them held still. Every few seconds it picks something to do: swims down to a plant (or the sand) and
+   grazes, nose tipped down, taking bites; backs up against a rock or decoration and rubs its shell on it; or tucks in beside
+   a ledge and rests a while, eyes shut. Once a visit it pops up for a quick breath (straight up, a gulp, straight back
+   down), and once it comes to the glass and turns its head to look at you. One or two yellow tang ride along over its
+   shell, dipping to nibble it. A tap makes it duck its head in and dart off with two quick strokes, the tang scattering,
+   then glide on nearby (no loop); it stays while you keep tapping. */
+const STC = { life: [55, 80], decide: [5, 9], stroke: [2.5, 4], glide: [3, 6], go: 1.25, goMax: 14, inK: 3,
+  graze: [6, 10], grazes: 2, rub: [4, 6], rest: [8, 14], breatheAt: [10, 24], gulp: 0.9, glassAt: [16, 32], glassFor: 2.8, glassK: 1.1,
+  duck: 0.45, dart: 1.3, dartK: 3.2, grazeTilt: 0.32, riseTilt: -0.75, tangFs: 10 };
+function stPt(v, P, tilt = v.tilt || 0) {   // a point on it (in cells from its middle, facing right) in the tank, tilted
+  const fs = visFs(VIS.turtle), px = v.dir * P[0] * cwAt(fs), py = P[1] * lhAt(fs), a = tilt * v.dir;
+  return [v.x + px * Math.cos(a) - py * Math.sin(a), v.y + px * Math.sin(a) + py * Math.cos(a)];
+}
+function stGoal(v, k) {                 // where it swims to for a habit: [x, y, dir, tilt], or null if there's nowhere to go
+  const fs = visFs(VIS.turtle), lh = lhAt(fs), cw = cwAt(fs), half = v.w / 2, lo = W * 0.1 + half * 0.5, hi = W * 0.9 - half * 0.5;
+  const near = L => L.filter(it => it.z !== 3).sort((a, b) => Math.abs(itemBox(a).x - v.x) - Math.abs(itemBox(b).x - v.x)).slice(0, 3);
+  if (k === 'graze') {                  // its beak at a plant (or the sand), nose tipped down
+    const ps = near(state.plants), p = ps.length ? pick(ps) : null, a = STC.grazeTilt;
+    let px, py;
+    if (p) { const b = itemBox(p); px = b.x; py = clamp(lerp(b.y0, b.y1, rand(0.25, 0.6)), surfY + 70, sandY - 12); }
+    else { px = clamp(v.x + v.dir * rand(60, 160) * UK, W * 0.15, W * 0.85); py = duneY(px) - 4; }
+    const d = px >= v.x ? 1 : -1, ox = ST_NOSE[0] * cw, oy = ST_NOSE[1] * lh;
+    const x = px - d * (ox * Math.cos(a) - oy * Math.sin(a)), y = py - (ox * Math.sin(a) + oy * Math.cos(a));
+    return [clamp(x, lo, hi), Math.min(y, duneY(x) - 1.6 * lh), d, a];
+  }
+  const ds = coverSpots().filter(d => d.z !== 3), D = ds.length ? ds : state.decor.filter(d => d.z !== 3 && !DECOR[d.type].hidden && !isCurio(d));
+  if (!D.length) return null;
+  const b = itemBox(near(D)[0] || D[0]);
+  if (k === 'rub') {                    // its back end against the side of it, at about half its height
+    let s = v.x >= b.x ? 1 : -1; if (b.x + s * (b.w / 2 + half * 0.8) > hi || b.x + s * (b.w / 2 + half * 0.8) < lo) s = -s;
+    return [clamp(b.x + s * (b.w / 2 + half * 0.8), lo, hi), clamp(lerp(b.y0, b.y1, 0.45), surfY + 60, duneY(b.x) - 1.8 * lh), s, 0];
+  }
+  // 'rest': on the sand, its head tucked in against the foot of it
+  let s = v.x >= b.x ? 1 : -1; if (b.x + s * (b.w / 2 + half * 0.6) > hi || b.x + s * (b.w / 2 + half * 0.6) < lo) s = -s;
+  const x = clamp(b.x + s * (b.w / 2 + half * 0.6), lo, hi);
+  return [x, duneY(x) - 1.75 * lh, -s, 0.04];
+}
+function seaTurtleVisStep(v, dt) {
+  const V = VIS.turtle, sp = visSp(V), fs = visFs(V), lh = lhAt(fs), cw = cwAt(fs), k = dt * 60;
+  const m = v.sm || (v.sm = { k: 'swim', t: 0, beat: 'stroke', bt: rand(...STC.stroke), next: rand(...STC.decide), cy: clamp(v.y, surfY + 90, sandY - 100),
+    grazes: 0, breatheAt: rand(...STC.breatheAt), glassAt: rand(...STC.glassAt), sc: 1 });
+  if (v.life == null) { v.life = rand(...STC.life); v.tilt = 0; v.vx = sp * STC.inK;
+    v.tg = Array.from({ length: Math.random() < 0.5 ? 2 : 1 }, (_, i) => ({ ph: rand(0, 6), ox: i ? rand(-1, 4) : rand(-6, -2), x: v.x, y: v.y - 3 * lh, j: rand(0.8, 1.2), mv: rand(2, 5) })); }
+  const hw = Math.min(v.w * 0.5, W * 0.4);
+  if (v.x - hw > 0 && v.x + hw < W) v.inside = true;
+  const staying = v.stay && T < v.stay, leaving = v.t > v.life && !staying;
+  m.t += dt;
+  if (v.loops > 0) { v.loops = 0; m.k = 'duck'; m.t = 0; m.goal = null; m.scat = T + 2.5; }   // tapped: head in, then away
+  const free = m.k === 'swim' || m.k === 'duck' || m.k === 'dart';
+  if (!leaving && v.inside && free) { if (v.x - hw < W * 0.02 && v.dir < 0) v.dir = 1; else if (v.x + hw > W * 0.98 && v.dir > 0) v.dir = -1; }
+  let tilt = 0, vx = sp, ty = m.cy, dyMax = 0.8, sc = 1;
+  if (!v.inside) vx = sp * STC.inK;     // swims in briskly (at its cruising pace it took ages to arrive)
+  else if (m.k === 'swim') {            // strokes, then a glide
+    if ((m.bt -= dt) <= 0) { m.beat = m.beat === 'stroke' ? 'glide' : 'stroke'; m.bt = rand(...(m.beat === 'stroke' ? STC.stroke : STC.glide)); }
+    vx = m.beat === 'stroke' ? sp * 1.2 : sp * 0.7;
+    ty = m.cy + Math.sin(v.t * 0.7 + v.ph) * V.bob * UK;
+    if (!leaving && m.t > m.next && v.x > W * 0.15 && v.x < W * 0.85) {
+      m.t = 0; m.next = rand(...STC.decide);
+      let pick_ = null;
+      if (!m.breathed && v.t > m.breatheAt) pick_ = 'rise';
+      else if (!m.glassed && v.t > m.glassAt) pick_ = 'glass';
+      else {
+        const opts = [['swim', 2]];
+        if (m.grazes < STC.grazes) opts.push(['graze', 3]);
+        if (!m.rubbed) opts.push(['rub', 1.5]);
+        if (!m.rested) opts.push(['rest', lerp(2.2, 1, LIGHT)]);
+        let r = Math.random() * opts.reduce((a, o) => a + o[1], 0); for (const [o, w] of opts) { r -= w; if (r <= 0) { pick_ = o; break; } }
+      }
+      if (pick_ === 'rise') { m.k = 'rise'; m.breathed = true; }
+      else if (pick_ === 'glass') { m.k = 'glass'; m.glassed = true; }
+      else if (pick_ && pick_ !== 'swim') {
+        const g = stGoal(v, pick_);
+        if (g) { m.k = 'go'; m.goal = g; m.then = pick_; if (pick_ === 'graze') m.grazes++; else if (pick_ === 'rub') m.rubbed = true; else m.rested = true; }
+      }
+    }
+  } else if (m.k === 'go') {            // swims over to its spot, then turns to face the right way
+    const [gx, gy, gd, ga] = m.goal, dx = gx - v.x, close = Math.abs(dx) < 5 * UK && Math.abs(gy - v.y) < 5 * UK;
+    if (Math.abs(dx) > 3 * UK) v.dir = dx > 0 ? 1 : -1;
+    vx = clamp(Math.abs(dx) * 0.05, 0.1, sp * STC.go); ty = gy; dyMax = 1;
+    tilt = clamp((gy - v.y) / 200, -0.3, 0.3);
+    if (close || m.t > STC.goMax) { v.dir = gd; m.k = m.then; m.t = 0; m.dur = rand(...(STC[m.then] || [6, 9])); m.bite = 0; }
+  } else if (m.k === 'graze' || m.k === 'rub' || m.k === 'rest') {
+    const [gx, gy, , ga] = m.goal; vx = 0; ty = gy; tilt = ga;
+    v.x += (gx - v.x) * Math.min(1, dt * 2);   // holds its spot (the rub rocks it to and fro)
+    if (m.k === 'graze' && (m.bite -= dt) <= 0) {   // a bite: a few shreds drift off
+      m.bite = rand(0.5, 0.9); const [nx, ny] = stPt(v, ST_NOSE);
+      for (let i = 0; i < 2; i++) parts.push({ x: nx + rand(-3, 3), y: ny + rand(-2, 2), vy: -rand(0.05, 0.2), vx: rand(-0.25, 0.25), ch: pick(['·', ',', "'"]), color: '#8fd17a', t: 0, life: rand(0.8, 1.4), glow: follow ? 1 : 0 });
+    }
+    if (m.k === 'rub') {
+      v.x += v.dir * Math.sin(m.t * 7) * 0.5 * UK * k; tilt = 0.09 * Math.sin(m.t * 3.5);
+      if (Math.random() < dt * 4) { const [bx, by] = stPt(v, [-9, -1.5]); parts.push({ x: bx, y: by, vy: -rand(0.05, 0.25), vx: -v.dir * rand(0, 0.3), ch: '·', color: '#d8c89a', t: 0, life: 0.9 }); }
+    }
+    if (m.k === 'rest' && (m.bub = (m.bub ?? rand(2, 4)) - dt) <= 0) { m.bub = rand(3, 6); const [nx, ny] = stPt(v, ST_NOSE); spawnBubble(nx, ny, 0); }
+    if (m.t > m.dur || (leaving && m.k !== 'rest') || (leaving && m.t > 3)) { m.k = 'swim'; m.t = 0; m.next = rand(...STC.decide); m.beat = 'stroke'; m.bt = rand(...STC.stroke); m.goal = null; v.vx = sp * 0.6; }
+  } else if (m.k === 'rise') {          // a quick breath: straight up until its beak breaks the surface
+    tilt = STC.riseTilt; vx = sp * 0.9; dyMax = 1.7;
+    const [, ny] = stPt(v, ST_NOSE); ty = v.y + (surfY + 1 - ny);
+    if (ny <= surfY + 4 && Math.abs(v.tilt - tilt) < 0.1) { m.k = 'gulp'; m.t = 0; const [nx] = stPt(v, ST_NOSE); disturb(nx, surfY + 3, 1.8, 2.5); Snd.bubble(0.9); }
+  } else if (m.k === 'gulp') {
+    tilt = STC.riseTilt * 0.85; vx = sp * 0.2;
+    const [nx, ny] = stPt(v, ST_NOSE); ty = v.y + (surfY + 2 - ny);
+    if (Math.random() < dt * 6) parts.push({ x: nx + rand(-3, 3), y: surfY - 2, vy: -rand(0.2, 0.45), vx: rand(-0.2, 0.2), ch: '·', color: '#e8f6ff', t: 0, life: rand(0.4, 0.8), glow: follow ? 1 : 0 });
+    if (m.t > STC.gulp) { m.k = 'down'; m.t = 0; }
+  } else if (m.k === 'down') {          // and straight back down
+    tilt = 0.45; vx = sp; dyMax = 1.6;
+    if (Math.abs(v.y - m.cy) < 8) { m.k = 'swim'; m.t = 0; m.next = rand(...STC.decide); }
+  } else if (m.k === 'glass') {         // comes to the glass and looks at you
+    vx = sp * 0.15; sc = STC.glassK; ty = v.y;
+    if (m.t > STC.glassFor) { m.k = 'swim'; m.t = 0; m.next = rand(...STC.decide); }
+  } else if (m.k === 'duck') {          // tapped: pulls its head in
+    vx = sp * 0.3; ty = v.y;
+    if (m.t > STC.duck) { m.k = 'dart'; m.t = 0; if (v.x < W * 0.25) v.dir = 1; else if (v.x > W * 0.75) v.dir = -1; m.cy = clamp(v.y + rand(-30, 30) * UK, surfY + 90, sandY - 100); }
+  } else if (m.k === 'dart') {          // two quick strokes away, then it glides on
+    vx = sp * STC.dartK * (1 - 0.5 * m.t / STC.dart); dyMax = 1.2;
+    if (m.t > STC.dart) { m.k = 'swim'; m.t = 0; m.beat = 'glide'; m.bt = rand(...STC.glide); m.next = rand(...STC.decide); }
+  }
+  m.sc += (sc - m.sc) * Math.min(1, dt * 3);
+  v.tilt += (tilt - v.tilt) * Math.min(1, dt * (m.k === 'rise' || m.k === 'down' ? 2.6 : 1.6));
+  v.vx += (vx - v.vx) * Math.min(1, dt * (m.k === 'dart' ? 4 : 0.9));
+  if (m.k !== 'graze' && m.k !== 'rub' && m.k !== 'rest') v.x += v.dir * v.vx * (staying && m.k === 'swim' ? 0.6 : 1) * k;
+  const dy = clamp((ty - v.y) * Math.min(1, dt * (m.k === 'swim' ? 1 : 2.2)), -dyMax * UK * k, dyMax * UK * k); v.y += dy;
+  // the tang: each keeps to its own spot over the shell, dipping to nibble it; a tap scatters them for a moment
+  const scat = m.scat > T;
+  for (const e of v.tg) {
+    if ((e.mv -= dt) <= 0) { e.mv = rand(2.5, 5); e.ox = clamp(e.ox + rand(-3, 3), -6, 4); }
+    let [gx, gy] = stPt(v, [e.ox, -2.9 + 0.5 * Math.max(0, Math.sin(T * 1.8 * e.j + e.ph))]);
+    if (scat) { gx += Math.sin(e.ph * 5) * cw * 6; gy -= lh * (2.5 + e.j); }
+    gx += Math.sin(T * 1.1 * e.j + e.ph) * cw * 0.5;
+    const f = Math.min(1, dt * (scat ? 4 : 2.4) * e.j); e.x += (gx - e.x) * f; e.y += (gy - e.y) * f;
+  }
+}
+function stHead(v) {                    // which way its head is now
+  const m = v.sm || {};
+  if (m.k === 'duck' || (m.k === 'dart' && m.t < 0.5)) return 'duck';
+  if (m.k === 'rest') return 'rest';
+  if (m.k === 'glass' && m.t > 0.4 && m.t < STC.glassFor - 0.3) return 'look';
+  if (m.k === 'graze') return (m.t * 2.6) % 1 < 0.45 ? 'bite' : 'side';
+  return (v.t + v.ph * 3) % 5.5 < 0.15 ? 'blink' : 'side';
+}
+function stFlip(v) {                    // where its front flipper is now
+  const m = v.sm || {};
+  if (/graze|rub|rest|glass|gulp|duck/.test(m.k) || (m.k === 'swim' && m.beat === 'glide')) return 'glide';
+  const p = (v.t * (m.k === 'dart' ? 1.6 : m.k === 'rise' || m.k === 'down' || !v.inside ? 1.1 : 0.8)) % 1;
+  return p < 0.35 ? 'up' : p < 0.7 ? 'down' : 'glide';
+}
+function drawSeaTurtleVisitor(v) {
+  const V = VIS.turtle, fs = visFs(V), m = v.sm || {}, a = stPose(stFlip(v), stHead(v)), [gx, gy] = gradAt(v.x, v.y), sc = m.sc || 1;
+  ctx.save(); ctx.translate(v.x + gx, v.y + gy); ctx.rotate((v.tilt || 0) * v.dir); if (sc !== 1) ctx.scale(sc, sc);
+  drawArt(v.dir > 0 ? a.R[0] : a.L[0], 0, 0, fs, 1, null, 0, FISH_EDGE); ctx.restore();
+  if (!v.tg) return;
+  const tf = STC.tangFs * UK, ta = v.dir > 0 ? ST_TANG.R[0] : ST_TANG.L[0];
+  for (const e of v.tg) drawArt(ta, e.x + gx, e.y + gy, tf, 1, null, 0, FISH_EDGE);
+}
+// what the Sea Turtle is doing, for its close-up (the follow cam)
+const stCloseSt = v => { const m = v.sm || {}, h = stHead(v); return { glide: stFlip(v) === 'glide', graze: m.k === 'graze', bite: h === 'bite', rest: m.k === 'rest', duck: h === 'duck', look: h === 'look', blink: h === 'blink', tang: v.tg ? v.tg.length : 0 }; };
 /* v29.1: the Manta Ray (Crim, from her manta pictures). It flies through the middle water in slow beats: a few heavy
    strokes of its wings, then a long glide. Once or twice a visit a little cloud of plankton drifts up ahead of it: it
    unrolls its horn fins, opens its mouth and somersaults backwards through the cloud two to four times (belly up at the
@@ -10811,6 +11002,7 @@ function drawVisitor(v) {
   if (v.type === 'octopus') { drawOctoVisitor(v); return; }
   if (v.type === 'dugong') { drawDugongVisitor(v); return; }
   if (v.type === 'oldturtle') { drawOldTurtleVisitor(v); return; }
+  if (v.type === 'turtle') { drawSeaTurtleVisitor(v); return; }
   if (v.type === 'shoal') { drawShoalVisitor(v); return; }
   if (v.type === 'jelly') { drawJellyVisitor(v); return; }
   if (v.type === 'manta') { drawMantaVisitor(v); return; }
@@ -13109,24 +13301,55 @@ function pfGlassWorm() {                // a phantom midge larva: see-through, w
 const PF_HIKERS = { bladder: () => pfSnail('#d4a373', '#b8a48c'), scud: pfScud, hydra: pfHydra, brittle: pfBrittle, seed: pfSeedShrimp, glassworm: pfGlassWorm };
 
 /* ---- visitors ---- */
-function pfTurtle() {                   // a sea turtle: a domed shell in scutes, a scaly head, flippers sweeping like wings
-  const SH = '#6a994e', SK = '#a7c957', M = { x0: -1.15, x1: 1.35, y0: -.65, y1: .75, ax: .1, ay: 0 };
+/* v29.1: the Sea Turtle up close (Crim's green turtle, from her gif): a low smooth olive shell, each plate streaked with
+   tan sunrays from its middle, dark seams between; a pale yellow belly plate; a small round head tiled brown with cream
+   lines, a short pale beak; long front flippers tiled the same way, in strokes or held out still for a glide; one or two
+   yellow tang nibbling the shell. o.st (from the tank): glide, graze (head down, bite), rest (eyes shut, flippers back),
+   duck (head pulled in), look, blink, tang (how many). */
+function pfTurtle() {
+  const OL = '#9a8d50', OLD = '#857a42', RAY = '#e4c27c', SEAM = '#5c5330', SKIN = '#ecdcae', TILE = '#a8703f', TILE2 = '#93603a', BEL = '#efe2a6';
+  const M = { x0: -1.2, x1: 1.4, y0: -.7, y1: .95, ax: .1, ay: 0 };
+  const SCX = -.1, SCY = .18, SRX = .8, SRY = .5;                  // the shell: lower and flatter than the Old Turtle's
+  const top = x => SCY - SRY * Math.sqrt(Math.max(0, 1 - ((x - SCX) / SRX) ** 2));
+  const TANG = [[-.4, .4], [.18, 2.6]];                            // the tang: where over the shell, their own beat
+  const tile = (u, v, n, m) => { const gu = u * n, gv = v * m + (Math.floor(gu) & 1) * .5; return Math.max(Math.abs(gu - Math.round(gu)), Math.abs(gv - Math.round(gv))) > .36; };   // the cream lines between tiles
   M.sample = (x, y, o) => {
-    const rm = o.px * .5, st = Math.sin(o.t * 1.3);
-    { const eh = pfEye(x, y, 1.08, -.1, .055, o, '#2b2b1a'); if (eh) return eh; }
-    { const b = pfBlob(x, y, 1.0, -.03, .26, .17, SK); if (b) { if (x > 1.12 && y > .0 && y < .04) return { k: '#3c4a22', L: .5, ch: '-' }; if (pfHash(Math.floor(x * 16), Math.floor(y * 16)) > .7) b.k = [SK, .4, '#4f6b2a']; return b; } }
-    { const h = pfArm([[.55, .05, .14], [.85, .0, .12]], x, y, [SK, .2, '#6b8f3a']); if (h) return h; }   // neck
-    { const a = 2.3 + st * .6, f = pfLeaf(x, y, .35, .12, a, .85, .15); if (f) return { k: [SK, .3 * Math.abs(f.v), '#556b2f'], L: .55 + .35 * (1 - Math.abs(f.v)), ch: Math.abs(f.v) > .7 ? pfStroke(Math.cos(a), Math.sin(a)) : null, fin: true }; }
-    { const f = pfLeaf(x, y, -.55, .2, 2.6 - st * .3, .4, .12); if (f) return { k: SK, L: .6 + .3 * (1 - Math.abs(f.v)), fin: true }; }
-    const sy = y + .05;
-    if (sy < .22 && pfEl(x, sy, -.08, .22, .78, .7) < 1) {          // the shell
-      const nx = (x + .08) / .78, ny = (sy - .22) / .7, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
-      const gx = x / .26, cx = Math.round(gx), gy = sy / .22 + (cx & 1) * .5, cy = Math.round(gy), ex = Math.abs(gx - cx), ey = Math.abs(gy - cy), edge = Math.max(ex, ey) > .42;
-      return { k: edge ? [SH, .55, '#2d4a1e'] : pfHash(cx, cy) > .5 ? SH : [SH, .2, '#c9a227'], L: pfLit(nx, ny, nz) * (edge ? .7 : 1), ch: edge && nz > .2 ? (ex > ey ? '|' : '-') : null, sp: .25 * Math.exp(-(((nx + .2) ** 2 + (ny + .7) ** 2) / .06)) };
+    const t = o.t, st = o.st || {}, rest = !!st.rest, graze = !!st.graze, duck = !!st.duck, glide = st.glide ?? Math.sin(t * .3) > .3;
+    const shut = rest || !!st.blink || (t % 8) < .15, nT = st.tang ?? 2, sw = glide || rest ? 0 : Math.sin(t * 1.4);
+    const HX = duck ? .86 : 1.0, HY = graze ? .1 : -.04, HR = .19, EX = HX + .07, EY = HY - .05;   // its small round head, and its eye
+    for (let i = 0; i < Math.min(2, nT); i++) {                     // a tang: a yellow disc with a white spine by its tail
+      const [cx, ph] = TANG[i], fx = cx + .05 * Math.sin(t * 1.1 + ph), fy = top(cx) - .15 + .07 * Math.abs(Math.sin(t * 1.8 + ph));
+      if (Math.hypot(x - (fx + .04), y - (fy - .02)) < .016) return { k: '#3a3020', L: .9 };
+      const b = pfBlob(x, y, fx, fy, .085, .07, '#ffd23f'); if (b) { if (Math.abs(x - (fx - .066)) < .01) return { k: '#ffffff', L: 1 }; return b; }
+      const tl = pfLeaf(x, y, fx - .075, fy, Math.PI + .3 * Math.sin(t * 6 + ph), .06, .05, .3); if (tl) return { k: '#f2c230', L: .85, fin: true };
     }
-    if (sy >= .22 && sy < .38 && Math.abs(x + .08) < .76 * Math.sqrt(Math.max(0, 1 - ((sy - .22) / .18) ** 2))) return { k: '#e9d8a6', L: .7, ch: ((x * 10 + 20) | 0) % 3 === 0 ? '|' : null };   // the pale belly plate
-    { const f = pfLeaf(x, y, .2, .25, 2.0 + st * .5, .5, .11); if (f) return { k: [SK, .35, '#3c4a22'], L: .45, fin: true }; }   // the far flipper
-    return pfArm([[-.8, .25, .06], [-1.08, .32, .015]], x, y, SK);   // tail
+    if (!shut) { const e = pfEye(x, y, EX, EY, st.look ? .055 : .045, o, '#2b1d10'); if (e) return e; }
+    else if (Math.abs(y - EY) < .016 && Math.abs(x - EX) < .05) return { k: '#5a3a20', L: .7, ch: '-' };
+    { const nx = (x - HX) / HR, ny = (y - HY) / (HR * .85);
+      if (nx * nx + ny * ny < 1) {
+        const nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)), L = .3 + .75 * pfLit(nx, ny, nz);
+        if (st.bite && nx > .35 && Math.abs(ny - .35) < .13) return { k: '#4a3020', L: .6, ch: '<' };   // its beak open on a mouthful
+        if (nx > .72 && ny > -.2) return { k: '#d9c48a', L };                                         // the beak
+        if (ny > .45) return { k: [SKIN, .15, '#c9b98f'], L };                                         // the jaw
+        if (Math.hypot(x - EX, y - EY) < .075) return { k: SKIN, L };                                  // pale round the eye
+        const gx = x * 11, cx = Math.round(gx), gy = y * 11 + (cx & 1) * .5, cy = Math.round(gy), edge = Math.max(Math.abs(gx - cx), Math.abs(gy - cy)) > .36;
+        return { k: edge ? SKIN : pfHash(cx, cy) > .5 ? TILE : TILE2, L };                             // brown tiles, cream between
+      } }
+    { const h = pfArm([[.55, .07, .14], [HX - .12, HY + .03, .12]], x, y, [SKIN, .2, '#c9b98f']); if (h) return h; }   // the neck
+    { const a = rest ? 2.95 : glide ? 2.65 : 2.35 + sw * .45, f = pfLeaf(x, y, .4, .22, a, 1.0, .15, .5);   // the near front flipper
+      if (f) return { k: tile(f.u, f.v, 12, 2.6) ? SKIN : pfHash(Math.floor(f.u * 12), Math.floor(f.v * 3)) > .5 ? TILE : TILE2, L: .5 + .4 * (1 - Math.abs(f.v)), fin: true }; }
+    { const f = pfLeaf(x, y, -.62, .22, rest ? 3.05 : 2.75 - sw * .15, .34, .1); if (f) return { k: tile(f.u, f.v, 5, 2) ? SKIN : TILE, L: .55 + .3 * (1 - Math.abs(f.v)), fin: true }; }   // the back flipper
+    if (y < SCY && pfEl(x, y, SCX, SCY, SRX, SRY) < 1) {                // the shell
+      const nx = (x - SCX) / SRX, ny = (y - SCY) / SRY, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny)), L = pfLit(nx, ny, nz);
+      if (nx * nx + ny * ny > .88) return { k: [OL, .35, '#c9bb7a'], L, ch: Math.floor((x + 2) * 14) % 2 ? null : '|' };   // the little plates round the rim
+      const gx = (x - SCX) / .3, cx = Math.round(gx), gy = y / .22 + (cx & 1) * .5, cy = Math.round(gy), dx = gx - cx, dy = gy - cy;
+      if (Math.max(Math.abs(dx), Math.abs(dy)) > .44) return { k: SEAM, L: L * .9, ch: nz > .2 ? (Math.abs(dx) > Math.abs(dy) ? '|' : '-') : null };   // the seams
+      const r = Math.hypot(dx, dy), ray = r > .1 && Math.abs(Math.sin(Math.atan2(dy, dx) * 4 + cx)) < .3;   // sunrays fanning out from each plate's middle
+      return { k: ray ? [OL, .7, RAY] : pfHash(cx, cy) > .5 ? OL : OLD, L, sp: .2 * Math.exp(-(((nx + .2) ** 2 + (ny + .7) ** 2) / .06)) };
+    }
+    if (y >= SCY && y < SCY + .14 && Math.abs(x - SCX) < SRX * .95 * Math.sqrt(Math.max(0, 1 - ((y - SCY) / .16) ** 2))) return { k: BEL, L: .75, ch: ((x * 10 + 20) | 0) % 3 === 0 ? '|' : null };   // the pale belly plate
+    { const f = pfLeaf(x, y, .2, .25, glide || rest ? 2.7 : 2.0 + sw * .5, .5, .11); if (f) return { k: [TILE, .35, '#3c2a18'], L: .45, fin: true }; }   // the far flipper
+    return pfArm([[-.82, .24, .05], [-1.05, .3, .015]], x, y, SKIN);   // the tail
   };
   return M;
 }
@@ -14251,12 +14474,13 @@ function fwCritter(kind, it) {
       bury: it.rm ? it.rm.bury : 0,   // v29.1: how far under the sand the Stingray is
       gulp: !!(it.am && (it.am.k === 'lunge' || it.am.k === 'chew')), lit: it.am ? it.am.light : 1,   // v29.1: the Anglerfish's mouth shut on a catch, how bright its lure is
       ...(it.type === 'otter' ? soCloseSt(it) : {}),   // v29.1: what the Sea Otter is doing (rock, doze, pup, kelp, belly down)
+      ...(it.type === 'turtle' ? stCloseSt(it) : {}),   // v29.1: what the Sea Turtle is doing (gliding, grazing, resting, ducked, looking, its tang)
       ...(it.type === 'duck' ? { under: dkUnder(it.km) || !!(it.km && it.km.k === 'hop' && it.km.t > DK.hop * 0.4) } : {}),   // v29.1: the Duck diving, long and low
       ...(it.type === 'crab' && it.cm ? { walk: /dash|flee|sink/.test(it.cm.k), up: it.cm.k === 'up', pick: it.cm.k === 'pick', tuck: it.cm.tuck > 0, bury: it.cm.bury } : {}),   // v29.1: what the Crab is doing
       ...(it.type === 'ghostcrab' && it.gm ? { walk: /dash|go|zoom/.test(it.gm.k) } : {}),   // v29.1: the Ghost Crab Captain's legs run when it does
       ...(it.type === 'whale' && it.wm ? { sing: it.wm.k === 'sing', blow: it.wm.k === 'blow', calf: !!it.calf } : {}),   // v29.1: the Whale singing, blowing, with her calf
       ...(it.type === 'vampsquid' && it.vm ? { pine: it.vm.k === 'pine', open: it.vm.k === 'unpine' || it.vm.k === 'flash' ? 0 : it.vm.open, flash: it.vm.flash, beat: it.vm.fp } : {}) },   // v29.1: the Vampire Squid's cape, pineapple and arm-tip flash
-    rot: it.type === 'dugong' || it.type === 'oldturtle' || it.type === 'manta' || it.type === 'ray' || it.type === 'otter' || it.type === 'duck' || it.type === 'whale' ? (it.tilt || 0) * (it.dir || 1) : 0 };   // v29: the Dugong, the Old Turtle (and the Manta's rolls) tilt as in the tank
+    rot: it.type === 'dugong' || it.type === 'oldturtle' || it.type === 'turtle' || it.type === 'manta' || it.type === 'ray' || it.type === 'otter' || it.type === 'duck' || it.type === 'whale' ? (it.tilt || 0) * (it.dir || 1) : 0 };   // v29: the Dugong, the Old Turtle (and the Manta's rolls) tilt as in the tank
 }
 const fwCritterDims = G => [G.sw, G.sw * (G.M.y1 - G.M.y0) / (G.M.x1 - G.M.x0)];
 function fwPlaceCritter(kind, it, Z, dt) {
