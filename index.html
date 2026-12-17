@@ -642,8 +642,16 @@ const SPECIES = {
     frames: [['>=>']], mask: ['bwp'], pal: { b: '#8f7dff', w: '#ffd9c2', p: '#ff9a8a' }, desc: 'Striped speedster. Races, chases and rides the bubbles.' },
   shrimp: { name: 'Cherry Shrimp', price: 30, rate: 0.35, speed: 0.7, fs: 13, cm: 3, bottom: true,
     frames: [['}((°~'], ['{((°~']], mask: ['rrrwr'], pal: { r: '#ff4d4d', w: '#ffffff' }, desc: 'Tiny red cleaner. Picks at sunken food.' },
+  // v29.1: from a real guppy photo (Crim's pick "A"). Males: a teal-green body, a big orange fan tail with a red spot and a
+  // little orange back fin; the flare pose (courting, or a tap) opens the tail and stands the back fin up. Females (odd
+  // ids, guppyFemale) are plainer grey-gold with a small tail, drawn bigger; carrying babies, a darker belly spot.
+  // Palette order matters for the colour variants: tails take the first colour, bodies the second, spots the third.
   guppy: { name: 'Guppy', price: 35, rate: 0.6, speed: 1.2, fs: 17, cm: 4.5,
-    frames: [['}><(°>'], [')><(°>']], mask: ['ppyywy'], pal: { p: '#ff8a3d', y: '#a6dcc0', w: '#ffffff' }, desc: 'Flashy tail, easy-going.' },
+    frames: [['    ,^  ', ' }}><(°>'], ['    ,^  ', ' )}><(°>']], mask: ['    dd  ', ' tsbbbwn'],
+    flare: [['   ,/^  ', '{:}><(°>', '  \\     ']], flareMask: ['   ddd  ', 'tstbbbwn', '  t     '],
+    female: [['><((°>']], femaleMask: ['TfFFwf'], gravid: [['><(•°>']], gravidMask: ['TfFgwf'],
+    pal: { t: '#ff8a3d', b: '#7fd6b4', s: '#e0402a', d: '#ffa255', n: '#cfe8d8', g: '#a0703e', T: '#e8dcb0', f: '#d8c690', F: '#c6b27a', w: '#ffffff' },
+    desc: 'Fan-tailed show-off. Dances, nibbles algae and has live babies.' },
   snail: { name: 'Snail', price: 40, rate: 0.3, speed: 0.24, fs: 16, cm: 5, crawl: true, bottom: true,
     // v29.1: from Crim's photo (a blue mystery snail): a periwinkle shell and a dusky blue body. Tapped, it pulls into
     // its shell and shuts its trapdoor for a few seconds (the hide pose).
@@ -773,7 +781,7 @@ const FRY_ART = {
   tetra: [[',°>'], ['rEb']],
   danio: [['=°>'], ['wEp']],
   shrimp: [['}°~'], ['rEr']],
-  guppy: [['~°>'], ['pEy']],
+  guppy: [['~°>'], ['tEb']],
   snail: [['@_'], ['bs']],
   hatchet: [['>|°>'], ['sbEb']],
   loach: [['~#=°>'], ['obowo']],
@@ -833,7 +841,7 @@ const LORE = {
   tetra: 'A tiny flash of neon: a glowing blue stripe from its eye to its tail, and a bright red back half. Neon tetras swim as one school and turn together, their stripes flashing as they turn. Alone it’s shy and stays close to the plants until it finds friends. Tap near the school and they bunch up tight and dart off together, then slowly spread out again. At night they go pale while they sleep.',
   danio: 'Never stops moving. Danios love the top of the tank: they race each other, play chase in loops, ride the Air Stone\'s bubbles up to the surface and are always first to the food. A tap scatters them every which way, but they soon find each other again.',
   shrimp: 'A busy little cleaner, always picking at rocks, moss and plants for snacks.',
-  guppy: 'A show-off. Guppies dance and wiggle for any other guppy who’s watching.',
+  guppy: 'A show-off. The little males fan out their spotted tails and shimmy for any guppy who’s watching. The bigger, plainer females don’t look impressed. Guppies don’t lay eggs: a mum carries her babies, and they swim out beside her, ready to go.',
   snail: 'A blue mystery snail: slow, steady and secretly adventurous. Grazes on algae and climbs the glass, and now and then goes right up to the surface to breathe through its snorkel. Tap it and it tucks into its shell for a moment.',
   hatchet: 'A flat-bellied surface skimmer with a deep keel. Every so often it leaps right out of the water and splashes back in.',
   loach: 'A shy striped noodle. Loves to burrow into the sand beside rocks, with just its face peeking out.',
@@ -1179,7 +1187,7 @@ const FISH_SIZE = { small: 0.75, normal: 0.85, large: 1 };
 function sizeK(f) {
   const S = SPECIES[f.sp], k = FISH_SIZE[state && state.settings && state.settings.fishSize] || 0.85;
   const m = f.sp === 'tetra' || f.sp === 'danio' ? Math.min(1, k / 0.85) : Math.max(k, 13 / S.fs);
-  return m * geneVal(f, 'size') * (1 - 0.2 * (f.depth || 0));
+  return m * geneVal(f, 'size') * (1 - 0.2 * (f.depth || 0)) * (f.sp === 'guppy' && guppyFemale(f) && stageOf(f.xp) > 0 ? GUPPY.femK : 1);   // v29.1: a female guppy is bigger
 }
 const fullName = f => (f.var ? VARIANTS[f.var].name + ' ' : '') + SPECIES[f.sp].name;
 const colorPrice = (sp, v) => SPECIES[sp].price * TIER_PRICE[tierOf(v)];
@@ -2709,6 +2717,13 @@ function giveTreat(f, opt = {}) {
   // hearts over the parents, eggs bubble out of the cave
   for (const p of [f, m]) for (let k = 0; k < 3; k++) heart(p.x + rand(-8, 8), p.y - 14, -0.35 - k * 0.1, 1.8, -k * 0.25);
   const nest = f.sp === 'betta' && state.fish.includes(f) ? (bettaNest(f) || bettaNewNest(f, BETTA.nestMax)) : null;
+  const mum = f.sp === 'guppy' ? guppyMum(state.eggs[state.eggs.length - 1]) : null;   // v29.1: guppies have live babies: the mum carries them
+  if (mum) {
+    for (let k = 0; k < 4; k++) parts.push({ x: mum.x + rand(-8, 8), y: mum.y + rand(-4, 4), vy: -rand(0.1, 0.3), ch: '·', color: '#ffe0a0', t: -k * 0.15, life: 0.9, glow: 1 });
+    toast(`${mum.name} is carrying ${n} bab${n > 1 ? 'ies' : 'y'}. ${n > 1 ? 'They’re' : 'It’s'} born in ${ageStr(EGG_TIME)}.`, 3200);
+    Snd.chime(); save();
+    return true;
+  }
   if (nest) {                          // v29.1: a betta dad puts the eggs up into his bubble nest, and guards it
     const sx = (f.x + m.x) / 2, sy = (f.y + m.y) / 2;
     for (let k = 0; k < n * 2; k++) { const x = sx + rand(-6, 6), y = sy + rand(-4, 4), fr = rand(60, 90); parts.push({ x, y, vx: (nest.x + rand(-8, 8) - x) / fr, vy: (surfY + 14 - y) / fr, ch: '·', color: '#fff3c8', t: -k * 0.12, life: fr / 60 }); }
@@ -2735,16 +2750,17 @@ function hatchEggs(now, live) {
   while (state.eggs.length && state.eggs[0].hatchAt <= now && (roomFront() > 0 || roomBack() > 0)) {
     const nst = live ? bettaEggNest(state.eggs[0]) : null;   // v29.1: a betta egg in its dad's nest hatches up there
     const cls = live && !nst ? clownEggSpot(state.eggs[0]) : null;   // v29.1: a clownfish egg hatches beside its dad's home
-    const e = state.eggs.shift(), cx = nst ? nst.x : cls ? cls.x : caveX(), toBack = roomFront() <= 0;   // the front tank first; the back tank when the front is full
-    const baby = makeFish(e.sp, { xp: 0, hunger: 0.2, born: Math.max(e.hatchAt, now - 60e3), var: e.var, x: cx + e.ox * (nst || cls ? 12 : 30), y: nst ? surfY + 22 : duneY(cx) - (cls ? 16 : 26),
+    const gm = live && !nst && !cls ? guppyMum(state.eggs[0]) : null;   // v29.1: a guppy baby is born beside its mum
+    const e = state.eggs.shift(), cx = nst ? nst.x : cls ? cls.x : gm ? gm.x : caveX(), toBack = roomFront() <= 0;   // the front tank first; the back tank when the front is full
+    const baby = makeFish(e.sp, { xp: 0, hunger: 0.2, born: Math.max(e.hatchAt, now - 60e3), var: e.var, x: cx + e.ox * (nst || cls || gm ? 12 : 30), y: nst ? surfY + 22 : gm ? clamp(gm.y + 8, surfY + 24, duneY(cx) - 12) : duneY(cx) - (cls ? 16 : 26),
       trait: e.trait, genes: e.genes, gen: e.gen, lin: e.lin, luck: e.luck });   // v28: genes, personality and family tree come from the egg
     baby.parents = e.parents; baby.tierUp = e.tierUp; baby.toBack = toBack;
     if (live) setTimeout(() => babyGeneNews(baby), 3800);
     checkPedigree(baby, live);
     (toBack ? state.back : state.fish).push(baby); out.push(baby); state.births = (state.births || 0) + 1;
     discover(baby, live);
-    const cy = nst ? surfY + 22 : undefined;
-    if (live && toBack) { celebrateBirth(baby, cx, true, cy); toast(`🐣 ${baby.name} the ${fullName(baby)} hatched${baby.tierUp ? ' (tier up!)' : ''} and went to the back tank.`, 3600); Snd.chime(); }
+    const cy = nst ? surfY + 22 : gm ? baby.y : undefined;
+    if (live && toBack) { celebrateBirth(baby, cx, true, cy); toast(`🐣 ${baby.name} the ${fullName(baby)} ${e.sp === 'guppy' ? 'was born' : 'hatched'}${baby.tierUp ? ' (tier up!)' : ''} and went to the back tank.`, 3600); Snd.chime(); }
     else if (live) { if (baby.var === 'prism') { celebrateBirth(baby, cx, true, cy); prismArrival(baby); } else celebrateBirth(baby, cx, false, cy); }
   }
   return out;
@@ -2779,8 +2795,9 @@ function celebrateBirth(baby, cx, quiet, cy0) {
   addRings(cx, cy, false);
   const [pa, pb] = baby.parents || ['?', '?'];
   if (quiet) return;
-  toast(baby.tierUp ? `⬆️ Tier up! ${pa} and ${pb}'s egg hatched into ${baby.name}, a Tier ${tierOf(baby.var)} ${fullName(baby)}!` :
-    `🐣 ${baby.name} the ${fullName(baby)} hatched!`, 3600);
+  const lb = baby.sp === 'guppy';      // v29.1: guppies are born, not hatched
+  toast(baby.tierUp ? `⬆️ Tier up! ${pa} and ${pb}'s ${lb ? 'baby' : 'egg'} ${lb ? 'was born:' : 'hatched into'} ${baby.name}, a Tier ${tierOf(baby.var)} ${fullName(baby)}!` :
+    `🐣 ${baby.name} the ${fullName(baby)} ${lb ? 'was born' : 'hatched'}!`, 3600);
   Snd.chime(); if (baby.tierUp) setTimeout(() => Snd.buy(), 250);
 }
 
@@ -3230,7 +3247,7 @@ function remapWorld(o) {
   const fx = x => x / o.W * W, fy = y => surfY + (y - o.surfY) / Math.max(1, o.sandY - o.surfY) * (sandY - surfY);
   for (const f of state.fish) {
     f.x = clamp(fx(f.x), 40, W - 40); f.y = clamp(fy(f.y), surfY + 20, sandY - 10); f.tx = fx(f.tx); f.ty = fy(f.ty); f.tt = 0;
-    f.climb = null; f.jump = null; f.burrow = null; f.burrowAt = null; f.hideGoal = null; f.bask = null; f.zap = null; f.mJel = null; f.mPil = null; f.eBreath = null; f.eBack = null; f.dvGo = null; f.bwGo = null; f.tGo = null; f.dGo = null;
+    f.climb = null; f.jump = null; f.burrow = null; f.burrowAt = null; f.hideGoal = null; f.bask = null; f.zap = null; f.mJel = null; f.mPil = null; f.eBreath = null; f.eBack = null; f.dvGo = null; f.bwGo = null; f.tGo = null; f.dGo = null; f.uGo = null;
   }
   for (const f of state.back) if (f._bv) { f._bv.x = clamp(fx(f._bv.x), 26, W - 26); f._bv.lane = fy(f._bv.lane); }
   for (const v of visitors) { const V = VIS[v.type], a = V.R[0], fs = visFs(V); v.x = fx(v.x); v.y = v.y0 = fy(v.y0); v.loop = null; v.w = a.w * cwAt(fs); v.h = a.h * lhAt(fs); }
@@ -3452,6 +3469,10 @@ function poseOf(f) { const S = SPECIES[f.sp], st = stageOf(f.xp); if (S.tank) re
   if (st > 0 && f.sp === 'angelfish' && !f.var) { if (f.aDark > T) return 'dark'; if (LIGHT < 0.35) return 'pale'; }   // v29.1: its bars darken when startled and fade at night
   if (st > 0 && f.sp === 'goldfish' && !f.var && isAsleep(f)) return 'night';   // v29.1: pale while it hovers asleep
   if (st > 0 && f.sp === 'tetra' && !f.var) { if (f.tFlash > T) return 'flash'; if (isAsleep(f)) return 'night'; }   // v29.1: the stripe flashing as it turns; pale asleep
+  if (st > 0 && f.sp === 'guppy') {   // v29.1: a female (plain, or carrying babies), or a male flaring as he courts or at a tap
+    if (guppyFemale(f)) return guppyCarrying(f) ? 'gravid' : 'female';
+    return f.uFlare > T || guppyDancing(f) ? 'flare' : 'frames';
+  }
   if (st === 1 && f.sp === 'shark' && !f.var) return 'young';   // v29.1: bold bands until it grows up
   if (st > 0 && f.sp === 'snail' && f.sHide > T) return 'hide';   // v29.1: tucked into its shell
   if (st > 0 && f.sp === 'seahorse') {   // v29.1: tucked, snapping, glancing back or a dad's full pouch; tinted by the plant it holds (own colour only)
@@ -3975,6 +3996,112 @@ function danioTick(f, dm, dt, asleep, food) {
   danioGame(f);
 }
 function danioMates(f) { let n = 0; for (const o of state.fish) if (o !== f && danioOk(o) && Math.hypot(o.x - f.x, o.y - f.y) < DANIO.mateR * UK) n++; return n; }
+/* v29.1: the guppy's habits (Crim's picks, from a real guppy). Males and females: a fish's own id decides (odd ids are
+   females), so nothing new is saved. One goal at a time in f.uGo, never saved, steered by its own branch in updateFish:
+   dance (a male courts a guppy, a female if he can: he swims round in front of her, bends into an S, flares his tail and
+   shivers while she watches), nibble (pecks algae off the glass, a plant or a rock), follow (trails another guppy, so
+   little chains of 2 or 3 form). A tap: it turns to face you and flares (f.uFlare), then carries on. Live babies: a
+   Heart Treat's "eggs" stay in state.eggs as for every fish, but the mum carries them (guppyMum, the gravid pose) and
+   they're born beside her instead of in the cave. */
+const GUPPY = {
+  femK: 1.15,                 // a female is drawn this much bigger
+  every: [10, 20],            // a free guppy starts a habit this often
+  danceR: 240, danceGo: 8, danceT: [2.6, 3.6],   // a male courts a guppy this close; gives up getting there after this; shimmies this long
+  nibT: [3, 6], nibGo: 10,    // nibbling algae: how long, and give-up time getting there
+  chainR: 260, chainT: [8, 14], chainGap: 1.15,   // following: how far it looks, how long, the gap in body lengths
+  flare: 1.6, tapR: 1.3,      // a tap within this many tap radii: it flares this long
+  bend: { amp: 0.3, from: 0.05, base: 0.4, pow: 1, k: 6.2, sp: 9, still: 1 },   // the courting S-shimmy (drawn by drawArtBent)
+};
+const guppyFemale = f => f.sp === 'guppy' && (f.id & 1) === 1;
+const guppyOk = f => f.sp === 'guppy' && !f.hide && !f.hideGoal && !f.burrow && !isAsleep(f) && stageOf(f.xp) > 0;
+function guppyMum(e) {                   // who carries a guppy "egg": the female of the pair (else the first parent), while she's in this tank
+  if (e.sp !== 'guppy' || !e.parents) return null;
+  const ps = e.parents.map(n => state.fish.find(o => o.sp === 'guppy' && o.name === n)).filter(Boolean);
+  return ps.find(guppyFemale) || ps[0] || null;
+}
+const guppyCarrying = f => f.sp === 'guppy' && stageOf(f.xp) > 0 && state.eggs.some(e => e.sp === 'guppy' && guppyMum(e) === f);
+const guppyDancing = f => !!(f.uGo && f.uGo.kind === 'dance' && f.uGo.on);
+function guppyEnd(f) { f.uGo = null; f.tt = 0; }
+function guppyLead(f) { const g = f.uGo; return g && g.kind === 'follow' ? state.fish.find(o => o.id === g.id) || null : null; }
+function guppyHabit(f, dm) {             // start a dance, a nibble or a follow, whichever it can
+  const near = r => state.fish.filter(o => o !== f && guppyOk(o) && !(o.uGo && o.uGo.kind === 'dance') && Math.hypot(o.x - f.x, o.y - f.y) < r * UK);
+  const reset = () => { f.linger = 0; f.rested = false; f.sandGo = false; f.hold = null; f.tt = 0; };
+  const r = Math.random(), male = !guppyFemale(f);
+  if (male && r < 0.4) {                 // courting: a female if there's one about, else any guppy watching
+    const c = near(GUPPY.danceR), fem = c.filter(guppyFemale), o = nearestOf(f, fem.length ? fem : c, 1e9);
+    if (o) { f.uGo = { kind: 'dance', id: o.id, side: o.dir || 1, on: false, go: 0, t: GUPPY.danceGo }; reset(); return; }
+  }
+  if (r < 0.7) {                         // a little chain: trail a guppy that isn't already two deep (and never itself)
+    const depth = o => { let n = 0; for (let L = guppyLead(o); L && n < 4; L = guppyLead(L)) { if (L === f) return 9; n++; } return n; };
+    const o = nearestOf(f, near(GUPPY.chainR).filter(o => depth(o) < 2), 1e9);
+    if (o) { f.uGo = { kind: 'follow', id: o.id, t: rand(...GUPPY.chainT) }; reset(); return; }
+  }
+  const rocks = state.decor.filter(d => DECOR[d.type].rock), spots = ['glass', ...state.plants.filter(p => p.type !== 'carpet' && p.type !== 'moss'), ...rocks];
+  const s = pick(spots), lo = surfY + dm.h / 2 + 30, hi = sandY - dm.h / 2 - 20;
+  let x, y, face;
+  if (s === 'glass') { face = f.x < W / 2 ? -1 : 1; x = face < 0 ? dm.w / 2 + 3 : W - dm.w / 2 - 3; y = clamp(f.y + rand(-60, 60), lo, hi); }
+  else { const b = itemBox(s); face = f.x < b.x ? 1 : -1; x = b.x - face * (dm.w / 2 + Math.min(b.w * 0.3, 14)); y = clamp(rand(b.y0 + 6, Math.min(b.y1, sandY) - 6), lo, hi); }
+  f.uGo = { kind: 'nibble', x: clamp(x, dm.w / 2 + 3, W - dm.w / 2 - 3), y, face, arr: false, go: 0, c: 0.3, t: GUPPY.nibGo }; reset();
+}
+function guppyGoalPt(f, dm) {            // where its current goal steers it, and how fast: [x, y, speed factor]
+  const g = f.uGo; if (!g) return null;
+  const by = (x, y, k) => [clamp(x, dm.w / 2 + 14, W - dm.w / 2 - 14), clamp(y, surfY + dm.h / 2 + 8, sandY - dm.h / 2 - 10), k];
+  if (g.kind === 'dance') {              // round in front of her, at her eye level
+    const o = state.fish.find(o => o.id === g.id); if (!o) return null;
+    const od = fishDims(o);
+    return by(o.x + g.side * (od.w / 2 + dm.w * 0.55), o.y + (g.on ? Math.sin(T * 3 + f.ph) * 3 : 0), g.on ? 0.5 : 1.35);
+  }
+  if (g.kind === 'nibble') return [g.x, clamp(g.y, surfY + dm.h / 2 + 8, sandY - dm.h / 2 - 10), 1];
+  if (g.kind === 'follow') {
+    const o = guppyLead(f); if (!o) return null;
+    const gap = (fishDims(o).w / 2 + dm.w / 2) * GUPPY.chainGap;
+    return by(o.x - (o.dir || 1) * gap, o.y + Math.sin(T * 1.3 + f.ph) * 4, 1.2);
+  }
+  return null;
+}
+function guppyTick(f, dm, dt, asleep, food) {
+  if (f.uFlare > T) { f.dir = f.uFlareDir || f.dir; return; }   // flaring at a tap: it keeps facing you
+  if (asleep || !guppyOk(f)) { if (f.uGo) guppyEnd(f); return; }
+  const g = f.uGo;
+  if (g && (food || f.startle > 0.5)) { guppyEnd(f); return; }   // food (or a fright) wins over any habit
+  if (g) {
+    if ((g.t -= dt) <= 0) { guppyEnd(f); return; }
+    if (g.kind === 'dance') {
+      const o = state.fish.find(o => o.id === g.id);
+      if (!o || !guppyOk(o) || o.uFlare > T || (o.uGo && o.uGo.kind === 'dance')) { guppyEnd(f); return; }
+      if (!g.on) {
+        g.side = o.dir || 1;                // in front of her, whichever way she turns
+        const p = guppyGoalPt(f, dm);
+        if (Math.hypot(p[0] - f.x, p[1] - f.y) < Math.max(20, dm.w * 0.6)) {   // there: turn to her and start
+          g.on = true; g.t = rand(...GUPPY.danceT);
+          parts.push({ x: f.x, y: f.y - dm.h / 2 - 6, vy: -0.3, ch: '♪', color: '#ffd166', t: 0, life: 1.2 });
+        }
+      } else {
+        f.dir = -g.side; o.uWatch = T + 0.4;  // he faces her; she slows to watch
+        if (Math.random() < dt * 3) parts.push({ x: f.x - f.dir * dm.w * rand(0.25, 0.5), y: f.y + rand(-dm.h * 0.3, dm.h * 0.3), vx: -f.dir * rand(0.05, 0.2), vy: rand(-0.15, 0.05), ch: pick(['·', '✦']), color: pick(['#ffb070', '#ffe0a0']), t: 0, life: 0.6, glow: 1 });   // his tail shimmers
+      }
+    } else if (g.kind === 'nibble') {
+      if (!g.arr) {
+        if (Math.hypot(g.x - f.x, g.y - f.y) < Math.max(18, dm.w * 0.5)) { g.arr = true; g.t = rand(...GUPPY.nibT); }
+      } else {
+        f.dir = g.face;
+        if ((g.c -= dt) <= 0) {           // a peck: a little dart forward and a few green specks
+          g.c = rand(0.5, 0.9); f.vx += g.face * 0.35 * UK;
+          const mx = f.x + g.face * dm.w * 0.45;
+          for (let i = 0; i < irand(1, 2); i++) parts.push({ x: mx, y: f.y + rand(-2, 2), vx: -g.face * rand(0.05, 0.25), vy: rand(-0.05, 0.2), ch: pick(['.', "'", '·']), color: pick(['#74c69d', '#95d5b2']), t: 0, life: rand(0.6, 1), a: 0.85 });
+        }
+      }
+    } else if (g.kind === 'follow') {
+      const o = guppyLead(f);
+      if (!o || !guppyOk(o) || o.uFlare > T) { guppyEnd(f); return; }
+    }
+    return;
+  }
+  if (food) return;
+  if ((f.uNext = (f.uNext ?? rand(...GUPPY.every)) - dt) > 0) return;
+  f.uNext = rand(...GUPPY.every);
+  guppyHabit(f, dm);
+}
 const AI = {
   tetra: {
     target(f) { const g = groupGoal('tetra', 12); f.tx = clamp(g.x + rand(-35, 35), 30, W - 30); f.ty = clamp(g.y + rand(-25, 25), surfY + 30, sandY - 30); f.tt = rand(2, 4); },
@@ -3989,12 +4116,8 @@ const AI = {
     tick(f, S, dm, dt, asleep) { if (!asleep && Math.hypot(f.vx, f.vy) < 0.3 && Math.random() < dt * 1.2) parts.push({ x: f.x + f.dir * dm.w * 0.45, y: f.y - 2, vy: -0.15, vx: rand(-0.1, 0.1), ch: '·', color: '#d8f3dc', t: 0, life: 0.6 }); },
   },
   guppy: {
-    tick(f, S, dm, dt, asleep) {
-      if (f.dance > 0) { f.dance -= dt; f.vy += Math.sin(T * 18) * 0.35; f.vx *= 0.94; return; }
-      if (asleep || (f.danceT = (f.danceT ?? rand(10, 25)) - dt) > 0) return;
-      f.danceT = rand(15, 35);
-      if (nearestOf(f, state.fish.filter(o => o.sp === 'guppy'), 90)) { f.dance = 1.4; parts.push({ x: f.x, y: f.y - dm.h / 2 - 6, vy: -0.3, ch: '♪', color: '#ffd166', t: 0, life: 1.2 }); }
-    },
+    speed: f => f.uFlare > T ? 0.15 : f.uWatch > T && !f.uGo ? 0.25 : 1,   // v29.1: holds still while it flares at a tap; slows to watch a male court her
+    tick(f, S, dm, dt, asleep, food) { guppyTick(f, dm, dt, asleep, food); },
   },
   snail: {
     target(f) {
@@ -4865,7 +4988,7 @@ function bettaEggNest(e) {             // the nest a betta egg sits in: its dad'
   const dad = state.fish.find(o => o.sp === 'betta' && o.name === e.parents[0]);
   return dad ? bettaNest(dad) : null;
 }
-const caveEggs = () => state.eggs.some(e => e.sp === 'betta' || e.sp === 'clownfish') ? state.eggs.filter(e => !bettaEggNest(e) && !clownEggSpot(e)) : state.eggs;   // the eggs drawn in the cave (v29.1: not a clownfish's, by its home)
+const caveEggs = () => state.eggs.some(e => e.sp === 'betta' || e.sp === 'clownfish' || e.sp === 'guppy') ? state.eggs.filter(e => !bettaEggNest(e) && !clownEggSpot(e) && !guppyMum(e)) : state.eggs;   // the eggs drawn in the cave (v29.1: not a clownfish's, by its home; nor a guppy mum's babies)
 function bettaNewNest(f, n) {
   const dm = fishDims(f), nn = { x: clamp(f.x + (f.dir || 1) * dm.w * 0.45, 30, W - 30), t: 0, life: 120, s: rand(0, 6), owner: f.id, n, eggs: 0 };
   nests.push(nn); return nn;
@@ -5374,6 +5497,11 @@ function updateFish(f, dt, i) {
     if (p) { f.linger = 0; f.rested = false; f.sandGo = false; f.tt = 0.5; tx = p[0]; ty = p[1]; maxS = Math.max(maxS, UK * S.speed) * p[2]; }
     else danioEnd(f);
   }
+  else if (f.uGo && !asleep) {          // v29.1: a guppy courting, nibbling algae or following another guppy in a little chain (guppyTick)
+    const p = guppyGoalPt(f, dm);
+    if (p) { f.linger = 0; f.rested = false; f.sandGo = false; f.tt = 0.5; tx = p[0]; ty = p[1]; maxS = Math.max(maxS, UK * S.speed) * p[2]; }
+    else guppyEnd(f);
+  }
   else if (f.linger > 0) {             // v28: resting where it arrived, barely finning, drifting a little
     f.linger -= dt; maxS *= f.sandGo && !f.puffed ? 0.5 : 0.18; tx = f.lx + Math.sin(T * 0.4 + f.ph) * 4; ty = f.sandGo ? floorY - Math.max(0, Math.sin(T * 0.7 + f.ph)) * 3 : f.ly + Math.sin(T * 0.7 + f.ph) * 3;
     if (f.sandGo && !f.puffed && f.y > floorY - 3) {                   // touched down: a little puff of sand
@@ -5424,7 +5552,7 @@ function updateFish(f, dt, i) {
   }
   // v24.1: unstick. A free swimmer that has hardly moved for 6 s while pressed against a side of the tank picks
   // a fresh spot toward the middle.
-  if (!asleep && !food && !lu && !pet && !f.hide && !f.hideGoal && !f.burrow && !f.hold && !f.gift && !f.gGo && !f.tGo && !f.dGo && !S.crawl && !S.bottom && !(f.linger > 0)) {
+  if (!asleep && !food && !lu && !pet && !f.hide && !f.hideGoal && !f.burrow && !f.hold && !f.gift && !f.gGo && !f.tGo && !f.dGo && !f.uGo && !S.crawl && !S.bottom && !(f.linger > 0)) {
     if (f.stuckX == null) { f.stuckX = f.x; f.stuckY = f.y; f.stuckT = 0; }
     f.stuckT = (f.stuckT || 0) + dt;
     if (f.stuckT > 6) {
@@ -5448,7 +5576,7 @@ function updateFish(f, dt, i) {
     if (((S.school || tr === 'social') && o.sp === f.sp && od < (calm && S.school ? 200 : 110)) || (tr === 'social' && !o.hold && od < 130)) { cx += o.x; cy += o.y; avx += o.vx; avy += o.vy; n++; }
   }
   const coh = calm && S.school ? 0.004 : 0.0016;
-  if (n && !food && !f.burrowAt && !f.camo && !f.pGo && !f.cGo && !f.gGo && !(f.tGo && f.tGo.kind === 'hide') && !(f.dGo && f.dGo.kind !== 'regroup')) {   // (v29.1: nor a danio busy with a game)   // (v29.1: nor a lone tetra hiding by a plant)   // (v29.1: nor a goldfish on its way somewhere)   // (v29.1: nor a clownfish busy with its home)   // v28: heading off to hide, it doesn't drift with the group (v29: nor does a puffer busy with its own spot: it's too slow to pull free)
+  if (n && !food && !f.burrowAt && !f.camo && !f.pGo && !f.cGo && !f.gGo && !(f.tGo && f.tGo.kind === 'hide') && !(f.dGo && f.dGo.kind !== 'regroup') && !f.uGo) {   // (v29.1: nor a guppy busy with a habit)   // (v29.1: nor a danio busy with a game)   // (v29.1: nor a lone tetra hiding by a plant)   // (v29.1: nor a goldfish on its way somewhere)   // (v29.1: nor a clownfish busy with its home)   // v28: heading off to hide, it doesn't drift with the group (v29: nor does a puffer busy with its own spot: it's too slow to pull free)
     ax += ((cx / n - f.x) * coh + (avx / n - f.vx) * 0.03); ay += ((cy / n - f.y) * coh + (avy / n - f.vy) * 0.03); }
   if (f.mate && !food && !S.crawl && !f.camo) { const m = mateOf(f); if (m) { const mx = m.x - f.x, my = m.y - f.y, md = Math.hypot(mx, my) || 1; if (md > 70) { ax += mx / md * 0.012; ay += my / md * 0.008; } } }
   f.vx += ax * k; f.vy += ay * k;
@@ -5738,6 +5866,15 @@ function startle(px, py, radius, power, big, soft) {   // soft: just a gentle nu
     if (f.sp === 'danio' && big && !soft && stageOf(f.xp) > 0) {   // v29.1: zebra danios scatter every which way, then regroup near the top
       if (!danioTapped) danioTapped = danioTap(px, py, radius);
       if (danioTapped.includes(f)) continue;
+    }
+    if (f.sp === 'guppy' && stageOf(f.xp) > 0) {   // v29.1: a guppy isn't shoved: it turns to face the tap and flares its tail at you, then carries on
+      if (d < radius * GUPPY.tapR && big && !soft) {
+        f.dir = dx < 0 ? 1 : -1; f.uFlareDir = f.dir; f.uFlare = T + GUPPY.flare; f.vx *= 0.3; f.vy *= 0.3;
+        if (f.uGo) guppyEnd(f);
+        f.linger = 0; f.rested = false; f.hold = null; f.sandGo = false; f.wakeT = Math.max(f.wakeT || 0, 6);
+        setEmo(f, '!', '#ffa255', 0.6, 'pop');
+      }
+      continue;
     }
     if (f.trait === 'curious') {   // curious fish come to see what happened
       if (big && d < radius * 1.5) { f.tx = px + rand(-20, 20); f.ty = clamp(py + rand(-15, 15), surfY + 30, sandY - 30); f.tt = 4; f.hold = null; }
@@ -9355,12 +9492,13 @@ function drawFish(f, alpha = 1) {
   const a = frames[fi % frames.length];
   const [gx, gy] = gradAt(f.x, f.y);
   const bob = S.hover ? (shS ? Math.sin(T * 3.2 + f.ph) * 2 : Math.sin(T * 1.1 + f.ph) * (f.sp === 'seahorse' && (f.hold || f.shDance) ? 1 : 5)) : Math.sin(T * 2 + f.ph) * 1.2;
-  const x = f.x + gx * 0.9, y = f.y + bob + gy * 0.9;
+  const gd = f.sp === 'guppy' && guppyDancing(f);   // v29.1: a courting male shivers
+  const x = f.x + gx * 0.9 + (gd ? Math.sin(T * 47 + f.ph) * 0.9 : 0), y = f.y + bob + gy * 0.9;
   let glow = null, blur = 0;
   const pulse = glowPulse(f);           // v20: rests with a faint glow; every few seconds a brighter glow swells and fades
   if (V && V.aura) { glow = V.aura; blur = 3; }
   else if (V && V.tier >= 3) { glow = V.glow || `hsl(${(hue * 30 + 180) % 360},90%,60%)`; blur = 3 + Math.round(pulse * 9); }
-  else if (LIGHT > 0.3) { glow = V && V.cols ? V.cols[0] : S.glowCol; blur = 2; }   // v6: a faint edge by day (was 5), so fish look crisp
+  else if (LIGHT > 0.3) { glow = V && V.cols ? V.cols[0] : !V && guppyFemale(f) ? S.pal.f : S.glowCol; blur = 2; }   // v6: a faint edge by day (was 5), so fish look crisp (v29.1: a female guppy glows her own grey-gold, not the males' orange)
   if (dye && glow) glow = dyeGlow(glow, dye);   // v21.3: the glow takes the dye's color
   { const DY = dye && DYES[dye.k];                // sparkle dyes (merchant): their own soft glow that swells now and then, on any fish
     if (DY && DY.glow) { glow = glow ? mixHex(glow, DY.glow, 0.5) : DY.glow; blur = Math.max(blur, 3 + Math.round(pulse * 6)); } }
@@ -9394,7 +9532,7 @@ function drawFish(f, alpha = 1) {
   if (SPECIES[f.sp].tank) drawLiveParts(f, x, y, PZ, alpha, hue);   // v29: its lines, fins and outline go under its glyph
   if (f.sp === 'seahorse' && f.shDance && f.shDance.ph === 'link' && f.shDance.a === f.id) drawSeahorseLink(f, dm, alpha);   // v29.1
   const posed = PZ.sx < 0.995 || Math.abs(PZ.ang) > 0.01 || PZ.sy < 0.995;
-  const BD = BEND[f.sp];
+  const BD = BEND[f.sp] || (gd ? GUPPY.bend : null);   // v29.1: ... bent into an S
   if (BD) {                            // v28: long bodies bend in a travelling wave instead of sliding along as a straight line
     const offs = bendOffs(f, BD, a.w, dm.fs, PZ.side > 0, sp);
     if (posed) { ctx.save(); ctx.translate(x, y); ctx.rotate(PZ.ang); ctx.scale(PZ.sx, PZ.sy); }
@@ -12512,7 +12650,7 @@ function moveToBack(f) {
   if (!backCap()) { toast('Buy a Back Tank in Shop → Upgrades'); return false; }
   if (roomBack() <= 0) { toast(`The back tank is full (${backCap()} fish)`); return false; }
   unpair(f); state.fish = state.fish.filter(x => x !== f);
-  for (const k of ['hide', 'hideGoal', 'hold', 'admire', 'prey', 'climb', 'burrow', 'burrowAt', 'jump', 'emo', 'inspect', '_bv', 'wish', 'gift', 'bask', 'zap', 'camo', 'mJel', 'mPil', 'dvGo', 'bwGo', 'tGo', 'dGo']) f[k] = null;
+  for (const k of ['hide', 'hideGoal', 'hold', 'admire', 'prey', 'climb', 'burrow', 'burrowAt', 'jump', 'emo', 'inspect', '_bv', 'wish', 'gift', 'bask', 'zap', 'camo', 'mJel', 'mPil', 'dvGo', 'bwGo', 'tGo', 'dGo', 'uGo']) f[k] = null;
   if (fishCardId === f.id) closeFishCard(); if (selectedId === f.id) selectedId = null;
   state.back.push(f); backView(f).x = clamp(f.x, 30, W - 30); f._bv.show = true;
   { const c = compOn(f); if (c) { c.x = null; c.mom = null; } }   // v17: its companion goes with it
@@ -12872,6 +13010,20 @@ function pfFishSample(M, x, y, o) {
 /* ---- the 20 species ---- */
 const BLK = '#141418';
 // v29.1: a model whose baby (o.fry) is drawn by its own sampler instead of a shrunken adult
+// v29.1: a female guppy up close: a bigger, deeper grey-gold body, a small plain tail and back fin; carrying babies
+// (o.grav), a dark spot low on her belly behind the pectoral fin. f/F = body, T = tail, g = the spot (the tank's letters)
+function guppyFemModel() {
+  return pfFish({ body: { H: .34, peak: .35, b: .85, ped: .12, kt: 1, kb: 1.15 }, tail: { type: 'fan', T: .55, TH: .4, amp: .22, flow: .15 },
+    top: [[-1, .12], [-.7, .17], [-.35, .25], [0, .29], [.35, .28], [.62, .22], [.84, .14], [.97, .06], [1, .02]],
+    bot: [[-1, .12], [-.7, .19], [-.35, .32], [0, .42], [.3, .4], [.6, .28], [.84, .14], [.97, .05], [1, .02]],
+    fins: [['dorsal', -.12, -.42, -1, [[-.56, -.36], [-.42, -.46], [-.22, -.38]]], ['anal', -.3, -.55, 1, [[-.62, .34], [-.48, .38]]]],
+    pect: { x: .4, y: .08, len: .2, wid: .07, ang: 2.5 }, eye: { x: .7, y: -.06, r: .13, iris: '#e8e0c8' }, gill: .48,
+    paint(x, yn, o) {
+      if (o.grav && x > -.25 && x < .12 && yn > .3 && Math.hypot((x + .06) / .18, (yn - .62) / .3) < 1) return ['g', .2, '#5a3a24'];   // her gravid spot
+      return yn > .35 ? ['f', .5, '#f2ead0'] : yn < -.45 ? 'F' : 'f';
+    },
+    fin: k => k === 'tail' ? ['T', .25, '#f4efd8'] : ['T', .45, '#f0ead6'] });
+}
 function pfWithFry(M, fry) { const adult = M.sample; M.sample = (x, y, o) => o.fry ? fry(M, x, y, o) : adult(x, y, o); return M; }
 /* v29.1: the Ocean Sunfish's baby, a real sunfish larva: a little round grey body with stiff spikes sticking out all
    round (long ones straight up and down, short ones at the sides, as in its '^' <(°)> ,v, tank glyph), a big dark eye
@@ -12921,21 +13073,25 @@ const PF_SPECIES = {
     fin: (k, r, x, y, h) => k === 'tail' ? ((Math.floor(h.v / .065 + 20) & 1) ? 'b' : ['w', .3, '#cfe0a0']) : k === 'anal' ? ((Math.floor(r * 5) & 1) ? 'b' : 'w') : ['w', .45, '#c8d890'] }),
   // v27: from a photo. A small teal-olive body with a big eye, a flag of a dorsal fin, bright spots on its back half and a
   // huge orange tail with black spots
-  guppy: () => pfFish({ body: { H: .3, peak: .4, b: .85, ped: .11, kt: 1, kb: 1.1 }, tail: { type: 'fan', T: 1.25, TH: .85, amp: .25, flow: .4 },
+  // (v29.1: t = the tail colour, b = the body. A female, o.fem from the follow cam, has her own model: guppyFemModel)
+  guppy: () => { const M = pfFish({ body: { H: .3, peak: .4, b: .85, ped: .11, kt: 1, kb: 1.1 }, tail: { type: 'fan', T: 1.25, TH: .85, amp: .25, flow: .4 },
     top: [[-1, .11], [-.7, .16], [-.35, .23], [0, .27], [.35, .27], [.62, .22], [.84, .14], [.97, .06], [1, .02]],
     bot: [[-1, .11], [-.7, .17], [-.35, .27], [0, .34], [.3, .34], [.6, .25], [.84, .13], [.97, .05], [1, .02]],
     fins: [['dorsal', -.05, -.45, -1, [[-1.0, -.5], [-.78, -.64], [-.35, -.54], [-.1, -.38]]], ['anal', -.3, -.55, 1, [[-.66, .4], [-.5, .44]]]],
     pect: { x: .4, y: .06, len: .2, wid: .07, ang: 2.5 }, eye: { x: .68, y: -.06, r: .13, iris: '#cfe8ff' }, gill: .46,
     paint(x, yn) {
       if (x < -.15) { const g = .12, gx = Math.floor(x / g + 40), gy = Math.floor(yn / .45 + 9), fx = x / g + 40 - gx - .5, fy = yn / .45 + 9 - gy - .5, hh = pfHash(gx, gy);
-        if (hh > .45 && Math.hypot(fx, fy) < .36) return hh > .8 ? BLK : hh > .62 ? 'p' : ['y', .5, '#3a7cff']; }
-      return yn > .35 ? ['y', .55, '#f2f0e0'] : yn < -.5 ? ['y', .3, '#4c5a46'] : 'y';
+        if (hh > .45 && Math.hypot(fx, fy) < .36) return hh > .8 ? BLK : hh > .62 ? 't' : ['b', .5, '#3a7cff']; }
+      return yn > .35 ? ['b', .55, '#f2f0e0'] : yn < -.5 ? ['b', .3, '#4c5a46'] : 'b';
     },
     fin(k, r, x, y, h) {
       const g = .13, gx = Math.floor(x / g + 40), gy = Math.floor(y / g + 40), sp = pfHash(gx, gy) > .6 && Math.hypot(x / g + 40 - gx - .5, y / g + 40 - gy - .5) < .3;
-      if (k === 'tail') return sp ? BLK : ['p', r * .3, '#ffd0a0'];
-      return k === 'dorsal' ? (sp ? BLK : ['p', .45, 'y']) : ['y', .5, '#d0d8d0'];
-    } }),
+      if (k === 'tail') return sp ? BLK : ['t', r * .3, '#ffd0a0'];
+      return k === 'dorsal' ? (sp ? BLK : ['t', .45, 'b']) : ['b', .5, '#d0d8d0'];
+    } });
+    const F = guppyFemModel(), male = M.sample;
+    M.sample = (x, y, o) => o.fem ? F.sample(x, y, o) : male(x, y, o);
+    return M; },
   // v27: from a photo. A flat, straight back and a deep keel of a chest, long wing-like pectoral fins held high, a small
   // dorsal fin far back, a long anal fin, silver with a dark line from the eye to the tail
   hatchet: () => pfFish({ body: { H: .5, peak: .55, b: .7, ped: .08, kt: 1, kb: 1 }, tail: { type: 'fork', T: .42, TH: .26, amp: .26 }, shine: .35, wave: .03,
@@ -14117,6 +14273,7 @@ function fwPlace(it, isComp, Z, dt) {
     eyeCol: ctxC.eyeCol, px: follow.cw / k, curl: A.curl, drape: !isComp && camoOn(it) ? it.camo.k : 0, drapeW: it._drapeR || 1.4, eyes: new Map(), shell: isComp && !!it.shell, lit: isComp && (!COMPANIONS[it.key].blink || blinkOn(it)) };
   if ((!isComp && it.sp === 'octo' && stageOf(it.xp) > 0) || (isComp && it.key === 'octopus')) o.oc = octoPoseModel(it, Z, k, fc, fy, bob);   // v29 (the Mimic too)
   if (!isComp && it.sp === 'shark') o.juv = stageOf(it.xp) === 1;   // v29.1: a young shark keeps its bold bands
+  if (!isComp && it.sp === 'guppy' && !o.fry && guppyFemale(it)) { o.fem = true; o.grav = guppyCarrying(it); }   // v29.1: a female guppy (carrying babies?)
   if (!isComp && it.sp === 'axolotl') {   // v29.1: sitting still (gills flutter), walking (legs step), gulping food (mouth open)
     A.axR = (A.axR ?? 0) + (((it.still > 0 || it.linger > 0 || isAsleep(it)) && sp < 0.15 ? 1 : 0) - (A.axR ?? 0)) * Math.min(1, dt * 2);
     o.axR = A.axR; o.axW = clamp(sp / 0.25, 0, 1); o.axG = it.kGape > T;
