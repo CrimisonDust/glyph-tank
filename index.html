@@ -648,8 +648,12 @@ const SPECIES = {
     mask: ['  ssss ', 'ssb  wb', '   bbb '], pal: { s: '#adb5bd', b: '#e9ecef', w: '#ffffff' }, desc: 'A silver surface skimmer that sometimes leaps out of the water.' },
   loach: { name: 'Kuhli Loach', price: 55, rate: 0.5, speed: 0.9, fs: 15, cm: 9, bottom: true,
     frames: [['~=#=#=#=°>'], ['-=#=#=#=°>']], mask: ['oobobobowo'], pal: { o: '#f4a261', b: '#4a3222', w: '#ffffff' }, desc: 'A striped noodle that burrows into the sand by rocks.' },
+  // v29.1 (Crim, from her photo of two fantails): its old glyph with a split double tail, a lobe above and below that
+  // swish as it swims (her pick "2": the tail's middle joins the lobes). Mouthing, the mouth opens (gape); asleep, it
+  // pales (night, own colour only). Its habits are in AI.goldfish / goldTick.
   goldfish: { name: 'Goldfish', price: 80, rate: 1.0, speed: 1.0, fs: 20, cm: 18,
-    frames: [['><(((°>'], ['}<(((°>']], mask: ['ooOOOwO'], pal: { o: '#ff8c42', O: '#ffb703', w: '#ffffff' }, desc: 'A classic. Always hungry.' },
+    frames: [[' \\.      ', '  )=(((°>', " /'      "], [' \\,      ', '  }=(((°>', ' /`      ']], mask: [' oo      ', '  ooOOOwO', ' oo      '],
+    pal: { o: '#ff8c42', O: '#ffb703', w: '#ffffff' }, nightPal: { o: '#f2b08a', O: '#f3cf86', w: '#ffffff' }, desc: 'A fancy fantail with a split tail. Always hungry.' },
   cory: { name: 'Cory Catfish', price: 90, rate: 0.8, speed: 0.85, fs: 15, cm: 6.5, bottom: true,
     frames: [['>~(((°,'], ['}~(((°,']], mask: ['ggGGGwg'], pal: { g: '#3d6b58', G: '#c98a52', w: '#ffffff' }, desc: 'Bottom dweller. Snuffles up sunken food.' },
   // v29.1: from Crim's photo (her pick "A"): short and round, three white bands (behind the eye, the middle and the tail's
@@ -789,6 +793,8 @@ const FRY_ART = {
 };
 SPECIES.mola.blink = SPECIES.mola.frames.map(fr => fr.map(r => r.replace('°', '-')));   // v29: its eye shut for a blink
 SPECIES.koi.gape = SPECIES.koi.frames.map(fr => fr.map(r => r.replace('°>', '°o')));   // v29: its mouth open
+SPECIES.goldfish.gape = SPECIES.goldfish.frames.map(fr => fr.map(r => r.replace('°>', '°o')));   // v29.1: mouthing (begging, nibbling, picking gravel)
+SPECIES.goldfish.night = SPECIES.goldfish.frames;   // v29.1: asleep: the same letters, paler (nightPal)
 SPECIES.octo.head = SPECIES.octo.frames.map(fr => fr.slice(0, 2));   // v28: the tank draws its arms live, under this
 for (const k in SPECIES) { const S = SPECIES[k]; S.glowCol = Object.values(S.pal)[0]; S.pal.E = '#ffffff'; S.fry = [FRY_ART[k][0]]; S.fryMask = FRY_ART[k][1]; }
 SPECIES.angelfish.dark = SPECIES.angelfish.pale = SPECIES.angelfish.frames;   // v29.1: its mood bars: the same letters, darker or paler bars
@@ -824,7 +830,7 @@ const LORE = {
   snail: 'A blue mystery snail: slow, steady and secretly adventurous. Grazes on algae and climbs the glass, and now and then goes right up to the surface to breathe through its snorkel. Tap it and it tucks into its shell for a moment.',
   hatchet: 'A flat-bellied surface skimmer with a deep keel. Every so often it leaps right out of the water and splashes back in.',
   loach: 'A shy striped noodle. Loves to burrow into the sand beside rocks, with just its face peeking out.',
-  goldfish: 'Has never once been full. Goldfish hang around the surface and beg whenever they’re a bit hungry.',
+  goldfish: 'Has never once been full. Goldfish beg at the surface and at the glass, pick up mouthfuls of gravel and spit them out, nibble the plants and trail after each other. At night they hover sleepily just above the sand. Tap the glass and one rushes over, sure it’s dinner time.',
   cory: 'Sifts the sand with its whiskers, and dashes up for a quick gulp of air every so often.',
   clownfish: 'Lives in an Anemone and hardly ever strays from it: it waddles about close to home, settles down into the tentacles to rest and sleep, and chases off any fish that comes near, even a much bigger one. Tap it and it dives into its anemone, then peeks out. With no anemone it picks a favorite plant instead. The dad lays the eggs beside their home and fans them until they hatch.',
   pleco: 'A night owl. Spends the day stuck to a rock or the castle, then cruises the bottom after dark.',
@@ -1157,7 +1163,7 @@ function depthStep(f, S, dt) {
   const ok = state.settings.depth !== false && !f.camo && !S.bottom && !S.crawl && !S.hover && !f.hide && !f.burrow && !f.climb && !f.jump && !f.bask;
   if (f.far === undefined) { f.far = Math.random() < 0.4; f.depth = ok && f.far ? 1 : 0; f.farT = rand(60, 240); }
   if ((f.farT -= dt) <= 0) { f.farT = rand(90, 300); f.far = Math.random() < 0.4; }
-  const near = !ok || !f.far || f._eat || f.startle > 0 || f.id === selectedId || (lure && lure.id === f.id) || (petting && Math.hypot(petting.x - f.x, petting.y - f.y) < 90);
+  const near = !ok || !f.far || f._eat || f.startle > 0 || f.id === selectedId || (lure && lure.id === f.id) || (f.gGo && f.gGo.front) || (petting && Math.hypot(petting.x - f.x, petting.y - f.y) < 90);
   const tgt = near ? 0 : 1, d = f.depth || 0;
   if (d !== tgt) f.depth = tgt > d ? Math.min(tgt, d + dt * 0.3) : Math.max(tgt, d - dt * (f._eat || f.startle > 0 ? 1.2 : 0.3));
 }
@@ -3437,6 +3443,7 @@ function poseOf(f) { const S = SPECIES[f.sp], st = stageOf(f.xp); if (S.tank) re
   if (st > 0 && S.blink && f.mLook > T && f.mLook - T < 1.5 && f.mLook - T > 1.2) return 'blink';   // v29: the sunfish blinks as it looks at you
   if (st > 0 && S.gape && f.kGape > T) return 'gape';   // v29: a koi's mouth opening as it gulps or says hi
   if (st > 0 && f.sp === 'angelfish' && !f.var) { if (f.aDark > T) return 'dark'; if (LIGHT < 0.35) return 'pale'; }   // v29.1: its bars darken when startled and fade at night
+  if (st > 0 && f.sp === 'goldfish' && !f.var && isAsleep(f)) return 'night';   // v29.1: pale while it hovers asleep
   if (st === 1 && f.sp === 'shark' && !f.var) return 'young';   // v29.1: bold bands until it grows up
   if (st > 0 && f.sp === 'snail' && f.sHide > T) return 'hide';   // v29.1: tucked into its shell
   if (st > 0 && f.sp === 'seahorse') {   // v29.1: tucked, snapping, glancing back or a dad's full pouch; tinted by the plant it holds (own colour only)
@@ -3782,9 +3789,13 @@ const AI = {
       if (f.climbSide && !f.climb && (f.x < dm.w / 2 + 8 || f.x > W - dm.w / 2 - 8)) { f.climb = { side: f.x < W / 2 ? -1 : 1, phase: 'up', top: f.snork ? surfY + dm.w / 2 + 10 : rand(surfY + 70, (surfY + sandY) / 2), t: 0, snork: !!f.snork }; f.snork = false; }
     },
   },
+  // v29.1 (Crim): a real fantail's day. Hungry, it begs at the surface; after you've touched the tank it comes to the
+  // front and mouths at you; it picks up gravel and spits it out, nibbles plants, trails after another goldfish, and at
+  // night hovers still just above the sand. A tap brings it rushing over, sure it's food. One goal at a time in f.gGo.
   goldfish: {
-    target(f, S, dm, asleep) { f.beg = !asleep && f.hunger > 0.3 && Math.random() < 0.6; if (f.beg) { f.tx = rand(W * 0.25, W * 0.75); f.ty = surfY + dm.h / 2 + 5; f.tt = rand(4, 8); } },
-    tick(f, S, dm, dt) { if (f.beg && f.y < surfY + dm.h + 12 && Math.random() < dt * 0.8) spawnBubble(f.x + f.dir * dm.w * 0.45, f.y - 3, 0); },
+    speed: f => { const g = f.gGo; return !g ? 1 : g.kind === 'rush' && !g.arr ? GOLD.rushK : g.kind === 'sleep' ? (g.arr ? 1 : 4) : g.arr ? 0.5 : 1.4; },
+    target(f, S, dm, asleep) { goldPick(f, dm, asleep); },
+    tick(f, S, dm, dt, asleep, food) { goldTick(f, dm, dt, asleep, food); },
   },
   cory: {
     speed: f => f.gulp ? 3 : 1,
@@ -4866,6 +4877,92 @@ function clownTick(f, dm, dt, asleep, food) {
       if (!asleep && Math.random() < dt * 2.5) parts.push({ x: s.x + s.side * rand(0, 10), y: s.y - rand(4, 9), vy: -0.15, vx: s.side * 0.2, ch: '·', color: '#d4faff', t: 0, life: 0.8 }); }
   }
 }
+/* ---- v29.1 the goldfish's habits (see AI.goldfish). One goal at a time in f.gGo, never saved: surf (begging at the
+   surface), glass (begging at the front, where you last touched the tank), gravel (a mouthful of sand, then spat out),
+   nibble (pecking at a plant, which shivers), follow (trailing another goldfish), rush (a tap: off to the spot, mouthing,
+   sure it's food) and sleep (at night: hovering still just above the sand). updateFish steers to goldGoalPt (its own
+   branch, so the "near enough" retarget can't pull it off course); goldTick says when it's there and what it does. */
+const GOLD = { near: 30, glass: 0.45, surf: 0.5, gravel: 0.3, nibble: 0.3, follow: 0.35, cd: [6, 16], go: 25, rushK: 2.2,
+  surfT: [5, 9], glassT: [6, 10], nibT: [4, 7], followT: [15, 30], rushT: [3, 4.5] };
+let gfNear = null;                     // where and when you last touched the tank (or moved the mouse over it)
+function goldPick(f, dm, asleep) {
+  f.beg = false;
+  if (f.gGo) return;
+  const lo = dm.w / 2 + 14, hi = W - dm.w / 2 - 14;
+  if (asleep) { f.gGo = { kind: 'sleep', x: clamp(f.x + rand(-60, 60), lo, hi), dy: rand(4, 12), go: 0 }; return; }
+  if ((f.gCD || 0) > T) return;
+  f.gCD = T + rand(...GOLD.cd);
+  if (gfNear && T - gfNear.t < GOLD.near && Math.random() < GOLD.glass) {
+    f.gGo = { kind: 'glass', x: clamp(gfNear.x + rand(-40, 40), lo, hi), y: clamp(gfNear.y + rand(-30, 30), surfY + dm.h / 2 + 10, sandY - 50), front: true, go: 0 }; return; }
+  if (f.hunger > 0.3 && Math.random() < GOLD.surf) { f.gGo = { kind: 'surf', x: clamp(f.x + f.dir * rand(20, 160), lo, hi), go: 0 }; return; }
+  const q = Math.random();
+  if (q < GOLD.gravel) { f.gGo = { kind: 'gravel', x: clamp(f.x + f.dir * rand(30, 200), lo, hi), go: 0 }; return; }
+  if (q < GOLD.gravel + GOLD.nibble) {
+    const ps = state.plants.filter(p => p.type !== 'moss' && p.type !== 'coral' && Math.abs(p.x * W - f.x) < W * 0.5);
+    if (ps.length) { const p = pick(ps); f.gGo = { kind: 'nibble', p, seg: irand(2, 5), side: f.x < p.x * W ? -1 : 1, go: 0 }; return; }
+  }
+  if (q < GOLD.gravel + GOLD.nibble + GOLD.follow) {
+    const o = state.fish.filter(o => o.sp === 'goldfish' && o !== f && !o.hide && !o.burrow && !(o.gGo && o.gGo.kind === 'follow' && o.gGo.id === f.id));
+    if (o.length) f.gGo = { kind: 'follow', id: pick(o).id, t: rand(...GOLD.followT), go: 0 };
+  }
+}
+function goldGoalPt(f, dm) {
+  const g = f.gGo; if (!g) return null;
+  const lo = dm.w / 2 + 14, hi = W - dm.w / 2 - 14, top = surfY + dm.h / 2 + 3, bot = x => duneY(x) - dm.h / 2 - 1;
+  let x, y;
+  if (g.kind === 'sleep') { x = g.x; y = bot(x) - g.dy; }
+  else if (g.kind === 'surf') { x = g.x; y = top; }
+  else if (g.kind === 'gravel') { x = g.x; y = bot(x); }
+  else if (g.kind === 'glass' || g.kind === 'rush') { x = g.x; y = g.y; }
+  else if (g.kind === 'nibble') {
+    if (!state.plants.includes(g.p)) return null;
+    const [px, py] = plantPoint(g.p, g.seg), b = itemBox(g.p);
+    x = px + g.side * dm.w * 0.42; y = Math.max(py, b.y0 + 6);   // its mouth at the plant (short plants: their top)
+  } else if (g.kind === 'follow') {
+    const L = state.fish.find(o => o.id === g.id); if (!L || L.hide || L.burrow) return null;
+    x = L.x - (L.dir || 1) * (dm.w * 0.9 + 10); y = L.y + (f.id % 2 ? 10 : -10);
+  } else return null;
+  x = clamp(x, lo, hi); return [x, clamp(y, top, Math.max(top, bot(x)))];
+}
+function goldTick(f, dm, dt, asleep, food) {
+  const g = f.gGo; if (!g) return;
+  const end = () => { f.gGo = null; f.beg = false; f.tt = 0; f.rested = false; };
+  if (food || f.gift || f.hideGoal || f.admire || f.hide || (lure && lure.id === f.id) || f.startle > 0.3
+    || (petting && Math.hypot(petting.x - f.x, petting.y - f.y) < petRadius(f)) || (g.kind === 'sleep') !== asleep) return end();   // something else matters more (or it's morning)
+  const p = goldGoalPt(f, dm); if (!p) return end();
+  const mx = f.x + f.dir * dm.w * 0.42;
+  if (!g.arr) {
+    g.go += dt;
+    if (g.kind === 'follow' || Math.hypot(p[0] - f.x, p[1] - f.y) < Math.max(18, dm.w * 0.5)) {
+      g.arr = true;
+      g.t = g.kind === 'surf' ? rand(...GOLD.surfT) : g.kind === 'glass' ? rand(...GOLD.glassT) : g.kind === 'nibble' ? rand(...GOLD.nibT)
+        : g.kind === 'rush' ? rand(...GOLD.rushT) : g.kind === 'gravel' ? 4 : g.kind === 'sleep' ? Infinity : g.t;
+      if (g.kind === 'rush') setEmo(f, '?', '#ffd166', 1.1, 'pop');
+    } else { if (g.go > GOLD.go) end(); return; }
+  }
+  if (g.kind === 'surf') {             // begging at the top: little gulps, rings where its mouth breaks the water, a bubble now and then
+    f.beg = true;
+    if ((g.c = (g.c || 0) - dt) <= 0) { g.c = rand(0.5, 1.1); f.kGape = T + 0.25; if (Math.random() < 0.6) addRings(mx, surfY + 6, false); if (Math.random() < 0.4) spawnBubble(mx, f.y - 3, 0); }
+  } else if (g.kind === 'glass' || g.kind === 'rush') {   // right up at the front, mouthing at you
+    if (g.kind === 'rush') f.dir = g.fx < f.x ? -1 : 1;
+    if (Math.sin(T * 7 + f.ph) > 0.3) f.kGape = T + 0.1;
+    if (Math.random() < dt * 0.5) spawnBubble(mx, f.y - 3, 0);
+  } else if (g.kind === 'gravel') {    // nose down, a mouthful of sand, a chew, then spit it out ahead in a little puff
+    const was = g.t; g.t -= dt;
+    if (g.t > 3) { f.kGape = T + 0.1; if (Math.random() < dt * 6) parts.push({ x: mx + rand(-3, 3), y: f.y + dm.h * 0.35, vx: rand(-0.2, 0.2), vy: -rand(0.1, 0.3), ch: pick(['.', '·', ',']), color: '#c9b48a', t: 0, life: rand(0.5, 0.9), a: 0.75 }); }
+    else if (was > 1.2 && g.t <= 1.2) {
+      f.kGape = T + 0.35;
+      for (let i = 0; i < 7; i++) parts.push({ x: mx, y: f.y + rand(-2, 3), vx: f.dir * rand(0.5, 1.4), vy: rand(-0.25, 0.3), ch: pick(['.', '·', ',', "'"]), color: '#c9b48a', t: -rand(0, 0.12), life: rand(0.7, 1.2), a: 0.8 });
+    }
+  } else if (g.kind === 'nibble') {    // pecking: each peck its mouth opens and the plant gives a little shiver
+    f.dir = -g.side;
+    if ((g.c = (g.c ?? 0.3) - dt) <= 0) {
+      g.c = rand(0.6, 1.1); f.kGape = T + 0.2; g.p.bv = (g.p.bv || 0) - g.side * 1.6;
+      if (Math.random() < 0.5) parts.push({ x: mx, y: f.y, vx: rand(-0.2, 0.2), vy: rand(0.05, 0.2), ch: pick(['.', "'"]), color: '#74c69d', t: 0, life: 0.9, a: 0.8 });
+    }
+  }
+  if ((g.t -= g.kind === 'gravel' ? 0 : dt) <= 0) end();
+}
 function updateFish(f, dt, i) {
   const S = SPECIES[f.sp], k = dt * 60, dm = fishDims(f), ai = AI[f.sp];
   if (f.wakeT > 0) f.wakeT -= dt;
@@ -5035,6 +5132,10 @@ function updateFish(f, dt, i) {
       if (Math.hypot(tx - f.x, ty - f.y) < Math.max(26, dm.w * 0.75)) bwNibble(f, p);
     }
   }
+  else if (f.gGo && !(f.puff > 0)) {   // v29.1: a goldfish busy with its own goal (goldTick says what it does there)
+    const p = goldGoalPt(f, dm);
+    if (p) { f.linger = 0; f.rested = false; f.sandGo = false; f.tt = 0.5; tx = p[0]; ty = p[1] + (f.gGo.arr && f.gGo.kind !== 'gravel' ? Math.sin(T * 0.9 + f.ph) * 2 : 0); }
+  }
   else if (f.linger > 0) {             // v28: resting where it arrived, barely finning, drifting a little
     f.linger -= dt; maxS *= f.sandGo && !f.puffed ? 0.5 : 0.18; tx = f.lx + Math.sin(T * 0.4 + f.ph) * 4; ty = f.sandGo ? floorY - Math.max(0, Math.sin(T * 0.7 + f.ph)) * 3 : f.ly + Math.sin(T * 0.7 + f.ph) * 3;
     if (f.sandGo && !f.puffed && f.y > floorY - 3) {                   // touched down: a little puff of sand
@@ -5085,7 +5186,7 @@ function updateFish(f, dt, i) {
   }
   // v24.1: unstick. A free swimmer that has hardly moved for 6 s while pressed against a side of the tank picks
   // a fresh spot toward the middle.
-  if (!asleep && !food && !lu && !pet && !f.hide && !f.hideGoal && !f.burrow && !f.hold && !f.gift && !S.crawl && !S.bottom && !(f.linger > 0)) {
+  if (!asleep && !food && !lu && !pet && !f.hide && !f.hideGoal && !f.burrow && !f.hold && !f.gift && !f.gGo && !S.crawl && !S.bottom && !(f.linger > 0)) {
     if (f.stuckX == null) { f.stuckX = f.x; f.stuckY = f.y; f.stuckT = 0; }
     f.stuckT = (f.stuckT || 0) + dt;
     if (f.stuckT > 6) {
@@ -5109,7 +5210,7 @@ function updateFish(f, dt, i) {
     if (((S.school || tr === 'social') && o.sp === f.sp && od < (calm && S.school ? 200 : 110)) || (tr === 'social' && !o.hold && od < 130)) { cx += o.x; cy += o.y; avx += o.vx; avy += o.vy; n++; }
   }
   const coh = calm && S.school ? 0.004 : 0.0016;
-  if (n && !food && !f.burrowAt && !f.camo && !f.pGo && !f.cGo) {   // (v29.1: nor a clownfish busy with its home)   // v28: heading off to hide, it doesn't drift with the group (v29: nor does a puffer busy with its own spot: it's too slow to pull free)
+  if (n && !food && !f.burrowAt && !f.camo && !f.pGo && !f.cGo && !f.gGo) {   // (v29.1: nor a goldfish on its way somewhere)   // (v29.1: nor a clownfish busy with its home)   // v28: heading off to hide, it doesn't drift with the group (v29: nor does a puffer busy with its own spot: it's too slow to pull free)
     ax += ((cx / n - f.x) * coh + (avx / n - f.vx) * 0.03); ay += ((cy / n - f.y) * coh + (avy / n - f.vy) * 0.03); }
   if (f.mate && !food && !S.crawl && !f.camo) { const m = mateOf(f); if (m) { const mx = m.x - f.x, my = m.y - f.y, md = Math.hypot(mx, my) || 1; if (md > 70) { ax += mx / md * 0.012; ay += my / md * 0.008; } } }
   f.vx += ax * k; f.vy += ay * k;
@@ -5348,6 +5449,12 @@ function startle(px, py, radius, power, big, soft) {   // soft: just a gentle nu
     if (f.sp === 'koi') {   // v29: a koi isn't shoved: like a tame pond koi it comes over to where you tapped and mouths at you (a gulping one carries on)
       if (d < radius * 1.4 && big && !(f.kUp > 0)) { const dm = fishDims(f); f.kHi = T + rand(5, 6.5); f.kHx = px; f.kHy = clamp(py, surfY + dm.h / 2 + 8, sandY - 40); f.linger = 0; f.rested = false; f.hold = null; f.sandGo = false;
         f.kTx = clamp(px - (px < f.x ? -1 : 1) * dm.w * 0.5, dm.w / 2 + 14, W - dm.w / 2 - 14); f.tx = f.kTx; f.ty = f.kHy; f.tt = 5; }   // its mouth ends up at the spot
+      continue;
+    }
+    if (f.sp === 'goldfish') {   // v29.1: a goldfish isn't shoved: it rushes over to where you tapped and mouths there, sure it's food
+      if (d < radius * 1.5 && big && !soft) { const dm = fishDims(f), side = px < f.x ? -1 : 1;
+        f.gGo = { kind: 'rush', x: clamp(px - side * dm.w * 0.42, dm.w / 2 + 14, W - dm.w / 2 - 14), y: clamp(py, surfY + dm.h / 2 + 8, sandY - 40), fx: px, front: true, go: 0 };
+        f.linger = 0; f.rested = false; f.hold = null; f.sandGo = false; f.beg = false; f.wakeT = Math.max(f.wakeT || 0, 8); }
       continue;
     }
     if (f.sp === 'shark') {   // v29.1: a bamboo shark scoots off low along the sand a short way, then lies down again
@@ -12233,6 +12340,7 @@ function tripleTap(px, py, zs) {
 function tankDown(px, py, zs) {
   const fw = !!follow, calm = ambient || fw;
   clearTimeout(petTimer);
+  if (!fw && py > surfY) gfNear = { x: px, y: py, t: T };   // v29.1: goldfish come to the glass where you've been
   if (!fw && (!feedArm || feedArm.mode) && collectAt(px, py)) { down = { x: px, y: py, moved: false, tapped: true, done: true, last: 0 }; return; }
   if (!fw && !feedArm && !ambient && merchAt(px, py)) { down = { x: px, y: py, moved: false, tapped: true, done: true, last: 0 }; openMerchant(); return; }   // v21.3
   const onCave = !fw && !feedArm && !ambient && caveAt(px, py);   // v20: the nest's heart always gets the tap
@@ -12251,6 +12359,7 @@ function tankDown(px, py, zs) {
 }
 cv.addEventListener('pointermove', e => {
   if (arrange) { e.preventDefault(); boost(); arrangeMove(e.clientX / WS, e.clientY / WS); return; }
+  if (e.pointerType === 'mouse' && !follow && !photo && e.clientY / WS > surfY) gfNear = { x: e.clientX / WS, y: e.clientY / WS, t: T };   // v29.1: the mouse over the tank counts as you being near
   if (!down || down.done) return; e.preventDefault(); boost();
   tankMove(e.clientX / WS, e.clientY / WS);
 }, { passive: false });
@@ -12460,7 +12569,7 @@ function pfTailHit(M, x, yp, o) {
     const q = clamp(v / TH, -1, 1); hw = TH;
     lim = TT * (.5 + .5 * Math.abs(Math.cos(q * Math.PI * (T.lobes || 4)))) * Math.sqrt(Math.max(0, 1 - q ** 6));
   }
-  else { hw = ped + (TH - ped) * Math.sin(Math.min(1, k / 0.85) * Math.PI / 2); lim = TT * (1 - 0.12 * (v / TH) ** 2) - (T.notch || 0) * TT * Math.exp(-((v / 0.1) ** 2)); }
+  else { hw = ped + (TH - ped) * Math.sin(Math.min(1, k / 0.85) * Math.PI / 2); lim = TT * (1 - 0.12 * (v / TH) ** 2) - (T.notch || 0) * TT * Math.exp(-((v / (T.notchW || 0.1)) ** 2)); }   // v29.1: notchW, a wider split (the goldfish's double tail)
   if (av > hw || u > lim) return null;
   return pfFinHit(M, { kind: 'tail', dx, dy, r: k, u, v }, x, yp, o);
 }
@@ -12594,10 +12703,11 @@ const PF_SPECIES = {
     fin: (k, r) => k === 'pect' ? ['s', .55, '#5c6670'] : ['b', .5, '#aab2ba'] }),
   // v27: from a photo. A deep, rounded body with a hump behind the head, big shining scales, a golden belly, a tall
   // dorsal fin and a long, flowing split tail
-  goldfish: () => pfFish({ body: { H: .62, peak: .44, b: .7, ped: .14, kt: 1, kb: 1 }, tail: { type: 'fan', T: 1.05, TH: .72, amp: .22, flow: .38, notch: .3 }, scales: true, shine: .55,
+  // v29.1 (Crim): the tail split right into two flowing lobes like a fantail's, and longer fins underneath
+  goldfish: () => pfFish({ body: { H: .62, peak: .44, b: .7, ped: .14, kt: 1, kb: 1 }, tail: { type: 'fan', T: 1.15, TH: .82, amp: .22, flow: .42, notch: .72, notchW: .2 }, scales: true, shine: .55,
     top: [[-1, .14], [-.7, .3], [-.35, .52], [0, .62], [.3, .6], [.55, .48], [.76, .32], [.92, .17], [1, .05]],
     bot: [[-1, .14], [-.7, .28], [-.35, .48], [0, .58], [.3, .58], [.55, .48], [.76, .32], [.92, .17], [1, .05]],
-    fins: [['dorsal', .25, -.55, -1, [[-.7, -.56], [-.5, -.95], [-.15, -1.05], [.1, -.95], [.25, -.68]]], ['anal', -.45, -.78, 1, [[-.88, .52], [-.75, .85], [-.55, .82]]], ['pelvic', .2, 0, 1, [[-.12, .95], [-.02, 1.0], [.1, .8]]]],
+    fins: [['dorsal', .25, -.55, -1, [[-.7, -.56], [-.5, -.95], [-.15, -1.05], [.1, -.95], [.25, -.68]]], ['anal', -.45, -.78, 1, [[-.92, .52], [-.82, 1.0], [-.62, 1.02], [-.55, .82]]], ['pelvic', .2, 0, 1, [[-.14, .95], [-.06, 1.2], [.06, 1.16], [.1, .8]]]],
     pect: { x: .45, y: .18, len: .36, wid: .14, ang: 2.4 }, eye: { x: .7, y: -.1, r: .1, iris: '#ffd27a' }, gill: .5,
     front(x, yp) { return pfEl(x, yp, 1.0, .06, .05, .05) < 1 ? { k: ['o', .5, '#a0401a'], L: .6, ch: 'o' } : null; },   // its round mouth
     paint: (x, yn) => yn > .45 ? ['O', .3 + .4 * pfSm(.45, 1, yn), '#fff1c8'] : x > .6 ? ['o', .3, 'O'] : ['o', (yn + 1) / 2 * .8, 'O'],
