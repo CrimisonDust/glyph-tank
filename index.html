@@ -630,8 +630,12 @@ const fullN = n => Math.round(n).toLocaleString('en-US');   // milestone amounts
 
 /* ---------------- species ---------------- */
 const SPECIES = {
+  // v29.1: from Crim's photo (her pick "A"): a violet see-through tail, a red tail base, the glowing neon stripe, an eye and
+  // a silvery nose. Its stripe flashes bright as the school turns (flash); asleep it goes pale (night). Habits: tetraTick.
   tetra: { name: 'Neon Tetra', price: 15, rate: 0.4, speed: 1.5, fs: 16, cm: 3.5, school: true,
-    frames: [['><>']], mask: ['rbb'], pal: { r: '#ff4d6d', b: '#3ff0ff' }, desc: 'Tiny and quick. Loves to school with friends.' },
+    frames: [['><-°>']], mask: ['trbEs'], pal: { b: '#3ff0ff', r: '#ff4d4d', t: '#a7a4ff', s: '#dfe6f5' },
+    flashPal: { b: '#d8ffff', r: '#ff7070', t: '#c4c2ff', s: '#f4f7fc' }, nightPal: { b: '#9ccfd8', r: '#cf9a9a', t: '#a9a8cc', s: '#c9ced8' },
+    desc: 'A tiny flash of neon. Swims in a school that turns as one.' },
   danio: { name: 'Zebra Danio', price: 25, rate: 0.45, speed: 1.7, fs: 15, cm: 5, school: true,
     frames: [['>=>']], mask: ['bwb'], pal: { b: '#7aa2ff', w: '#f1f5ff' }, desc: 'Striped speedster. Schools with other danios.' },
   shrimp: { name: 'Cherry Shrimp', price: 30, rate: 0.35, speed: 0.7, fs: 13, cm: 3, bottom: true,
@@ -795,6 +799,7 @@ SPECIES.mola.blink = SPECIES.mola.frames.map(fr => fr.map(r => r.replace('°', '
 SPECIES.koi.gape = SPECIES.koi.frames.map(fr => fr.map(r => r.replace('°>', '°o')));   // v29: its mouth open
 SPECIES.goldfish.gape = SPECIES.goldfish.frames.map(fr => fr.map(r => r.replace('°>', '°o')));   // v29.1: mouthing (begging, nibbling, picking gravel)
 SPECIES.goldfish.night = SPECIES.goldfish.frames;   // v29.1: asleep: the same letters, paler (nightPal)
+SPECIES.tetra.night = SPECIES.tetra.flash = SPECIES.tetra.frames;   // v29.1: the same letters, pale asleep (nightPal) or bright as it turns (flashPal)
 SPECIES.octo.head = SPECIES.octo.frames.map(fr => fr.slice(0, 2));   // v28: the tank draws its arms live, under this
 for (const k in SPECIES) { const S = SPECIES[k]; S.glowCol = Object.values(S.pal)[0]; S.pal.E = '#ffffff'; S.fry = [FRY_ART[k][0]]; S.fryMask = FRY_ART[k][1]; }
 SPECIES.angelfish.dark = SPECIES.angelfish.pale = SPECIES.angelfish.frames;   // v29.1: its mood bars: the same letters, darker or paler bars
@@ -823,7 +828,7 @@ function seahorseTintKey(base, type, step) {
 }
 /* Fishdex flavor text: what each species is like (and how it behaves), and what each color looks like */
 const LORE = {
-  tetra: 'A tiny flash of neon. Alone it’s shy, but in a group it’s fearless. Neon tetras swim as one school and turn together.',
+  tetra: 'A tiny flash of neon: a glowing blue stripe from its eye to its tail, and a bright red back half. Neon tetras swim as one school and turn together, their stripes flashing as they turn. Alone it’s shy and stays close to the plants until it finds friends. Tap near the school and they bunch up tight and dart off together, then slowly spread out again. At night they go pale while they sleep.',
   danio: 'Never stops moving. Danios like the top third of the tank and break into sudden sprints just for fun.',
   shrimp: 'A busy little cleaner, always picking at rocks, moss and plants for snacks.',
   guppy: 'A show-off. Guppies dance and wiggle for any other guppy who’s watching.',
@@ -3223,7 +3228,7 @@ function remapWorld(o) {
   const fx = x => x / o.W * W, fy = y => surfY + (y - o.surfY) / Math.max(1, o.sandY - o.surfY) * (sandY - surfY);
   for (const f of state.fish) {
     f.x = clamp(fx(f.x), 40, W - 40); f.y = clamp(fy(f.y), surfY + 20, sandY - 10); f.tx = fx(f.tx); f.ty = fy(f.ty); f.tt = 0;
-    f.climb = null; f.jump = null; f.burrow = null; f.burrowAt = null; f.hideGoal = null; f.bask = null; f.zap = null; f.mJel = null; f.mPil = null; f.eBreath = null; f.eBack = null; f.dvGo = null; f.bwGo = null;
+    f.climb = null; f.jump = null; f.burrow = null; f.burrowAt = null; f.hideGoal = null; f.bask = null; f.zap = null; f.mJel = null; f.mPil = null; f.eBreath = null; f.eBack = null; f.dvGo = null; f.bwGo = null; f.tGo = null;
   }
   for (const f of state.back) if (f._bv) { f._bv.x = clamp(fx(f._bv.x), 26, W - 26); f._bv.lane = fy(f._bv.lane); }
   for (const v of visitors) { const V = VIS[v.type], a = V.R[0], fs = visFs(V); v.x = fx(v.x); v.y = v.y0 = fy(v.y0); v.loop = null; v.w = a.w * cwAt(fs); v.h = a.h * lhAt(fs); }
@@ -3444,6 +3449,7 @@ function poseOf(f) { const S = SPECIES[f.sp], st = stageOf(f.xp); if (S.tank) re
   if (st > 0 && S.gape && f.kGape > T) return 'gape';   // v29: a koi's mouth opening as it gulps or says hi
   if (st > 0 && f.sp === 'angelfish' && !f.var) { if (f.aDark > T) return 'dark'; if (LIGHT < 0.35) return 'pale'; }   // v29.1: its bars darken when startled and fade at night
   if (st > 0 && f.sp === 'goldfish' && !f.var && isAsleep(f)) return 'night';   // v29.1: pale while it hovers asleep
+  if (st > 0 && f.sp === 'tetra' && !f.var) { if (f.tFlash > T) return 'flash'; if (isAsleep(f)) return 'night'; }   // v29.1: the stripe flashing as it turns; pale asleep
   if (st === 1 && f.sp === 'shark' && !f.var) return 'young';   // v29.1: bold bands until it grows up
   if (st > 0 && f.sp === 'snail' && f.sHide > T) return 'hide';   // v29.1: tucked into its shell
   if (st > 0 && f.sp === 'seahorse') {   // v29.1: tucked, snapping, glancing back or a dad's full pouch; tinted by the plant it holds (own colour only)
@@ -3749,8 +3755,98 @@ const PUFF = {
   turn: [3, 6],        // hovering: turns round every this often
   backOdds: 0.3, backFor: [1, 1.6], backV: 0.35,   // ...or backs up a little instead
 };
+/* v29.1: the neon tetra's habits (Crim's picks). One goal at a time in f.tGo, never saved, steered by its own branch in
+   updateFish: turn (the whole school turns at once and swims off the other way), dart (a tap: bunched up tight, fleeing
+   together, then spreading back out), hide (a tetra with no school mates nearby keeps close to a plant). */
+const TETRA = {
+  turnEvery: [15, 25],  // the whole school turns at once this often
+  turnMin: 3,           // ...if at least this many tetras are awake and schooling
+  turnT: [2, 3],        // swimming off the new way this long
+  turnK: 1.6,           // a burst of speed as they turn
+  turnD: [180, 300],    // how far off the new goal is
+  flash: 0.5,           // the stripe shows bright this long
+  schoolR: 170,         // another tetra this close: it isn't alone
+  aloneT: 4,            // alone this long before it goes to hide by a plant
+  hideT: [8, 14], hideK: 0.6,   // hiding: how long before it picks a new spot, and how slowly it moves
+  tapR: 1.6,            // tetras within this many tap radii bunch up and dart
+  dartT: 2, dartK: 2.2, dartD: 170, dartSpread: [8, 6],   // darting: time, speed, distance and how tightly bunched (px)
+  spreadT: 4,           // then spreading back out to their usual gaps
+  spread: [35, 25],     // usual gaps around the school's goal (the old groupGoal spread)
+};
+let tetraNextTurn = 0;                  // when the school next turns at once (T seconds, not saved)
+const tetraFree = f => f.sp === 'tetra' && !f.hide && !f.hideGoal && !f.burrow && !isAsleep(f) && stageOf(f.xp) > 0;
+function tetraMates(f) { let n = 0; for (const o of state.fish) if (o !== f && tetraFree(o) && Math.hypot(o.x - f.x, o.y - f.y) < TETRA.schoolR * UK) n++; return n; }
+function tetraHideSpot(f, dm) {          // beside a tall plant if there is one, else any plant, else a rock or the castle
+  const ps = tallPlants(), list = ps.length ? ps : state.plants.filter(p => p.z !== 3).length ? state.plants.filter(p => p.z !== 3) : coverSpots();
+  if (!list.length) return null;
+  // the plant nearest its closest fellow tetra (if any), so two lone tetras end up at the same plant and school again
+  const o = nearestOf(f, state.fish.filter(tetraFree), 1e9), rx = o ? o.x : f.x;
+  const it = list.reduce((a, b) => Math.abs(itemBox(a).x - rx) <= Math.abs(itemBox(b).x - rx) ? a : b), b = itemBox(it), side = f.x < b.x ? -1 : 1;
+  const x = clamp(b.x + side * (b.w * 0.3 + rand(4, 12)), dm.w / 2 + 14, W - dm.w / 2 - 14);
+  const lo = Math.max(surfY + dm.h / 2 + 8, b.y0 + 8), hi = Math.min(sandY - dm.h / 2 - 10, b.y1 - 12);
+  return { x, y: hi > lo ? rand(lo, hi) : clamp(b.y1 - 20, surfY + dm.h / 2 + 8, sandY - dm.h / 2 - 10) };
+}
+function tetraSchoolTurn() {             // every schooling tetra turns at the same moment and heads off the other way
+  const sc = state.fish.filter(f => tetraFree(f) && !(f.tGo && f.tGo.kind !== 'turn'));
+  if (sc.length < TETRA.turnMin) return;
+  let cx = 0, cy = 0, dv = 0; for (const f of sc) { cx += f.x; cy += f.y; dv += f.vx; } cx /= sc.length; cy /= sc.length;
+  let dir = dv > 0 ? -1 : 1; const go = rand(...TETRA.turnD) * UK;
+  if ((dir > 0 && cx > W - 80) || (dir < 0 && cx < 80)) dir = -dir;   // backed against the glass: the room is behind them
+  const g = groupGoals.tetra = { x: clamp(cx + dir * go, 50, W - 50), y: clamp(cy + rand(-50, 50), surfY + 60, sandY - 80), until: performance.now() + 12000 };
+  const t = rand(...TETRA.turnT);
+  for (const f of sc) {
+    f.tGo = { kind: 'turn', x: g.x, y: g.y, ox: rand(-1, 1), oy: rand(-1, 1), t };
+    f.dir = dir; f.vx = dir * Math.max(Math.abs(f.vx), 0.6 * UK); f.backD = 0; f.svx = f.vx;   // all at once, no slow wheel round
+    f.tFlash = T + TETRA.flash * rand(0.8, 1.2); f.linger = 0; f.rested = false; f.sandGo = false; f.hold = null; f.tt = 0;
+  }
+}
+function tetraTap(px, py, radius) {      // a tap near the school: the tetras near it bunch up and dart off together
+  const near = state.fish.filter(f => f.sp === 'tetra' && !f.hide && !f.burrow && Math.hypot(f.x - px, f.y - py) < radius * TETRA.tapR);
+  if (!near.length) return near;
+  let cx = 0, cy = 0; for (const f of near) { cx += f.x; cy += f.y; } cx /= near.length; cy /= near.length;
+  let ax = cx - px, ay = cy - py; const ad = Math.hypot(ax, ay); if (ad < 4) { ax = Math.random() < 0.5 ? -1 : 1; ay = 0; } else { ax /= ad; ay /= ad; }
+  const go = TETRA.dartD * UK, x = clamp(cx + ax * go, 50, W - 50), y = clamp(cy + ay * go * 0.6, surfY + 50, sandY - 60);
+  for (const f of near) {
+    f.tGo = { kind: 'dart', x, y, ox: rand(-1, 1), oy: rand(-1, 1), t: TETRA.dartT };
+    const dx = f.x - px, dy = f.y - py, d = Math.hypot(dx, dy) || 1; f.vx += dx / d * 1.2 * UK; f.vy += dy / d * 0.6 * UK;
+    f.startle = Math.max(f.startle, 0.8); f.wakeT = Math.max(f.wakeT || 0, 6); f.tFlash = T + 0.3;
+    f.linger = 0; f.rested = false; f.sandGo = false; f.hold = null; f.hideGoal = null; f.tt = 0; f.aloneT = 0;
+    if (d < radius * 0.6) setEmo(f, '!', '#ffffff', 0.8, 'pop');
+  }
+  groupGoals.tetra = { x, y, until: performance.now() + 8000 };   // where the school settles afterwards
+  return near;
+}
+function tetraGoalPt(f, dm) {            // where its current goal steers it, and how fast: [x, y, speed factor]
+  const g = f.tGo; if (!g) return null;
+  let sx = TETRA.spread[0], sy = TETRA.spread[1], k = 1;
+  if (g.kind === 'turn') k = TETRA.turnK;
+  else if (g.kind === 'dart') { sx = TETRA.dartSpread[0]; sy = TETRA.dartSpread[1]; k = TETRA.dartK; }
+  else if (g.kind === 'spread') { const q = 1 - clamp(g.t / TETRA.spreadT, 0, 1); sx = lerp(TETRA.dartSpread[0], sx, q); sy = lerp(TETRA.dartSpread[1], sy, q); k = 0.8; }
+  else if (g.kind === 'hide') return [g.x + Math.sin(T * 0.5 + f.ph) * 6, g.y + Math.sin(T * 0.8 + f.ph) * 3, TETRA.hideK];
+  return [clamp(g.x + g.ox * sx * UK, dm.w / 2 + 14, W - dm.w / 2 - 14), clamp(g.y + g.oy * sy * UK, surfY + dm.h / 2 + 8, sandY - dm.h / 2 - 10), k];
+}
+function tetraTick(f, dm, dt, asleep, food) {
+  if (asleep || f.hide || f.burrow || f.hideGoal || stageOf(f.xp) === 0) { if (f.tGo) { f.tGo = null; f.tt = 0; } f.aloneT = 0; return; }
+  if (T > tetraNextTurn) { const first = !tetraNextTurn; tetraNextTurn = T + rand(...TETRA.turnEvery); if (!first) tetraSchoolTurn(); }
+  const g = f.tGo, mates = tetraMates(f);
+  if (g && g.kind !== 'hide' && (g.t -= dt) <= 0) {
+    if (g.kind === 'dart') { g.kind = 'spread'; g.t = TETRA.spreadT; }
+    else { f.tGo = null; f.tt = 0; }
+    return;
+  }
+  if (mates > 0) { f.aloneT = 0; if (g && g.kind === 'hide') { f.tGo = null; f.tt = 0; } return; }   // it found friends: back to the school
+  if (food || (g && g.kind !== 'hide')) return;
+  f.aloneT = (f.aloneT || 0) + dt;
+  if (g && (g.t -= dt) > 0) return;
+  if (f.aloneT < TETRA.aloneT) return;
+  const p = tetraHideSpot(f, dm);
+  f.tGo = p ? { kind: 'hide', x: p.x, y: p.y, t: rand(...TETRA.hideT) } : null;
+}
 const AI = {
-  tetra: { target(f) { const g = groupGoal('tetra', 12); f.tx = clamp(g.x + rand(-35, 35), 30, W - 30); f.ty = clamp(g.y + rand(-25, 25), surfY + 30, sandY - 30); f.tt = rand(2, 4); } },
+  tetra: {
+    target(f) { const g = groupGoal('tetra', 12); f.tx = clamp(g.x + rand(-35, 35), 30, W - 30); f.ty = clamp(g.y + rand(-25, 25), surfY + 30, sandY - 30); f.tt = rand(2, 4); },
+    tick(f, S, dm, dt, asleep, food) { tetraTick(f, dm, dt, asleep, food); },
+  },
   danio: {
     target(f) { f.ty = rand(surfY + 25, surfY + (sandY - surfY) * 0.38); },
     tick(f, S, dm, dt, asleep) { if (!asleep && Math.random() < dt / 16) f.vx += f.dir * 2.6; },
@@ -5136,6 +5232,10 @@ function updateFish(f, dt, i) {
     const p = goldGoalPt(f, dm);
     if (p) { f.linger = 0; f.rested = false; f.sandGo = false; f.tt = 0.5; tx = p[0]; ty = p[1] + (f.gGo.arr && f.gGo.kind !== 'gravel' ? Math.sin(T * 0.9 + f.ph) * 2 : 0); }
   }
+  else if (f.tGo && !asleep) {          // v29.1: a neon tetra turning with its school, darting from a tap, or hiding alone by a plant (tetraTick)
+    const p = tetraGoalPt(f, dm);
+    if (p) { f.linger = 0; f.rested = false; f.sandGo = false; f.tt = 0.5; tx = p[0]; ty = p[1]; maxS = Math.max(maxS, UK * S.speed) * p[2]; }
+  }
   else if (f.linger > 0) {             // v28: resting where it arrived, barely finning, drifting a little
     f.linger -= dt; maxS *= f.sandGo && !f.puffed ? 0.5 : 0.18; tx = f.lx + Math.sin(T * 0.4 + f.ph) * 4; ty = f.sandGo ? floorY - Math.max(0, Math.sin(T * 0.7 + f.ph)) * 3 : f.ly + Math.sin(T * 0.7 + f.ph) * 3;
     if (f.sandGo && !f.puffed && f.y > floorY - 3) {                   // touched down: a little puff of sand
@@ -5186,7 +5286,7 @@ function updateFish(f, dt, i) {
   }
   // v24.1: unstick. A free swimmer that has hardly moved for 6 s while pressed against a side of the tank picks
   // a fresh spot toward the middle.
-  if (!asleep && !food && !lu && !pet && !f.hide && !f.hideGoal && !f.burrow && !f.hold && !f.gift && !f.gGo && !S.crawl && !S.bottom && !(f.linger > 0)) {
+  if (!asleep && !food && !lu && !pet && !f.hide && !f.hideGoal && !f.burrow && !f.hold && !f.gift && !f.gGo && !f.tGo && !S.crawl && !S.bottom && !(f.linger > 0)) {
     if (f.stuckX == null) { f.stuckX = f.x; f.stuckY = f.y; f.stuckT = 0; }
     f.stuckT = (f.stuckT || 0) + dt;
     if (f.stuckT > 6) {
@@ -5205,12 +5305,12 @@ function updateFish(f, dt, i) {
   for (let j = 0; j < state.fish.length; j++) {
     if (j === i) continue; const o = state.fish[j]; if (o.hide) continue;   // fish inside a log don't push anyone
     const ox = f.x - o.x, oy = f.y - o.y, od = Math.hypot(ox, oy) || 1;
-    const rr = (dm.w + 16) * (calm && S.school && o.sp === f.sp ? 0.42 : 0.6);   // v28: a calm tank's schools swim closer
+    const rr = (dm.w + 16) * (calm && S.school && o.sp === f.sp ? 0.42 : 0.6) * (f.tGo && f.tGo.kind === 'dart' && o.sp === f.sp ? 0.6 : 1);   // v28: a calm tank's schools swim closer (v29.1: darting tetras bunch up tight)
     if (od < rr && Math.abs((f.depth || 0) - (o.depth || 0)) < 0.5) { ax += ox / od * 0.04 * (1 - od / rr) * 2; ay += oy / od * 0.04 * (1 - od / rr) * 2; }   // v28: fish at different depths pass each other
     if (((S.school || tr === 'social') && o.sp === f.sp && od < (calm && S.school ? 200 : 110)) || (tr === 'social' && !o.hold && od < 130)) { cx += o.x; cy += o.y; avx += o.vx; avy += o.vy; n++; }
   }
   const coh = calm && S.school ? 0.004 : 0.0016;
-  if (n && !food && !f.burrowAt && !f.camo && !f.pGo && !f.cGo && !f.gGo) {   // (v29.1: nor a goldfish on its way somewhere)   // (v29.1: nor a clownfish busy with its home)   // v28: heading off to hide, it doesn't drift with the group (v29: nor does a puffer busy with its own spot: it's too slow to pull free)
+  if (n && !food && !f.burrowAt && !f.camo && !f.pGo && !f.cGo && !f.gGo && !(f.tGo && f.tGo.kind === 'hide')) {   // (v29.1: nor a lone tetra hiding by a plant)   // (v29.1: nor a goldfish on its way somewhere)   // (v29.1: nor a clownfish busy with its home)   // v28: heading off to hide, it doesn't drift with the group (v29: nor does a puffer busy with its own spot: it's too slow to pull free)
     ax += ((cx / n - f.x) * coh + (avx / n - f.vx) * 0.03); ay += ((cy / n - f.y) * coh + (avy / n - f.vy) * 0.03); }
   if (f.mate && !food && !S.crawl && !f.camo) { const m = mateOf(f); if (m) { const mx = m.x - f.x, my = m.y - f.y, md = Math.hypot(mx, my) || 1; if (md > 70) { ax += mx / md * 0.012; ay += my / md * 0.008; } } }
   f.vx += ax * k; f.vy += ay * k;
@@ -5407,6 +5507,7 @@ function splashOut(x, w, soft) {
   Snd.plop();
 }
 function startle(px, py, radius, power, big, soft) {   // soft: just a gentle nudge, no fright
+  let tetraTapped = null;              // v29.1: the tetras this tap sent darting (tetraTap, worked out once)
   for (const f of state.fish) {
     if (f.sp === 'snail' && big && !soft && Math.hypot(f.x - px, f.y - py) < 40 * UK) snailTuck(f);   // v29.1: a tap right beside it
     if (SPECIES[f.sp].crawl) continue;
@@ -5490,6 +5591,10 @@ function startle(px, py, radius, power, big, soft) {   // soft: just a gentle nu
         f.linger = 0; f.hold = null; f.pBack = 0;
       }
       continue;
+    }
+    if (f.sp === 'tetra' && big && !soft && stageOf(f.xp) > 0) {   // v29.1: neon tetras aren't shoved apart: the school bunches up tight and darts off together
+      if (!tetraTapped) tetraTapped = tetraTap(px, py, radius);
+      if (tetraTapped.includes(f)) continue;
     }
     if (f.trait === 'curious') {   // curious fish come to see what happened
       if (big && d < radius * 1.5) { f.tx = px + rand(-20, 20); f.ty = clamp(py + rand(-15, 15), surfY + 30, sandY - 30); f.tt = 4; f.hold = null; }
@@ -12264,7 +12369,7 @@ function moveToBack(f) {
   if (!backCap()) { toast('Buy a Back Tank in Shop → Upgrades'); return false; }
   if (roomBack() <= 0) { toast(`The back tank is full (${backCap()} fish)`); return false; }
   unpair(f); state.fish = state.fish.filter(x => x !== f);
-  for (const k of ['hide', 'hideGoal', 'hold', 'admire', 'prey', 'climb', 'burrow', 'burrowAt', 'jump', 'emo', 'inspect', '_bv', 'wish', 'gift', 'bask', 'zap', 'camo', 'mJel', 'mPil', 'dvGo', 'bwGo']) f[k] = null;
+  for (const k of ['hide', 'hideGoal', 'hold', 'admire', 'prey', 'climb', 'burrow', 'burrowAt', 'jump', 'emo', 'inspect', '_bv', 'wish', 'gift', 'bask', 'zap', 'camo', 'mJel', 'mPil', 'dvGo', 'bwGo', 'tGo']) f[k] = null;
   if (fishCardId === f.id) closeFishCard(); if (selectedId === f.id) selectedId = null;
   state.back.push(f); backView(f).x = clamp(f.x, 30, W - 30); f._bv.show = true;
   { const c = compOn(f); if (c) { c.x = null; c.mom = null; } }   // v17: its companion goes with it
