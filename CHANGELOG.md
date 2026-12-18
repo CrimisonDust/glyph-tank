@@ -44,6 +44,7 @@ Creatures redrawn from real photos, one at a time, with habits like the real ani
 - **Fix:** the traveling merchant no longer stops on top of the Spawning Cave (it picks a clear spot, and walks off if you move the cave under it), and a tap on the cave's glowing heart always opens the cave, even with the merchant right beside it.
 - **Fix:** the Stingray and the Crab no longer bury themselves on top of the Spawning Cave: they move on past it first (after a tap too), then dig in.
 - **Bottom bar fades:** phones struggle with taps at the very bottom, so the menu bar fades out 5 seconds after you last used it (never while a menu or card is open) and lets taps through to the tank; tap where it was to bring it back. The Spawning Cave now answers only on its glowing heart, and where the heart and the merchant meet, the one nearer your finger gets the tap.
+- **Fix (iPhone):** the sand line could end up under the menu bar, so the merchant and pearls on the sand couldn't be tapped (the More button got the tap). The sand is now placed from where the menu bar really sits, and the tank lays itself out again if the bar moves.
 
 ## v29.0 (2026-12-09)
 The Reef Fund, corals for your tank, new animals and fish titles: somewhere to put all those shells.

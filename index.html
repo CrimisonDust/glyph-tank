@@ -521,6 +521,7 @@ const cwAt = fs => CW14 * fs / 14;
 const lhAt = fs => fs * 1.12;
 
 let FISH_K = 1;                       // v20: extra fish scale (0.9 in landscape)
+let layoutBarTop = null;              // v29.1: the bottom bar's screen top at the last layout (barMovedCheck)
 let WS = 1, UK = 1, W = 0, H = 0, DPR = 1,   // UK = 1/WS: living things, the sky and text keep their portrait size
     safeTop = 0, safeBot = 0, surfY = 80, sandY = 600, barTop = 700, T = 0;
 const HUNGER_RATE = 1 / (6 * 3600);   // empty -> starving in ~6 hours
@@ -3246,8 +3247,11 @@ function layout() {
     sandY = (br.top || (vh - 40)) / WS - 8; barTop = sandY - 2;
   } else {
     surfY = Math.max(64, (safeTopPx + 66) / WS);   // keeps the water line just under the top chips
-    sandY = H - safeBot - barH - 50; barTop = H - safeBot - barH - 10;
+    // v29.1: from where the bar really is (on an iPhone the safe area can arrive late, which left the sand under the bar)
+    const bt = br.height ? br.top / WS : H - safeBot - barH - 6;
+    sandY = bt - 44; barTop = bt - 4;
   }
+  layoutBarTop = br.height ? br.top : null;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.font = font(14); CW14 = ctx.measureText('MMMMMMMMMM').width / 10 || 8.4;
   initGrid(); buildAtlas(); applyScene();
   plkSprites = null; frostCv = null; algaeCv = null; moonCv = null; sunCv = {}; shadeCv = null; frontCv = null; for (const k in beamGrads) delete beamGrads[k]; sprites.clear(); glyphs.clear(); dimsGen++;
@@ -19183,6 +19187,14 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('pagehide', save);
 let rzT = null;
 window.addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(layout, 120); });
+// v29.1: if the bottom bar has moved since the last layout (a late safe area on iPhones, a phone toolbar), lay the tank out again
+function barMovedCheck() {
+  if (arrange || photo) return;
+  const r = $('#bar').getBoundingClientRect();
+  if (r.height && layoutBarTop !== null && Math.abs(r.top - layoutBarTop) > 2) layout();
+}
+if (window.visualViewport) visualViewport.addEventListener('resize', () => { clearTimeout(rzT); rzT = setTimeout(layout, 120); });
+setTimeout(barMovedCheck, 600); setInterval(barMovedCheck, 2000);
 
 /* ---------------- boot ---------------- */
 layout();
