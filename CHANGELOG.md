@@ -41,6 +41,7 @@ Creatures redrawn from real photos, one at a time, with habits like the real ani
 - **Cherry Shrimp:** keeps its `}((°~` shape and gains a feeler above and little walking legs below, recoloured from a real cherry shrimp: deep red body, pale tail-fan tip, pale feeler, white eye. Shrimp now walk over rocks, plants and sand instead of swimming, picking all the time, and all of them crowd round any food that sinks. Now and then one moults and leaves a see-through shell behind that fades, and it stays pale for a while. A mum carries her yellow-green eggs under her belly, and the shrimplets hatch beside her instead of in the cave. A tap makes it flick backward with a tail snap, then go back to picking. Price and rate unchanged.
 - No two fish or visitors share the exact same glyph any more, and the Fishdex text is updated to match.
 - **Tidier code** (the last of the code review's small items): loading a save cleans plants and decorations in one place instead of three, the front and back tanks share one hunger step and one feeder rule, and a few leftover helpers are gone. Nothing looks or plays differently, and saves load exactly as before.
+- **Fix:** the traveling merchant no longer stops on top of the Spawning Cave (it picks a clear spot, and walks off if you move the cave under it), and a tap on the cave's glowing heart always opens the cave, even with the merchant right beside it.
 
 ## v29.0 (2026-12-09)
 The Reef Fund, corals for your tank, new animals and fish titles: somewhere to put all those shells.

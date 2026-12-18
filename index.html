@@ -6707,6 +6707,20 @@ function merchArts() {
   return merchArt;
 }
 const merchFs = () => 15 * UK;
+// v29.1: where the crab stops: on the right as before, but never on the Spawning Cave (Crim: only the cave)
+const merchHalfW = () => merchArts().R[0].w * cwAt(merchFs()) / 2 + 8;
+function merchOnCave(x) {
+  const c = state.decor.find(d => d.type === 'cave'); if (!c) return false;
+  const b = itemBox(c); return Math.abs(x - b.x) < b.w / 2 + merchHalfW();
+}
+function merchSpot() {
+  for (const [a, b] of [[0.62, 0.86], [0.12, 0.88]]) {   // the right third first, then anywhere on the sand
+    const ok = []; for (let i = 0; i <= 24; i++) { const x = W * (a + (b - a) * i / 24); if (!merchOnCave(x)) ok.push(x); }
+    if (ok.length) return pick(ok);
+  }
+  const c = state.decor.find(d => d.type === 'cave'), cx = c ? itemBox(c).x : 0;   // no clear sand at all: as far from it as it can
+  return W * (cx > W / 2 ? 0.12 : 0.88);
+}
 function updateMerch(dt) {
   if (!state.merch) state.merch = MERCH0();
   const M = state.merch;
@@ -6716,9 +6730,10 @@ function updateMerch(dt) {
     else if (M.visits < MERCH_DAILY && (M.next -= dt) <= 0) startVisit(false);
   }
   const here = merchHere() && merchLeft() > 0 && !photo;
-  if (here && !merch) merch = { x: W + 40, tx: W * rand(0.62, 0.86), dir: -1, leaving: false };
+  if (here && !merch) merch = { x: W + 40, tx: merchSpot(), dir: -1, leaving: false, chk: 2 };
   if (!merch) return;
   if (!here && !merch.leaving) { merch.leaving = true; merch.tx = W + 50; }
+  if (!merch.leaving && !merch.walking && (merch.chk -= dt) <= 0) { merch.chk = 2; if (merchOnCave(merch.x)) merch.tx = merchSpot(); }   // the cave was moved under it: off to a clear spot
   const s = 0.55 * UK * dt * 60, d = merch.tx - merch.x;
   merch.walking = Math.abs(d) > 1;
   if (merch.walking) { merch.x += clamp(d, -s, s); merch.dir = Math.sign(d); }
@@ -12855,8 +12870,8 @@ function tankDown(px, py, zs) {
   clearTimeout(petTimer);
   if (!fw && py > surfY) gfNear = { x: px, y: py, t: T };   // v29.1: goldfish come to the glass where you've been
   if (!fw && (!feedArm || feedArm.mode) && collectAt(px, py)) { down = { x: px, y: py, moved: false, tapped: true, done: true, last: 0 }; return; }
-  if (!fw && !feedArm && !ambient && merchAt(px, py)) { down = { x: px, y: py, moved: false, tapped: true, done: true, last: 0 }; openMerchant(); return; }   // v21.3
   const onCave = !fw && !feedArm && !ambient && caveAt(px, py);   // v20: the nest's heart always gets the tap
+  if (!fw && !feedArm && !ambient && !onCave && merchAt(px, py)) { down = { x: px, y: py, moved: false, tapped: true, done: true, last: 0 }; openMerchant(); return; }   // v21.3 (v29.1: not over the cave's heart)
   const f = feedArm || onCave ? null : fishAt(px, py, zs);
   if (!fw && !f && !onCave && closePanels()) { tapSeq = null; return; }          // tapping open water closes any panel
   if (tripleTap(px, py, zs)) { down = { x: px, y: py, moved: false, tapped: true, done: true, last: 0 }; return; }
