@@ -32,6 +32,7 @@ html,body{margin:0;height:100%;background:#02070b;overflow:hidden;overscroll-beh
 .arrRow .txt{flex:1.5;font:600 13px -apple-system,system-ui,sans-serif}
 .arrRow .pri{background:#7ee8fa;color:#032230}
 body.arranging #bar,body.arranging #hud{opacity:0;pointer-events:none}
+body.barNap #bar{opacity:0;pointer-events:none}   /* v29.1: the bottom bar fades when it's not in use (a tap where it was brings it back) */
 body.arranging #hud *,body.photo #hud *{pointer-events:none!important}   /* v26.1: hidden chips can't be tapped by accident */
 body.arranging #toast{top:calc(env(safe-area-inset-top) + 124px)}
 body.arranging.arrTools #toast{top:calc(env(safe-area-inset-top) + 206px)}
@@ -6709,11 +6710,11 @@ function merchArts() {
 const merchFs = () => 15 * UK;
 // v29.1: where the crab stops: on the right as before, but never on the Spawning Cave (Crim: only the cave)
 const merchHalfW = () => merchArts().R[0].w * cwAt(merchFs()) / 2 + 8;
-function caveOverlap(x, hw) {          // does the sand from x - hw to x + hw run into the Spawning Cave? (merchant, buried ray and crab)
+function caveOverlap(x, hw, minHalf = 0) {   // does the sand from x - hw to x + hw run into the Spawning Cave? (merchant, buried ray and crab)
   const c = state.decor.find(d => d.type === 'cave'); if (!c) return false;
-  const b = itemBox(c); return Math.abs(x - b.x) < b.w / 2 + hw;
+  const b = itemBox(c); return Math.abs(x - b.x) < Math.max(b.w / 2, minHalf) + hw;
 }
-const merchOnCave = x => caveOverlap(x, merchHalfW());
+const merchOnCave = x => caveOverlap(x, merchHalfW() + 4, CAVE_TAP_R);   // its tap box stays clear of the heart's too, even beside a small cave
 function merchSpot() {
   for (const [a, b] of [[0.62, 0.86], [0.12, 0.88]]) {   // the right third first, then anywhere on the sand
     const ok = []; for (let i = 0; i <= 24; i++) { const x = W * (a + (b - a) * i / 24); if (!merchOnCave(x)) ok.push(x); }
@@ -12723,9 +12724,10 @@ function drawPlantRaw(p, frontOnly) {
 /* ---------------- input ---------------- */
 let down = null;
 // the cave only answers taps on its glowing heart (so visitors and fish in front of it get their taps)
+const CAVE_TAP_R = 18;                 // v29.1 (Crim: the cave answers on its heart only): was 26
 function caveAt(px, py) {
   const hp = caveHeart(); if (!hp) return false;
-  return Math.hypot(px - hp[0], py - hp[1]) < 26;
+  return Math.hypot(px - hp[0], py - hp[1]) < CAVE_TAP_R;
 }
 function fishAt(px, py, zs = 1) {        // v23: zs = zoom (the follow cam), so the finger's slack stays finger-sized
   let best = null, bd = 1e9; const pad = 1 / Math.max(1, zs * 0.7);
@@ -12854,6 +12856,7 @@ cv.addEventListener('pointerdown', e => {
   e.preventDefault(); Snd.unlock(); boost();
   if (arrange) { arrangeDown(e.clientX / WS, e.clientY / WS); return; }
   if (ambient) { showAmbExit(); armSleepTimer(); }
+  else if (barSpotAt(e.clientX, e.clientY) && !merchAt(e.clientX / WS, e.clientY / WS)) { barWake(); buzz(); return; }   // v29.1: the faded bar comes back (the merchant still gets its own tap)
   tankDown(e.clientX / WS, e.clientY / WS, 1);
 }, { passive: false });
 /* v23: tap the water 3 times in a row (close together) to feed the food picked at the top left.
@@ -12876,8 +12879,10 @@ function tankDown(px, py, zs) {
   clearTimeout(petTimer);
   if (!fw && py > surfY) gfNear = { x: px, y: py, t: T };   // v29.1: goldfish come to the glass where you've been
   if (!fw && (!feedArm || feedArm.mode) && collectAt(px, py)) { down = { x: px, y: py, moved: false, tapped: true, done: true, last: 0 }; return; }
-  const onCave = !fw && !feedArm && !ambient && caveAt(px, py);   // v20: the nest's heart always gets the tap
-  if (!fw && !feedArm && !ambient && !onCave && merchAt(px, py)) { down = { x: px, y: py, moved: false, tapped: true, done: true, last: 0 }; openMerchant(); return; }   // v21.3 (v29.1: not over the cave's heart)
+  let onCave = !fw && !feedArm && !ambient && caveAt(px, py);   // v20: the nest's heart gets the tap
+  const onMerch = !fw && !feedArm && !ambient && merchAt(px, py);
+  if (onCave && onMerch) { const hp = caveHeart(); onCave = Math.hypot(px - hp[0], py - hp[1]) <= Math.hypot(px - merch.x, py - merch.y); }   // v29.1: both under the finger: the closer one
+  if (onMerch && !onCave) { down = { x: px, y: py, moved: false, tapped: true, done: true, last: 0 }; openMerchant(); return; }   // v21.3 (v29.1: not over the cave's heart)
   const f = feedArm || onCave ? null : fishAt(px, py, zs);
   if (!fw && !f && !onCave && closePanels()) { tapSeq = null; return; }          // tapping open water closes any panel
   if (tripleTap(px, py, zs)) { down = { x: px, y: py, moved: false, tapped: true, done: true, last: 0 }; return; }
@@ -12947,7 +12952,7 @@ function enterAmbient() {
   requestWake().then(ok => showAmbExit(ok ? (state.settings.tap3 ? 'Screen stays on · feed from the food bar, or tap the water 3 times' : 'Screen stays on · feed from the food bar') : 'Couldn’t keep the screen awake. Set Auto-Lock to Never to keep it on.', ok ? 4000 : 5200));   // v28.2: mentions the food bar
 }
 function exitAmbient() {
-  ambient = false; document.body.classList.remove('ambient'); $('#ambExit').classList.remove('show'); $('#calmBtn').classList.remove('show'); armSleepTimer();
+  ambient = false; document.body.classList.remove('ambient'); $('#ambExit').classList.remove('show'); $('#calmBtn').classList.remove('show'); armSleepTimer(); barWake();
   try { if (wakeLock) wakeLock.release(); } catch (e) { } wakeLock = null;
 }
 function showAmbExit(note, ms = 3000) {
@@ -14302,7 +14307,7 @@ function closeFollow() {
   if (!follow) return; if (follow.rec) follow.rec = null;
   if (follow.amb) { fwAmbOff(); $('#follow').classList.remove('ui'); }
   clearTimeout(petTimer); down = null; petting = null; lure = null; tapSeq = null;   // v23
-  follow = null; $('#follow').classList.add('hidden'); $('#follow').classList.remove('lurepick', 'luremode'); document.body.classList.remove('following'); boost();
+  follow = null; $('#follow').classList.add('hidden'); $('#follow').classList.remove('lurepick', 'luremode'); document.body.classList.remove('following'); boost(); barWake();
 }
 function fwLayout() {
   const c = $('#fcv'); c.width = Math.round(W * DPR); c.height = Math.round(H * DPR);
@@ -17297,7 +17302,7 @@ function enterPhoto() {
   closePanels(); disarm(); if (arrange) exitArrange(); if (ambient) exitAmbient(); selectedId = null; $('#modal').classList.add('hidden');
   photo = { frozen: false, drawn: false }; document.body.classList.add('photo'); showPhotoBar(4000);
 }
-function exitPhoto() { photo = null; document.body.classList.remove('photo'); $('#photoBar').classList.remove('show'); boost(); }
+function exitPhoto() { photo = null; document.body.classList.remove('photo'); $('#photoBar').classList.remove('show'); boost(); barWake(); }
 function showPhotoBar(ms = 2600) {
   const b = $('#photoBar'); b.classList.add('show'); clearTimeout(photoBarT); photoBarT = setTimeout(() => b.classList.remove('show'), ms);
   const fz = $('#phFreeze'); fz.textContent = photo && photo.frozen ? '▶ Resume' : '⏸ Freeze'; fz.classList.toggle('on', !!(photo && photo.frozen));
@@ -17477,7 +17482,7 @@ function enterArrange(quiet) {
 }
 function exitArrange() {
   arrange = null; document.body.classList.remove('arranging', 'arrTools'); $('#arrangeBar').classList.add('hidden');
-  save(); toast('Tank locked', 1400);
+  save(); toast('Tank locked', 1400); barWake();
 }
 function updateArrangeBar() {
   const it = arrange && arrange.sel;
@@ -17878,6 +17883,21 @@ document.querySelectorAll('#bar button').forEach(b => b.addEventListener('click'
     selectedId = null; openSheet('More', 'more'); renderMore(); setBarOn('more');
   }
 }));
+/* v29.1 (Crim): phones struggle with taps at the very bottom, so the bottom bar fades out 5 s after you last used it
+   (never while a menu or card is open). While it's faded it catches no taps; a tap on its empty spot brings it back. */
+const BAR_NAP = 5000;
+let barNapT = null;
+const barBusy = () => sheetMode !== null || fishCardId !== null || !$('#feedPop').classList.contains('hidden');
+function barWake() {
+  document.body.classList.remove('barNap'); clearTimeout(barNapT);
+  barNapT = setTimeout(function nap() { if (barBusy()) barNapT = setTimeout(nap, BAR_NAP); else document.body.classList.add('barNap'); }, BAR_NAP);
+}
+function barSpotAt(cx, cy) {           // screen pixels: on the faded bar's spot?
+  if (!document.body.classList.contains('barNap')) return false;
+  const r = $('#bar').getBoundingClientRect(); return cx > r.left - 6 && cx < r.right + 6 && cy > r.top - 6 && cy < r.bottom + 6;
+}
+$('#bar').addEventListener('pointerdown', barWake);
+barWake();
 // v26.1: lights moved from the bottom bar to a small chip under the clock (sound moved to ⋯ More → ⚙️ → Sound)
 $('#lightBtn').addEventListener('click', e => {
   e.stopPropagation(); Snd.unlock(); buzz();
