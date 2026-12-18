@@ -640,8 +640,19 @@ const SPECIES = {
   // nose. Habits: danioTick (races, chase loops, Air Stone bubble rides, a tap scatters them, then they regroup).
   danio: { name: 'Zebra Danio', price: 25, rate: 0.45, speed: 1.7, fs: 15, cm: 5, school: true,
     frames: [['>=>']], mask: ['bwp'], pal: { b: '#8f7dff', w: '#ffd9c2', p: '#ff9a8a' }, desc: 'Striped speedster. Races, chases and rides the bubbles.' },
+  // v29.1: from Crim's photo (her pick "A1, one feeler"): the original }((°~ with one feeler ,~ above its head and
+  // little walking legs below that step as it walks. Deep cherry body, pale tail-fan tip, pale feeler, white eye (a dark
+  // eye vanishes on the blue). Poses: pick (feeler down, a hand reaching), twitch (feeler flicked), flick (shooting
+  // backward from a tap, feeler swept back), berried (a mum's yellow-green eggs under her belly), pale (just moulted,
+  // classic colour only). Habits: shrimpTick. Palette order matters for the colour variants: the body first.
   shrimp: { name: 'Cherry Shrimp', price: 30, rate: 0.35, speed: 0.7, fs: 13, cm: 3, bottom: true,
-    frames: [['}((°~'], ['{((°~']], mask: ['rrrwr'], pal: { r: '#ff4d4d', w: '#ffffff' }, desc: 'Tiny red cleaner. Picks at sunken food.' },
+    frames: [['   ,~', '}((°~', " '''"], ['   ,~', '}((°~', " ,',"]], mask: ['   ff', 'trrwf', ' lll'],
+    pick: [['   ,_', '}((°~', " '',"]], twitch: [['   ,-', '}((°~', " '''"]],
+    flick: [['  ~, ', '}((°~', " ''' "]], flickMask: ['  ff ', 'trrwf', ' lll '],
+    berried: [['   ,~', '}((°~', " oo'"], ['   ,~', '}((°~', " oo,"]], berriedMask: ['   ff', 'trrwf', ' eel'],
+    pal: { r: '#ea2e36', t: '#ff9a8f', f: '#ffb8ae', l: '#ff6a5a', e: '#c6e05a', w: '#ffffff' },
+    palePal: { r: '#ffc9c2', t: '#ffe3de', f: '#ffe3de', l: '#ffc0b8', e: '#e8f0a0', w: '#ffffff' },
+    desc: 'Tiny red cleaner. Walks the rocks and plants, always picking.' },
   // v29.1: from a real guppy photo (Crim's pick "A"). Males: a teal-green body, a big orange fan tail with a red spot and a
   // little orange back fin; the flare pose (courting, or a tap) opens the tail and stands the back fin up. Females (odd
   // ids, guppyFemale) are plainer grey-gold with a small tail, drawn bigger; carrying babies, a darker belly spot.
@@ -780,7 +791,7 @@ const SPECIES = {
 const FRY_ART = {
   tetra: [[',°>'], ['rEb']],
   danio: [['=°>'], ['wEp']],
-  shrimp: [['}°~'], ['rEr']],
+  shrimp: [['}°~', " '"], ['tEf', ' l']],   // v29.1: a tiny shrimplet with one little leg
   guppy: [['~°>'], ['tEb']],
   snail: [['@_'], ['bs']],
   hatchet: [['>|°>'], ['sbEb']],
@@ -814,6 +825,7 @@ SPECIES.octo.head = SPECIES.octo.frames.map(fr => fr.slice(0, 2));   // v28: the
 for (const k in SPECIES) { const S = SPECIES[k]; S.glowCol = Object.values(S.pal)[0]; S.pal.E = '#ffffff'; S.fry = [FRY_ART[k][0]]; S.fryMask = FRY_ART[k][1]; }
 SPECIES.angelfish.dark = SPECIES.angelfish.pale = SPECIES.angelfish.frames;   // v29.1: its mood bars: the same letters, darker or paler bars
 SPECIES.shark.young = SPECIES.shark.frames;   // v29.1: a young bamboo shark: the same letters with bold bands (youngMask)
+SPECIES.shrimp.pale = SPECIES.shrimp.frames;  // v29.1: a cherry shrimp just after a moult: the same letters, pale (palePal)
 { const A = SPECIES.axolotl, F = [A.frames[0][0].replace('\\\\\\', '|\\\\'), A.frames[0][1], A.frames[0][2].replace('///', '|//')];
   A.sit = [A.frames[0]];                 // v29.1: sitting still: legs and tail at rest
   A.flutter = [A.frames[0], F];          // v29.1: ... and now and then its gills flutter (the back stalks lift)
@@ -840,7 +852,7 @@ function seahorseTintKey(base, type, step) {
 const LORE = {
   tetra: 'A tiny flash of neon: a glowing blue stripe from its eye to its tail, and a bright red back half. Neon tetras swim as one school and turn together, their stripes flashing as they turn. Alone it’s shy and stays close to the plants until it finds friends. Tap near the school and they bunch up tight and dart off together, then slowly spread out again. At night they go pale while they sleep.',
   danio: 'Never stops moving. Danios love the top of the tank: they race each other, play chase in loops, ride the Air Stone\'s bubbles up to the surface and are always first to the food. A tap scatters them every which way, but they soon find each other again.',
-  shrimp: 'A busy little cleaner, always picking at rocks, moss and plants for snacks.',
+  shrimp: 'A busy little cleaner that walks on its legs over rocks, moss, plants and sand, its tiny hands picking at snacks all day while its feeler twitches. When food sinks to the bottom, every shrimp in the tank hurries over to crowd round it. Now and then it slips out of its old shell and leaves it behind, see-through and empty, and it stays pale for a little while after. A mum carries her yellow-green eggs under her belly, and the shrimplets hatch right beside her. Tap near one and it flicks backward with a snap of its tail, then goes back to picking.',
   guppy: 'A show-off. The little males fan out their spotted tails and shimmy for any guppy who’s watching. The bigger, plainer females don’t look impressed. Guppies don’t lay eggs: a mum carries her babies, and they swim out beside her, ready to go.',
   snail: 'A blue mystery snail: slow, steady and secretly adventurous. Grazes on algae and climbs the glass, and now and then goes right up to the surface to breathe through its snorkel. Tap it and it tucks into its shell for a moment.',
   hatchet: 'A flat-bellied surface skimmer with a deep keel. Every so often it leaps right out of the water and splashes back in.',
@@ -2717,10 +2729,11 @@ function giveTreat(f, opt = {}) {
   // hearts over the parents, eggs bubble out of the cave
   for (const p of [f, m]) for (let k = 0; k < 3; k++) heart(p.x + rand(-8, 8), p.y - 14, -0.35 - k * 0.1, 1.8, -k * 0.25);
   const nest = f.sp === 'betta' && state.fish.includes(f) ? (bettaNest(f) || bettaNewNest(f, BETTA.nestMax)) : null;
-  const mum = f.sp === 'guppy' ? guppyMum(state.eggs[state.eggs.length - 1]) : null;   // v29.1: guppies have live babies: the mum carries them
+  const mum = f.sp === 'guppy' ? guppyMum(state.eggs[state.eggs.length - 1]) : f.sp === 'shrimp' ? shrimpMum(state.eggs[state.eggs.length - 1]) : null;   // v29.1: guppies have live babies: the mum carries them (a cherry shrimp mum carries her eggs)
   if (mum) {
-    for (let k = 0; k < 4; k++) parts.push({ x: mum.x + rand(-8, 8), y: mum.y + rand(-4, 4), vy: -rand(0.1, 0.3), ch: '·', color: '#ffe0a0', t: -k * 0.15, life: 0.9, glow: 1 });
-    toast(`${mum.name} is carrying ${n} bab${n > 1 ? 'ies' : 'y'}. ${n > 1 ? 'They’re' : 'It’s'} born in ${ageStr(EGG_TIME)}.`, 3200);
+    for (let k = 0; k < 4; k++) parts.push({ x: mum.x + rand(-8, 8), y: mum.y + rand(-4, 4), vy: -rand(0.1, 0.3), ch: '·', color: f.sp === 'shrimp' ? '#c6e05a' : '#ffe0a0', t: -k * 0.15, life: 0.9, glow: 1 });
+    toast(f.sp === 'shrimp' ? `${mum.name} is carrying ${n} egg${n > 1 ? 's' : ''} under her belly. ${n > 1 ? 'They hatch' : 'It hatches'} in ${ageStr(EGG_TIME)}.`
+      : `${mum.name} is carrying ${n} bab${n > 1 ? 'ies' : 'y'}. ${n > 1 ? 'They’re' : 'It’s'} born in ${ageStr(EGG_TIME)}.`, 3200);
     Snd.chime(); save();
     return true;
   }
@@ -2750,7 +2763,7 @@ function hatchEggs(now, live) {
   while (state.eggs.length && state.eggs[0].hatchAt <= now && (roomFront() > 0 || roomBack() > 0)) {
     const nst = live ? bettaEggNest(state.eggs[0]) : null;   // v29.1: a betta egg in its dad's nest hatches up there
     const cls = live && !nst ? clownEggSpot(state.eggs[0]) : null;   // v29.1: a clownfish egg hatches beside its dad's home
-    const gm = live && !nst && !cls ? guppyMum(state.eggs[0]) : null;   // v29.1: a guppy baby is born beside its mum
+    const gm = live && !nst && !cls ? guppyMum(state.eggs[0]) || shrimpMum(state.eggs[0]) : null;   // v29.1: a guppy baby is born beside its mum (a shrimplet hatches beside its mum)
     const e = state.eggs.shift(), cx = nst ? nst.x : cls ? cls.x : gm ? gm.x : caveX(), toBack = roomFront() <= 0;   // the front tank first; the back tank when the front is full
     const baby = makeFish(e.sp, { xp: 0, hunger: 0.2, born: Math.max(e.hatchAt, now - 60e3), var: e.var, x: cx + e.ox * (nst || cls || gm ? 12 : 30), y: nst ? surfY + 22 : gm ? clamp(gm.y + 8, surfY + 24, duneY(cx) - 12) : duneY(cx) - (cls ? 16 : 26),
       trait: e.trait, genes: e.genes, gen: e.gen, lin: e.lin, luck: e.luck });   // v28: genes, personality and family tree come from the egg
@@ -3247,7 +3260,7 @@ function remapWorld(o) {
   const fx = x => x / o.W * W, fy = y => surfY + (y - o.surfY) / Math.max(1, o.sandY - o.surfY) * (sandY - surfY);
   for (const f of state.fish) {
     f.x = clamp(fx(f.x), 40, W - 40); f.y = clamp(fy(f.y), surfY + 20, sandY - 10); f.tx = fx(f.tx); f.ty = fy(f.ty); f.tt = 0;
-    f.climb = null; f.jump = null; f.burrow = null; f.burrowAt = null; f.hideGoal = null; f.bask = null; f.zap = null; f.mJel = null; f.mPil = null; f.eBreath = null; f.eBack = null; f.dvGo = null; f.bwGo = null; f.tGo = null; f.dGo = null; f.uGo = null;
+    f.climb = null; f.jump = null; f.burrow = null; f.burrowAt = null; f.hideGoal = null; f.bask = null; f.zap = null; f.mJel = null; f.mPil = null; f.eBreath = null; f.eBack = null; f.dvGo = null; f.bwGo = null; f.tGo = null; f.dGo = null; f.uGo = null; f.sGo = null;
   }
   for (const f of state.back) if (f._bv) { f._bv.x = clamp(fx(f._bv.x), 26, W - 26); f._bv.lane = fy(f._bv.lane); }
   for (const v of visitors) { const V = VIS[v.type], a = V.R[0], fs = visFs(V); v.x = fx(v.x); v.y = v.y0 = fy(v.y0); v.loop = null; v.w = a.w * cwAt(fs); v.h = a.h * lhAt(fs); }
@@ -3472,6 +3485,13 @@ function poseOf(f) { const S = SPECIES[f.sp], st = stageOf(f.xp); if (S.tank) re
   if (st > 0 && f.sp === 'guppy') {   // v29.1: a female (plain, or carrying babies), or a male flaring as he courts or at a tap
     if (guppyFemale(f)) return guppyCarrying(f) ? 'gravid' : 'female';
     return f.uFlare > T || guppyDancing(f) ? 'flare' : 'frames';
+  }
+  if (st > 0 && f.sp === 'shrimp') {   // v29.1: flicking from a tap, a berried mum, pale after a moult, picking, a feeler twitch
+    if (f.sFlick > T) return 'flick';
+    if (shrimpCarrying(f)) return 'berried';
+    if (f.sPale > T && !f.var) return 'pale';
+    if (f.sPick > T) return 'pick';
+    if (f.sTwitch > T) return 'twitch';
   }
   if (st === 1 && f.sp === 'shark' && !f.var) return 'young';   // v29.1: bold bands until it grows up
   if (st > 0 && f.sp === 'snail' && f.sHide > T) return 'hide';   // v29.1: tucked into its shell
@@ -4102,6 +4122,97 @@ function guppyTick(f, dm, dt, asleep, food) {
   f.uNext = rand(...GUPPY.every);
   guppyHabit(f, dm);
 }
+/* v29.1: the cherry shrimp's habits (Crim's picks, from a real cherry shrimp). It walks on its legs instead of swimming:
+   along the sand, up onto rocks and in among the plants, stopping to pick (its hands pecking, specks drifting off, its
+   feeler twitching). Food that sinks to the bottom brings every shrimp near it hurrying over to crowd round (a swarm,
+   even when it isn't hungry). Now and then one moults: its empty see-through shell stays behind and fades (parts), and
+   it's pale for a while (f.sPale). Berried mums: a Heart Treat's eggs stay in state.eggs as for every fish, but the mum
+   carries them under her belly (shrimpMum, the berried pose) and the shrimplets hatch beside her, not in the cave.
+   A tap: it faces the tap and flicks backward with a snap of its tail (f.sFlick), then walks back down and picks again.
+   One goal at a time in f.sGo, never saved, steered by its own branch in updateFish. */
+const SHRIMP = {
+  walk: [60, 160],            // a walk along the sand: this far
+  rock: 0.3, plant: 0.3,      // odds a plan goes up onto a rock / in among a plant's leaves (else a walk, or a pick right here)
+  here: 0.25,                 // odds it just picks where it stands
+  pickT: [4, 9], walkGo: 25,  // picking at a spot this long; gives up getting somewhere after this
+  swarmR: 420, swarmT: 16, swarmCD: 15, swarmK: 1.9,   // sunk food this close brings it over (this much faster); it crowds round this long at most
+  moult: [360, 900], pale: [40, 70], shell: 22,        // a moult every this many seconds (awake); pale this long; the old shell fades over this long
+  flick: 0.5, flickV: 3.2, flickD: [40, 70],           // tapped: shoots backward this long, this fast, about this far
+};
+function shrimpMum(e) {                  // who carries a cherry shrimp's eggs: a parent with an odd id (else the first), while she's in this tank
+  if (!e || e.sp !== 'shrimp' || !e.parents) return null;
+  const ps = e.parents.map(n => state.fish.find(o => o.sp === 'shrimp' && o.name === n)).filter(Boolean);
+  return ps.find(o => (o.id & 1) === 1) || ps[0] || null;
+}
+const shrimpCarrying = f => f.sp === 'shrimp' && stageOf(f.xp) > 0 && state.eggs.some(e => e.sp === 'shrimp' && shrimpMum(e) === f);
+const shrimpOk = f => f.sp === 'shrimp' && !f.hide && !f.hideGoal && !f.burrow;
+const shrimpFloor = (dm, x) => duneY(clamp(x, 6, W - 6)) - dm.h / 2 - 1;
+function shrimpEnd(f) { f.sGo = null; f.tt = 0; }
+function shrimpPlan(f, dm) {             // what it does next: pick right here, walk along the sand, climb onto a rock or in among a plant
+  f.linger = 0; f.rested = false; f.sandGo = false; f.hold = null; f.tt = 0.5;
+  const lo = dm.w / 2 + 6, hi = W - dm.w / 2 - 6, r = Math.random();
+  if (r < SHRIMP.here && f.y > shrimpFloor(dm, f.x) - 4) { f.sGo = { kind: 'pick', x: f.x, y: f.y, arr: true, t: rand(...SHRIMP.pickT), c: 0.3 }; return; }
+  const rocks = coverSpots().filter(d => d.proj ? d.rock : DECOR[d.type] && DECOR[d.type].rock), plants = state.plants.filter(p => p.type !== 'carpet');
+  let x, y; const r2 = Math.random();
+  if (rocks.length && r2 < SHRIMP.rock) { const b = itemBox(pick(rocks)); x = clamp(b.x + rand(-b.w * 0.3, b.w * 0.3), lo, hi); y = Math.min(b.y0 + dm.h / 2, shrimpFloor(dm, x)); }
+  else if (plants.length && r2 < SHRIMP.rock + SHRIMP.plant) { const b = itemBox(pick(plants)); x = clamp(b.x + rand(-b.w * 0.3, b.w * 0.3), lo, hi); const fl = shrimpFloor(dm, x); y = rand(Math.max(b.y0 + dm.h, fl - 70 * UK), fl); }   // up on a leaf
+  else { x = clamp(f.x + (Math.random() < 0.7 ? f.dir || 1 : -(f.dir || 1)) * rand(...SHRIMP.walk) * UK, lo, hi); if (Math.abs(x - f.x) < 30) x = clamp(f.x - (f.dir || 1) * rand(...SHRIMP.walk) * UK, lo, hi); y = shrimpFloor(dm, x); }
+  f.sGo = { kind: 'walk', x, y, arr: false, t: SHRIMP.walkGo, c: 0.3 };
+}
+function shrimpGoalPt(f, dm) {           // where its current goal steers it, and how fast: [x, y, speed factor]
+  const g = f.sGo; if (!g) return null;
+  if (g.kind === 'swarm') {              // round the sunk food, at the sand under it
+    if (g.fd.eaten || !foods.includes(g.fd)) return null;
+    const x = clamp(g.fd.x + g.ox, dm.w / 2 + 6, W - dm.w / 2 - 6);
+    return [x, shrimpFloor(dm, x), g.arr ? 0.25 : 1];
+  }
+  return [g.x, g.y, g.arr ? 0.15 : 1];
+}
+function shrimpMoult(f, dm) {            // it slips out of its old shell: the empty shell stays and fades, and it's pale for a while
+  const fr = SPECIES.shrimp.frames[0], rows = f.dir < 0 ? mirror(fr) : fr, cw = cwAt(dm.fs), lh = lhAt(dm.fs);
+  const w = Math.max(...rows.map(l => l.length)), x0 = f.x - w * cw / 2, y0 = f.y - (rows.length - 1) * lh / 2;
+  rows.forEach((l, r) => [...l].forEach((ch, c) => { if (ch !== ' ') parts.push({ x: x0 + (c + 0.5) * cw, y: y0 + r * lh, ch, color: '#ffe3de', t: 0, life: SHRIMP.shell, a: 0.45 }); }));
+  f.sPale = T + rand(...SHRIMP.pale);
+  const x = clamp(f.x + (f.dir || 1) * rand(40, 80) * UK, dm.w / 2 + 6, W - dm.w / 2 - 6);   // and walks off, leaving it there
+  f.sGo = { kind: 'walk', x, y: shrimpFloor(dm, x), arr: false, t: SHRIMP.walkGo, c: 0.3 };
+}
+function shrimpTick(f, dm, dt, asleep, food) {
+  const g = f.sGo;
+  if (g && g.kind === 'flick') {         // shooting backward from a tap: it keeps facing the tap, water streaks off its head
+    f.dir = g.dir; f.backD = 0;
+    if (Math.random() < dt * 20) parts.push({ x: f.x + g.dir * dm.w * rand(0.45, 0.7), y: f.y + rand(-3, 3), vx: g.dir * rand(0.1, 0.3), vy: 0, ch: '-', color: '#bfe6f2', t: 0, life: 0.35, a: 0.7 });
+    if (T > f.sFlick) { const x = f.x; f.sGo = { kind: 'walk', x, y: shrimpFloor(dm, x), arr: false, t: SHRIMP.walkGo, c: 0.3 }; }   // then back down to pick
+    return;
+  }
+  if (asleep || !shrimpOk(f)) {          // asleep: it settles onto the sand
+    if (g) shrimpEnd(f);
+    if (asleep && !f.hide && f.y < shrimpFloor(dm, f.x) - 2) { f.tx = f.x; f.ty = shrimpFloor(dm, f.x); }
+    return;
+  }
+  if (Math.random() < dt * 0.4) f.sTwitch = T + 0.25;   // its feeler twitches now and then
+  if ((f.sMoult = (f.sMoult ?? rand(...SHRIMP.moult)) - dt) <= 0) { f.sMoult = rand(...SHRIMP.moult); if (!food) { shrimpMoult(f, dm); return; } }
+  if (food) { if (g) shrimpEnd(f); return; }   // hungry: the food comes first (the shared food steering)
+  if (!(g && g.kind === 'swarm') && !(f.sSwarmCD > T) && (f.sLook = (f.sLook || 0) - dt) <= 0) {   // food sunk to the bottom nearby: everyone over!
+    f.sLook = 0.5;
+    let best = null, bd = SHRIMP.swarmR * UK;
+    for (const fd of foods) if (!fd.eaten && (fd.rest || fd.y > sandY - 90 * UK)) { const d = Math.abs(fd.x - f.x); if (d < bd) { bd = d; best = fd; } }
+    if (best) { f.sGo = { kind: 'swarm', fd: best, ox: rand(-1, 1) * dm.w * 0.9, arr: false, t: SHRIMP.swarmT, c: 0.3 }; f.linger = 0; f.rested = false; f.tt = 0.5; return; }
+  }
+  if (!g) { shrimpPlan(f, dm); return; }
+  if ((g.t -= dt) <= 0) { if (g.kind === 'swarm') f.sSwarmCD = T + SHRIMP.swarmCD; shrimpEnd(f); return; }
+  const p = shrimpGoalPt(f, dm); if (!p) { shrimpEnd(f); return; }
+  if (!g.arr && Math.hypot(p[0] - f.x, p[1] - f.y) < Math.max(10, dm.w * (g.kind === 'swarm' ? 0.8 : 0.4))) {
+    g.arr = true;
+    if (g.kind === 'walk') { g.kind = 'pick'; g.t = rand(...SHRIMP.pickT); }
+  }
+  if (g.arr) {                           // picking: its hands peck, a speck or two drifts off
+    if (g.kind === 'swarm') f.dir = g.fd.x > f.x ? 1 : -1;
+    if ((g.c -= dt) <= 0) {
+      g.c = rand(0.25, 0.6); f.sPick = T + 0.18;
+      parts.push({ x: f.x + f.dir * dm.w * 0.45, y: f.y + dm.h * 0.25, vy: -0.15, vx: rand(-0.1, 0.1), ch: '·', color: g.kind === 'swarm' ? '#ffe0a0' : '#d8f3dc', t: 0, life: 0.6 });
+    }
+  }
+}
 const AI = {
   tetra: {
     target(f) { const g = groupGoal('tetra', 12); f.tx = clamp(g.x + rand(-35, 35), 30, W - 30); f.ty = clamp(g.y + rand(-25, 25), surfY + 30, sandY - 30); f.tt = rand(2, 4); },
@@ -4111,9 +4222,10 @@ const AI = {
     target(f) { f.ty = rand(surfY + 25, surfY + (sandY - surfY) * 0.38); },
     tick(f, S, dm, dt, asleep, food) { danioTick(f, dm, dt, asleep, food); },
   },
-  shrimp: {
-    target(f) { const spots = [...coverSpots(), ...state.plants.filter(p => p.type === 'moss' || p.type === 'grass')]; if (spots.length && Math.random() < 0.75) { const b = itemBox(pick(spots)); f.tx = clamp(b.x + rand(-b.w / 2, b.w / 2), 20, W - 20); f.tt = rand(6, 14); } },
-    tick(f, S, dm, dt, asleep) { if (!asleep && Math.hypot(f.vx, f.vy) < 0.3 && Math.random() < dt * 1.2) parts.push({ x: f.x + f.dir * dm.w * 0.45, y: f.y - 2, vy: -0.15, vx: rand(-0.1, 0.1), ch: '·', color: '#d8f3dc', t: 0, life: 0.6 }); },
+  shrimp: {   // v29.1: it walks (a steady step, not swimming); a flick from a tap is fast; it hurries to sunk food
+    speed: f => f.sGo && f.sGo.kind === 'flick' ? SHRIMP.flickV / SPECIES.shrimp.speed : f.sGo && f.sGo.kind === 'swarm' && !f.sGo.arr ? SHRIMP.swarmK : 0.75 + 0.3 * Math.sin(T * 7 + f.ph * 5),
+    target(f, S, dm) { f.ty = duneY(clamp(f.tx, 20, W - 20)) - dm.h / 2 - 1; },   // a plain wander (asleep, or a shy one) stays on the sand
+    tick(f, S, dm, dt, asleep, food) { shrimpTick(f, dm, dt, asleep, food); },
   },
   guppy: {
     speed: f => f.uFlare > T ? 0.15 : f.uWatch > T && !f.uGo ? 0.25 : 1,   // v29.1: holds still while it flares at a tap; slows to watch a male court her
@@ -4988,7 +5100,7 @@ function bettaEggNest(e) {             // the nest a betta egg sits in: its dad'
   const dad = state.fish.find(o => o.sp === 'betta' && o.name === e.parents[0]);
   return dad ? bettaNest(dad) : null;
 }
-const caveEggs = () => state.eggs.some(e => e.sp === 'betta' || e.sp === 'clownfish' || e.sp === 'guppy') ? state.eggs.filter(e => !bettaEggNest(e) && !clownEggSpot(e) && !guppyMum(e)) : state.eggs;   // the eggs drawn in the cave (v29.1: not a clownfish's, by its home; nor a guppy mum's babies)
+const caveEggs = () => state.eggs.some(e => e.sp === 'betta' || e.sp === 'clownfish' || e.sp === 'guppy' || e.sp === 'shrimp') ? state.eggs.filter(e => !bettaEggNest(e) && !clownEggSpot(e) && !guppyMum(e) && !shrimpMum(e)) : state.eggs;   // the eggs drawn in the cave (v29.1: not a clownfish's, by its home; nor a guppy mum's babies, nor a cherry shrimp mum's eggs)
 function bettaNewNest(f, n) {
   const dm = fishDims(f), nn = { x: clamp(f.x + (f.dir || 1) * dm.w * 0.45, 30, W - 30), t: 0, life: 120, s: rand(0, 6), owner: f.id, n, eggs: 0 };
   nests.push(nn); return nn;
@@ -5502,6 +5614,11 @@ function updateFish(f, dt, i) {
     if (p) { f.linger = 0; f.rested = false; f.sandGo = false; f.tt = 0.5; tx = p[0]; ty = p[1]; maxS = Math.max(maxS, UK * S.speed) * p[2]; }
     else guppyEnd(f);
   }
+  else if (f.sGo && (!asleep || f.sGo.kind === 'flick')) {   // v29.1: a cherry shrimp walking, climbing, picking, crowding round sunk food or flicking from a tap (shrimpTick)
+    const p = shrimpGoalPt(f, dm);
+    if (p) { f.linger = 0; f.rested = false; f.sandGo = false; f.tt = 0.5; tx = p[0]; ty = p[1]; maxS *= p[2]; }
+    else shrimpEnd(f);
+  }
   else if (f.linger > 0) {             // v28: resting where it arrived, barely finning, drifting a little
     f.linger -= dt; maxS *= f.sandGo && !f.puffed ? 0.5 : 0.18; tx = f.lx + Math.sin(T * 0.4 + f.ph) * 4; ty = f.sandGo ? floorY - Math.max(0, Math.sin(T * 0.7 + f.ph)) * 3 : f.ly + Math.sin(T * 0.7 + f.ph) * 3;
     if (f.sandGo && !f.puffed && f.y > floorY - 3) {                   // touched down: a little puff of sand
@@ -5576,7 +5693,7 @@ function updateFish(f, dt, i) {
     if (((S.school || tr === 'social') && o.sp === f.sp && od < (calm && S.school ? 200 : 110)) || (tr === 'social' && !o.hold && od < 130)) { cx += o.x; cy += o.y; avx += o.vx; avy += o.vy; n++; }
   }
   const coh = calm && S.school ? 0.004 : 0.0016;
-  if (n && !food && !f.burrowAt && !f.camo && !f.pGo && !f.cGo && !f.gGo && !(f.tGo && f.tGo.kind === 'hide') && !(f.dGo && f.dGo.kind !== 'regroup') && !f.uGo) {   // (v29.1: nor a guppy busy with a habit)   // (v29.1: nor a danio busy with a game)   // (v29.1: nor a lone tetra hiding by a plant)   // (v29.1: nor a goldfish on its way somewhere)   // (v29.1: nor a clownfish busy with its home)   // v28: heading off to hide, it doesn't drift with the group (v29: nor does a puffer busy with its own spot: it's too slow to pull free)
+  if (n && !food && !f.burrowAt && !f.camo && !f.pGo && !f.cGo && !f.gGo && !(f.tGo && f.tGo.kind === 'hide') && !(f.dGo && f.dGo.kind !== 'regroup') && !f.uGo && !f.sGo) {   // (v29.1: nor a cherry shrimp on its way somewhere)   // (v29.1: nor a guppy busy with a habit)   // (v29.1: nor a danio busy with a game)   // (v29.1: nor a lone tetra hiding by a plant)   // (v29.1: nor a goldfish on its way somewhere)   // (v29.1: nor a clownfish busy with its home)   // v28: heading off to hide, it doesn't drift with the group (v29: nor does a puffer busy with its own spot: it's too slow to pull free)
     ax += ((cx / n - f.x) * coh + (avx / n - f.vx) * 0.03); ay += ((cy / n - f.y) * coh + (avy / n - f.vy) * 0.03); }
   if (f.mate && !food && !S.crawl && !f.camo) { const m = mateOf(f); if (m) { const mx = m.x - f.x, my = m.y - f.y, md = Math.hypot(mx, my) || 1; if (md > 70) { ax += mx / md * 0.012; ay += my / md * 0.008; } } }
   f.vx += ax * k; f.vy += ay * k;
@@ -5873,6 +5990,16 @@ function startle(px, py, radius, power, big, soft) {   // soft: just a gentle nu
         if (f.uGo) guppyEnd(f);
         f.linger = 0; f.rested = false; f.hold = null; f.sandGo = false; f.wakeT = Math.max(f.wakeT || 0, 6);
         setEmo(f, '!', '#ffa255', 0.6, 'pop');
+      }
+      continue;
+    }
+    if (f.sp === 'shrimp') {   // v29.1: a cherry shrimp faces the tap and flicks backward with a snap of its tail, then goes back to picking
+      if (d < radius * 1.2 && big && !soft && !(f.sGo && f.sGo.kind === 'flick')) {
+        const dm = fishDims(f), face = dx < 0 ? 1 : -1, lo = dm.w / 2 + 6, hi = W - dm.w / 2 - 6, go = rand(...SHRIMP.flickD) * UK;
+        const x = clamp(f.x - face * go, lo, hi);
+        f.dir = face; f.sFlick = T + SHRIMP.flick; f.sGo = { kind: 'flick', dir: face, x, y: clamp(f.y - rand(4, 14) * UK, surfY + dm.h, sandY), t: SHRIMP.flick + 1 };
+        f.vx = -face * SHRIMP.flickV * UK; f.vy = -0.3 * UK; f.linger = 0; f.rested = false; f.hold = null; f.wakeT = Math.max(f.wakeT || 0, 6);
+        for (let i = 0; i < 3; i++) parts.push({ x: f.x - face * dm.w * 0.5, y: f.y + rand(-3, 3), vx: -face * rand(0.2, 0.5), vy: rand(-0.2, 0.2), ch: pick(['·', '°']), color: '#d4faff', t: -i * 0.04, life: 0.5 });   // the tail snap
       }
       continue;
     }
@@ -9488,7 +9615,7 @@ function drawFish(f, alpha = 1) {
   const frames = PZ.side > 0 ? set.R : set.L;
   const sp = Math.hypot(f.vx, f.vy);
   const shS = f.sp === 'seahorse' && !f.hold && !f.shDrift && sp > 0.06;   // v29.1: a seahorse swimming: its back fin flutters fast and it bobs along
-  const fi = frames.length > 1 && !(f.rest > 0 && sp < 0.15) ? (Math.floor(T * (shS ? 10 : 2 + sp * 5) + f.ph) % 2) : 0;   // v25.1: a resting shark keeps still
+  const fi = frames.length > 1 && !(f.rest > 0 && sp < 0.15) && !(f.sp === 'shrimp' && sp < 0.08) ?(Math.floor(T * (shS ? 10 : 2 + sp * 5) + f.ph) % 2) : 0;   // v25.1: a resting shark keeps still
   const a = frames[fi % frames.length];
   const [gx, gy] = gradAt(f.x, f.y);
   const bob = S.hover ? (shS ? Math.sin(T * 3.2 + f.ph) * 2 : Math.sin(T * 1.1 + f.ph) * (f.sp === 'seahorse' && (f.hold || f.shDance) ? 1 : 5)) : Math.sin(T * 2 + f.ph) * 1.2;
@@ -12650,7 +12777,7 @@ function moveToBack(f) {
   if (!backCap()) { toast('Buy a Back Tank in Shop → Upgrades'); return false; }
   if (roomBack() <= 0) { toast(`The back tank is full (${backCap()} fish)`); return false; }
   unpair(f); state.fish = state.fish.filter(x => x !== f);
-  for (const k of ['hide', 'hideGoal', 'hold', 'admire', 'prey', 'climb', 'burrow', 'burrowAt', 'jump', 'emo', 'inspect', '_bv', 'wish', 'gift', 'bask', 'zap', 'camo', 'mJel', 'mPil', 'dvGo', 'bwGo', 'tGo', 'dGo', 'uGo']) f[k] = null;
+  for (const k of ['hide', 'hideGoal', 'hold', 'admire', 'prey', 'climb', 'burrow', 'burrowAt', 'jump', 'emo', 'inspect', '_bv', 'wish', 'gift', 'bask', 'zap', 'camo', 'mJel', 'mPil', 'dvGo', 'bwGo', 'tGo', 'dGo', 'uGo', 'sGo']) f[k] = null;
   if (fishCardId === f.id) closeFishCard(); if (selectedId === f.id) selectedId = null;
   state.back.push(f); backView(f).x = clamp(f.x, 30, W - 30); f._bv.show = true;
   { const c = compOn(f); if (c) { c.x = null; c.mom = null; } }   // v17: its companion goes with it
