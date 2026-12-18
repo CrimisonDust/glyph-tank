@@ -16,8 +16,13 @@ html,body{margin:0;height:100%;background:#02070b;overflow:hidden;overscroll-beh
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
   font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;color:#dff6ff}
 #c{position:fixed;left:0;top:0;width:100vw;height:100%;touch-action:none;display:block}
-#probe{position:fixed;visibility:hidden;pointer-events:none;
+#probe{position:fixed;visibility:hidden;pointer-events:none;height:100vh;box-sizing:border-box;
   padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+/* v30.0: as an iPhone home-screen app the page can stop short of the bottom of the screen (a black strip under the bar),
+   so the tank and the bar use the full screen height there (--appH, set in layout) */
+html.iosApp,html.iosApp body,html.iosApp #c{height:var(--appH,100%)}
+html.iosApp body{position:relative}
+html.iosApp #bar{position:absolute}
 .glass{background:rgba(6,24,36,.62);-webkit-backdrop-filter:blur(14px) saturate(140%);backdrop-filter:blur(14px) saturate(140%);
   border:1px solid rgba(140,220,255,.16);box-shadow:0 8px 30px rgba(0,0,0,.35)}
 /* always-visible chrome sits over a canvas that redraws every frame, so it uses a flat tint
@@ -495,7 +500,7 @@ body.following #modal{z-index:40}
 
 <script>
 'use strict';
-const VERSION = '29.1';
+const VERSION = '30.0';
 const SAVE_V = 14;                    // save format version (saves with no v are v5)
 /* ============================================================
    Glyph Tank — an idle ASCII aquarium
@@ -3227,12 +3232,22 @@ function buildBackdrop() {
 }
 
 /* ---------------- layout ---------------- */
+// v30.0: the tank's height. Normally the window's; as an iPhone home-screen app, the full screen (100vh), never taller than the screen
+function appHeight() {
+  const root = document.documentElement, ih = window.innerHeight;
+  if (navigator.standalone !== true) { root.classList.remove('iosApp'); return ih; }
+  const ph = $('#probe').getBoundingClientRect().height || ih;
+  const scr = ih > window.innerWidth ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height);
+  const full = Math.round(Math.max(ih, Math.min(ph, scr || ph)));
+  root.classList.add('iosApp'); root.style.setProperty('--appH', full + 'px');
+  return full;
+}
 function layout() {
   /* v11: on short screens (landscape) the whole tank is drawn smaller, so fish, plants, rocks and sand keep
      the same proportions as in portrait. The game works in "tank units"; WS converts them to screen pixels.
      Portrait phones are tall enough that WS is 1 and nothing changes. */
   const old = W ? { W, surfY, sandY } : null;
-  const vw = window.innerWidth, vh = window.innerHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
+  const vw = window.innerWidth, vh = appHeight(), dpr = Math.min(2, window.devicePixelRatio || 1);
   WS = Math.min(1, vh / 640); UK = 1 / WS;
   W = vw / WS; H = vh / WS; DPR = dpr * WS;
   cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr);

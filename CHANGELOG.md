@@ -2,6 +2,14 @@
 
 Newest first. Small tweaks bump the second number (22.1, 22.2…); bigger feature passes bump the first.
 
+## v30.0 (2026-12-17)
+Bug fixes, mostly for phones. The version number went up so you can tell at a glance (⋯ More, at the bottom) that your phone has the new copy.
+- **Fix:** the traveling merchant no longer stops on top of the Spawning Cave (it picks a clear spot, and walks off if you move the cave under it), and a tap on the cave's glowing heart always opens the cave, even with the merchant right beside it.
+- **Fix:** the Stingray and the Crab no longer bury themselves on top of the Spawning Cave: they move on past it first (after a tap too), then dig in.
+- **Bottom bar fades:** phones struggle with taps at the very bottom, so the menu bar fades out 5 seconds after you last used it (never while a menu or card is open) and lets taps through to the tank; tap where it was to bring it back. The Spawning Cave now answers only on its glowing heart, and where the heart and the merchant meet, the one nearer your finger gets the tap.
+- **Fix (iPhone):** the sand line could end up under the menu bar, so the merchant and pearls on the sand couldn't be tapped (the More button got the tap). The sand is now placed from where the menu bar really sits, and the tank lays itself out again if the bar moves.
+- **iPhone home-screen app:** the tank and the menu bar now reach the bottom of the screen instead of leaving a black strip under the bar.
+
 ## v29.1 (2026-12-13)
 Creatures redrawn from real photos, one at a time, with habits like the real animals.
 - **Dugong:** slate grey with a pink belly. It grazes the sand, leaving little puffs and trails, rises to breathe at the surface once a visit, and brings a few golden escort fish. A tap makes it lift its head, and the fish scatter.
@@ -41,10 +49,6 @@ Creatures redrawn from real photos, one at a time, with habits like the real ani
 - **Cherry Shrimp:** keeps its `}((°~` shape and gains a feeler above and little walking legs below, recoloured from a real cherry shrimp: deep red body, pale tail-fan tip, pale feeler, white eye. Shrimp now walk over rocks, plants and sand instead of swimming, picking all the time, and all of them crowd round any food that sinks. Now and then one moults and leaves a see-through shell behind that fades, and it stays pale for a while. A mum carries her yellow-green eggs under her belly, and the shrimplets hatch beside her instead of in the cave. A tap makes it flick backward with a tail snap, then go back to picking. Price and rate unchanged.
 - No two fish or visitors share the exact same glyph any more, and the Fishdex text is updated to match.
 - **Tidier code** (the last of the code review's small items): loading a save cleans plants and decorations in one place instead of three, the front and back tanks share one hunger step and one feeder rule, and a few leftover helpers are gone. Nothing looks or plays differently, and saves load exactly as before.
-- **Fix:** the traveling merchant no longer stops on top of the Spawning Cave (it picks a clear spot, and walks off if you move the cave under it), and a tap on the cave's glowing heart always opens the cave, even with the merchant right beside it.
-- **Fix:** the Stingray and the Crab no longer bury themselves on top of the Spawning Cave: they move on past it first (after a tap too), then dig in.
-- **Bottom bar fades:** phones struggle with taps at the very bottom, so the menu bar fades out 5 seconds after you last used it (never while a menu or card is open) and lets taps through to the tank; tap where it was to bring it back. The Spawning Cave now answers only on its glowing heart, and where the heart and the merchant meet, the one nearer your finger gets the tap.
-- **Fix (iPhone):** the sand line could end up under the menu bar, so the merchant and pearls on the sand couldn't be tapped (the More button got the tap). The sand is now placed from where the menu bar really sits, and the tank lays itself out again if the bar moves.
 
 ## v29.0 (2026-12-09)
 The Reef Fund, corals for your tank, new animals and fish titles: somewhere to put all those shells.
