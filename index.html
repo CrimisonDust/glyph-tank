@@ -6709,10 +6709,11 @@ function merchArts() {
 const merchFs = () => 15 * UK;
 // v29.1: where the crab stops: on the right as before, but never on the Spawning Cave (Crim: only the cave)
 const merchHalfW = () => merchArts().R[0].w * cwAt(merchFs()) / 2 + 8;
-function merchOnCave(x) {
+function caveOverlap(x, hw) {          // does the sand from x - hw to x + hw run into the Spawning Cave? (merchant, buried ray and crab)
   const c = state.decor.find(d => d.type === 'cave'); if (!c) return false;
-  const b = itemBox(c); return Math.abs(x - b.x) < b.w / 2 + merchHalfW();
+  const b = itemBox(c); return Math.abs(x - b.x) < b.w / 2 + hw;
 }
+const merchOnCave = x => caveOverlap(x, merchHalfW());
 function merchSpot() {
   for (const [a, b] of [[0.62, 0.86], [0.12, 0.88]]) {   // the right third first, then anywhere on the sand
     const ok = []; for (let i = 0; i <= 24; i++) { const x = W * (a + (b - a) * i / 24); if (!merchOnCave(x)) ok.push(x); }
@@ -11079,6 +11080,8 @@ const rayRestY = (v, lh) => duneY(v.x) - 3.2 * lh;                 // its middle
 function raySand(x, y, n, spread, up) {  // a puff of sand
   for (let i = 0; i < n; i++) parts.push({ x: x + rand(-spread, spread) * UK, y: y - rand(0, 3), vy: -rand(0.1, up) * UK, vx: rand(-0.35, 0.35) * UK, ch: pick(['·', '·', '.', ':', '°']), color: RY.sand, t: 0, life: rand(0.8, 1.6), a: 0.85 });
 }
+// v29.1: would its buried body (the sand mound, not the thin tail) sit on the Spawning Cave? (Crim: body only)
+const rayOnCave = (v, cw) => caveOverlap(v.x + v.dir * RAY_TAIL / 2 * cw, (RAY_W - RAY_TAIL) / 2 * cw + 4);
 function rayVisStep(v, dt) {
   const V = VIS.ray, sp = visSp(V), fs = visFs(V), lh = lhAt(fs), cw = cwAt(fs), k = dt * 60;
   const m = v.rm || (v.rm = { k: 'glide', t: 0, dur: rand(...RY.glide), feeds: 0, buryAt: rand(...RY.buryAt), buried: false, bury: 0, ra: 1, rp: 0 });
@@ -11099,13 +11102,16 @@ function rayVisStep(v, dt) {
   if (m.k === 'glide') {
     ty += Math.sin(v.t * 1.1 + v.ph) * V.bob * UK;
     if (m.t > m.dur && !leaving && v.inside && v.x > W * 0.15 && v.x < W * 0.85) {
-      if (!m.buried && v.t > m.buryAt) { m.k = 'settle'; m.next = 'sink'; m.t = 0; }
+      if (!m.buried && v.t > m.buryAt && !rayOnCave(v, cw)) { m.k = 'settle'; m.next = 'sink'; m.t = 0; }
       else if (m.feeds < RY.feeds) { m.k = 'settle'; m.next = 'feed'; m.t = 0; }
       else { m.t = 0; m.dur = rand(...RY.glide); }
     }
   } else if (m.k === 'settle') {        // drops down onto the sand
-    vx = sp * 0.35; ty = rayRestY(v, lh); ra = 0.7;
-    if (Math.abs(v.y - ty) < 2 || m.t > 3) { m.k = m.next; m.t = 0; if (m.k === 'feed') { m.feeds++; m.dur = rand(...RY.feedFor); } else raySand(v.x, duneY(v.x) - 2, 10, v.w * 0.25 / UK, 0.7); }
+    vx = sp * (m.next === 'sink' && m.t > 1 && rayOnCave(v, cw) ? 1 : 0.35); ty = rayRestY(v, lh); ra = 0.7;   // (glides on past the Spawning Cave at its usual speed)
+    if (Math.abs(v.y - ty) < 2 || m.t > 3) {
+      if (m.next === 'sink' && rayOnCave(v, cw)) { if (m.t > 8) { m.k = 'glide'; m.t = 0; m.dur = rand(...RY.glide); m.tapped = false; } }   // v29.1: over the Spawning Cave: drifts on till it's clear (or gives up)
+      else { m.k = m.next; m.t = 0; if (m.k === 'feed') { m.feeds++; m.dur = rand(...RY.feedFor); } else raySand(v.x, duneY(v.x) - 2, 10, v.w * 0.25 / UK, 0.7); }
+    }
   } else if (m.k === 'feed') {          // nose down, edges flapping, sand puffing up round its snout
     vx = sp * 0.12; ty = rayRestY(v, lh); tilt = 0.1; ra = 2.2; rs = 10;
     if (Math.random() < dt * 9) raySand(front, duneY(front) - 2, 1, 6, 0.5);
@@ -11187,7 +11193,7 @@ function crabVisStep(v, dt) {
     vx = sp * CB.dashK; m.step += dt * 14;
     if (m.t > m.dur) {
       m.t = 0;
-      if (settled && !m.dug && v.t > m.digAt && v.x > W * 0.12 && v.x < W * 0.88) { m.k = 'sink'; raySand(v.x, duneY(v.x) - 2, 6, v.w * 0.25 / UK, 0.6); }
+      if (settled && !m.dug && v.t > m.digAt && v.x > W * 0.12 && v.x < W * 0.88 && !caveOverlap(v.x, hw)) { m.k = 'sink'; raySand(v.x, duneY(v.x) - 2, 6, v.w * 0.25 / UK, 0.6); }   // (v29.1: never on the Spawning Cave)
       else if (settled && m.picks < CB.picks && v.t > m.pickAt) { m.k = 'pick'; m.picks++; m.dur = rand(...CB.pickFor); m.pickAt = v.t + rand(...CB.pickAt); }
       else { m.k = 'freeze'; m.dur = rand(...CB.freeze) * (settled ? 1 : 0.4); }   // short stops while it's still coming in or going
     }
@@ -11211,7 +11217,7 @@ function crabVisStep(v, dt) {
   } else {                              // 'flee': a fast scuttle, then it digs in close by
     vx = sp * CB.fleeK; m.step += dt * 18;
     if (Math.random() < dt * 10) raySand(v.x - v.dir * hw * 0.6, duneY(v.x) - 2, 1, 3, 0.4);
-    if (m.t > CB.flee) { m.k = 'sink'; m.t = 0; m.tapped = true; raySand(v.x, duneY(v.x) - 2, 6, v.w * 0.25 / UK, 0.6); }
+    if (m.t > CB.flee && (!caveOverlap(v.x, hw) || m.t > CB.flee + 3)) { m.k = 'sink'; m.t = 0; m.tapped = true; raySand(v.x, duneY(v.x) - 2, 6, v.w * 0.25 / UK, 0.6); }   // v29.1: runs on past the Spawning Cave first
   }
   m.tuck = Math.max(0, m.tuck - dt);     // its eyes fold down now and then while it's still
   if ((m.k === 'freeze' || m.k === 'pick' || m.k === 'dug') && (m.tuckT -= dt) <= 0) { m.tuckT = rand(...CB.tuckGap); m.tuck = rand(...CB.tuck); }

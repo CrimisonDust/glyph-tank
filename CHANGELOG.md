@@ -42,6 +42,7 @@ Creatures redrawn from real photos, one at a time, with habits like the real ani
 - No two fish or visitors share the exact same glyph any more, and the Fishdex text is updated to match.
 - **Tidier code** (the last of the code review's small items): loading a save cleans plants and decorations in one place instead of three, the front and back tanks share one hunger step and one feeder rule, and a few leftover helpers are gone. Nothing looks or plays differently, and saves load exactly as before.
 - **Fix:** the traveling merchant no longer stops on top of the Spawning Cave (it picks a clear spot, and walks off if you move the cave under it), and a tap on the cave's glowing heart always opens the cave, even with the merchant right beside it.
+- **Fix:** the Stingray and the Crab no longer bury themselves on top of the Spawning Cave: they move on past it first (after a tap too), then dig in.
 
 ## v29.0 (2026-12-09)
 The Reef Fund, corals for your tank, new animals and fish titles: somewhere to put all those shells.
